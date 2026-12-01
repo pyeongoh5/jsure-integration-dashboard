@@ -42,6 +42,7 @@ function toFormValues(
     recruitStartDate: campaign.recruitStartDate,
     recruitEndDate: campaign.recruitEndDate,
     postingPeriodDays: campaign.postingPeriodDays,
+    insightPeriodDays: campaign.insightPeriodDays,
     publishStartDateTime: campaign.publishStartDateTime,
     publishEndDateTime: campaign.publishEndDateTime,
     orderPeriodDays: campaign.orderPeriodDays,

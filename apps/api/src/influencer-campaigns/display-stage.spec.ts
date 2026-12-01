@@ -96,12 +96,44 @@ describe("deriveDisplayStage", () => {
         receivedAt: new Date(NOW.getTime() - 10 * 86400000),
         posts: [{ insightSubmittedAt: null }],
         submissionReviewStatus: "APPROVED",
-        // INSIGHT_DUE_DAYS=0 인 테스트 설정에서는 검토 완료 즉시 전환.
-        submissionReviewedAt: new Date(NOW.getTime() - 86400000),
+        // 검토 완료 8일 전 + 기본 7일 → 기한 도래.
+        submissionReviewedAt: new Date(NOW.getTime() - 8 * 86400000),
         settlementStatus: null,
         now: NOW,
       }),
     ).toBe("INSIGHT_DUE");
+  });
+
+  it("insightPeriodDays=0 이면 검토 완료 즉시 INSIGHT_DUE", () => {
+    expect(
+      deriveDisplayStage({
+        status: "REVIEW_SUBMITTED",
+        category: "SNS",
+        receivedAt: new Date(NOW.getTime() - 10 * 86400000),
+        posts: [{ insightSubmittedAt: null }],
+        submissionReviewStatus: "APPROVED",
+        submissionReviewedAt: NOW,
+        insightPeriodDays: 0,
+        settlementStatus: null,
+        now: NOW,
+      }),
+    ).toBe("INSIGHT_DUE");
+  });
+
+  it("insightPeriodDays 가 길면 기본 7일이 지났어도 아직 POSTED", () => {
+    expect(
+      deriveDisplayStage({
+        status: "REVIEW_SUBMITTED",
+        category: "SNS",
+        receivedAt: new Date(NOW.getTime() - 20 * 86400000),
+        posts: [{ insightSubmittedAt: null }],
+        submissionReviewStatus: "APPROVED",
+        submissionReviewedAt: new Date(NOW.getTime() - 8 * 86400000),
+        insightPeriodDays: 14,
+        settlementStatus: null,
+        now: NOW,
+      }),
+    ).toBe("POSTED");
   });
 
   it("REVIEW_SUBMITTED, all insights submitted → REVIEWING", () => {

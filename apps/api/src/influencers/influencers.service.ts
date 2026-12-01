@@ -335,6 +335,7 @@ export class InfluencersService {
             id: true,
             title: true,
             category: true,
+            insightPeriodDays: true,
             recruits: { select: { subType: true, insightRequired: true } },
           },
         },
@@ -377,6 +378,7 @@ export class InfluencersService {
             receivedAt: application.receivedAt,
             submissionReviewStatus: application.submissionReviewStatus,
             submissionReviewedAt: application.submissionReviewedAt,
+            insightPeriodDays: application.campaign.insightPeriodDays,
             settlementStatus: application.settlement?.status ?? null,
             posts: application.posts.map((post) => ({
               insightSubmittedAt: post.insightSubmittedAt,

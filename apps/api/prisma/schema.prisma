@@ -176,6 +176,9 @@ model Campaign {
   /// 논리 삭제 시각. 응모·정산 이력을 보존하기 위해 물리 삭제하지 않는다.
   deletedAt          DateTime?
   postingPeriodDays  Int       @default(14)
+  /// SNS 전용. 제출물 검토 완료 후 인사이트(연결된 앙케이트 포함) 제출까지의 일수.
+  /// 0 이면 검토 완료 즉시 제출 단계로 넘어간다.
+  insightPeriodDays  Int       @default(7)
   /// 게시(투고) 기간 시작. null 이면 투고 시점 제약이 없다.
   /// publishEndAt 과 항상 함께 설정되거나 함께 null 이다.
   publishStartAt     DateTime?

@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { DailyActionAlertKind, DailyActionAlertTarget } from "@jsure/shared";
 import type { AdminTranslationKey } from "@i18n/admin";
-import { Button, Dialog } from "@/components/ui";
+import { Button, Checkbox, Dialog } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { getDailyActionAlertTargets, sendDailyActionReminders } from "../api";
 import styles from "./OverviewBoard.module.css";
@@ -18,17 +19,39 @@ const ELAPSED_KEY: Record<DailyActionAlertKind, AdminTranslationKey> = {
   DELIVERY_UNCONFIRMED: "pages.overview.remind.shippedDaysAgo",
 };
 
+/**
+ * 같은 대상 집합을 응모자 관리에서 이어서 처리할 수 있는 상태 필터.
+ * 투고 기한 초과 → 투고 대기, 배송 수령 미확인 → 수령 확인 대기.
+ */
+const APPLICANTS_LINK: Record<DailyActionAlertKind, string> = {
+  POST_OVERDUE: "/applicants?status=POST_DUE",
+  DELIVERY_UNCONFIRMED: "/applicants?status=DELIVERED",
+};
+
 type TargetListProps = {
   kind: DailyActionAlertKind;
   targets: DailyActionAlertTarget[];
+  selectedIds: Set<string>;
+  onToggle: (applicationId: string) => void;
 };
 
-function RemindTargetList({ kind, targets }: TargetListProps) {
+function RemindTargetList({
+  kind,
+  targets,
+  selectedIds,
+  onToggle,
+}: TargetListProps) {
   const t = useT();
   return (
     <div className={styles.targetList}>
       {targets.map((target) => (
-        <div key={target.applicationId} className={styles.targetRow}>
+        <label key={target.applicationId} className={styles.targetRow}>
+          <Checkbox
+            checked={selectedIds.has(target.applicationId)}
+            // LINE 미연동은 보낼 방법이 없으므로 선택 자체를 막는다.
+            disabled={!target.lineLinked}
+            onChange={() => onToggle(target.applicationId)}
+          />
           <span className={styles.targetMain}>
             <span className={styles.targetName}>{target.influencerName}</span>
             <span className={styles.targetSub}>{target.campaignTitle}</span>
@@ -41,7 +64,7 @@ function RemindTargetList({ kind, targets }: TargetListProps) {
           <span className={styles.targetElapsed}>
             {t(ELAPSED_KEY[kind], { days: target.elapsedDays })}
           </span>
-        </div>
+        </label>
       ))}
     </div>
   );
@@ -57,6 +80,9 @@ type Props = {
 export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
   const t = useT();
   const [sentCount, setSentCount] = useState<number | null>(null);
+  // null 이면 아직 사용자가 선택을 바꾸지 않은 상태 — 기본값(발송 가능한 전원)을 쓴다.
+  // 목록 로딩 후 useEffect 로 초기화하지 않아도 되도록 null 을 기본 신호로 쓴다.
+  const [pickedIds, setPickedIds] = useState<Set<string> | null>(null);
 
   const targetsQuery = useQuery({
     queryKey: ["admin", "overview", "daily-alerts", kind, "targets"],
@@ -64,12 +90,22 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
   });
   const targets = targetsQuery.data?.targets ?? [];
 
+  const sendableIds = targets
+    .filter((target) => target.lineLinked)
+    .map((target) => target.applicationId);
+  const selectedIds = pickedIds ?? new Set(sendableIds);
+  const allPicked =
+    sendableIds.length > 0 && sendableIds.every((id) => selectedIds.has(id));
+
+  const toggle = (applicationId: string) => {
+    const next = new Set(selectedIds);
+    if (next.has(applicationId)) next.delete(applicationId);
+    else next.add(applicationId);
+    setPickedIds(next);
+  };
+
   const sendMutation = useMutation({
-    mutationFn: () =>
-      sendDailyActionReminders(
-        kind,
-        targets.map((target) => target.applicationId),
-      ),
+    mutationFn: () => sendDailyActionReminders(kind, [...selectedIds]),
     onSuccess: (response) => {
       setSentCount(response.requestedCount);
       onSent();
@@ -89,6 +125,13 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
               : t("pages.overview.remind.sent", { count: sentCount })}
           </span>
           <span className={styles.dialogActions}>
+            <Link
+              to={APPLICANTS_LINK[kind]}
+              className={styles.dialogLink}
+              onClick={onClose}
+            >
+              {t("pages.overview.remind.goToApplicants")}
+            </Link>
             <Button variant="secondary" size="md" onClick={onClose}>
               {t("common.close")}
             </Button>
@@ -96,10 +139,12 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
               variant="primary"
               size="md"
               loading={sendMutation.isPending}
-              disabled={targets.length === 0}
+              disabled={selectedIds.size === 0}
               onClick={() => sendMutation.mutate()}
             >
-              {t("pages.overview.remind.sendAll", { count: targets.length })}
+              {t("pages.overview.remind.sendSelected", {
+                count: selectedIds.size,
+              })}
             </Button>
           </span>
         </div>
@@ -114,7 +159,32 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
       {targetsQuery.isSuccess && targets.length === 0 && (
         <div className={styles.empty}>{t("pages.overview.remind.empty")}</div>
       )}
-      {targets.length > 0 && <RemindTargetList kind={kind} targets={targets} />}
+      {targets.length > 0 && (
+        <>
+          <div className={styles.targetToolbar}>
+            <Checkbox
+              checked={allPicked}
+              disabled={sendableIds.length === 0}
+              onChange={(checked) =>
+                setPickedIds(checked ? new Set(sendableIds) : new Set())
+              }
+              label={t("pages.overview.remind.selectAll")}
+            />
+            <span className={styles.targetToolbarCount}>
+              {t("pages.overview.remind.selectedCount", {
+                selected: selectedIds.size,
+                total: targets.length,
+              })}
+            </span>
+          </div>
+          <RemindTargetList
+            kind={kind}
+            targets={targets}
+            selectedIds={selectedIds}
+            onToggle={toggle}
+          />
+        </>
+      )}
     </Dialog>
   );
 }

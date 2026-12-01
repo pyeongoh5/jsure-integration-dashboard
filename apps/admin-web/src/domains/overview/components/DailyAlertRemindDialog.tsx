@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { DailyActionAlertKind, DailyActionAlertTarget } from "@jsure/shared";
 import type { AdminTranslationKey } from "@i18n/admin";
-import { Button, Checkbox, Dialog } from "@/components/ui";
+import { Button, Checkbox, Dialog, buttonClassNames } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import { getDailyActionAlertTargets, sendDailyActionReminders } from "../api";
 import styles from "./OverviewBoard.module.css";
@@ -116,7 +116,18 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
     <Dialog
       open
       onClose={onClose}
-      title={t(TITLE_KEY[kind])}
+      title={
+        <span className={styles.dialogHead}>
+          {t(TITLE_KEY[kind])}
+          <Link
+            to={APPLICANTS_LINK[kind]}
+            className={buttonClassNames({ variant: "secondary", size: "sm" })}
+            onClick={onClose}
+          >
+            {t("pages.overview.remind.goToApplicants")}
+          </Link>
+        </span>
+      }
       footer={
         <div className={styles.dialogFooter}>
           <span className={styles.dialogMessage}>
@@ -125,13 +136,6 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
               : t("pages.overview.remind.sent", { count: sentCount })}
           </span>
           <span className={styles.dialogActions}>
-            <Link
-              to={APPLICANTS_LINK[kind]}
-              className={styles.dialogLink}
-              onClick={onClose}
-            >
-              {t("pages.overview.remind.goToApplicants")}
-            </Link>
             <Button variant="secondary" size="md" onClick={onClose}>
               {t("common.close")}
             </Button>

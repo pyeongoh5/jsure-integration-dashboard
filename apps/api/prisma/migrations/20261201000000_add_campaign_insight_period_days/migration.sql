@@ -1,0 +1,1 @@
+ALTER TABLE "campaigns" ADD COLUMN "insightPeriodDays" INTEGER NOT NULL DEFAULT 7;

@@ -120,6 +120,7 @@ type ApplicationRow = {
     rewardType: RewardType;
     rewardJpy: number;
     postingPeriodDays: number;
+    insightPeriodDays: number;
     orderPeriodDays: number | null;
     publishStartAt: Date | null;
     publishEndAt: Date | null;
@@ -181,7 +182,10 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
   });
   // 가구매 주문 마감 — 승인일 + 캠페인 orderPeriodDays. 마감 미설정이면 null.
   const orderDeadline = deadlineFrom(row.reviewedAt, row.campaign.orderPeriodDays);
-  const insightDue = insightDueAt(row.submissionReviewedAt);
+  const insightDue = insightDueAt(
+    row.submissionReviewedAt,
+    row.campaign.insightPeriodDays,
+  );
   const settlement = row.settlement
     ? {
         status: row.settlement.status,
@@ -209,6 +213,7 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
       receivedAt: row.receivedAt,
       submissionReviewStatus: row.submissionReviewStatus,
       submissionReviewedAt: row.submissionReviewedAt,
+      insightPeriodDays: row.campaign.insightPeriodDays,
       settlementStatus: row.settlement?.status ?? null,
       posts: row.posts.map((post) => ({
         insightSubmittedAt: post.insightSubmittedAt,
@@ -282,6 +287,7 @@ const INCLUDE = {
       rewardJpy: true,
       orderPeriodDays: true,
       postingPeriodDays: true,
+      insightPeriodDays: true,
       publishStartAt: true,
       publishEndAt: true,
       surveyId: true,

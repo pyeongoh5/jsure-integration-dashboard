@@ -1,3 +1,4 @@
+import { DEFAULT_INSIGHT_PERIOD_DAYS } from "@jsure/shared";
 import type {
   ApplicationDisplayStage,
   ApplicationStatus,
@@ -5,8 +6,6 @@ import type {
 } from "@jsure/shared";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// 운영: 제출물 검토 완료 7일 후 인사이트 제출 가능. 로컬/개발: 즉시(테스트 편의).
-const INSIGHT_DUE_DAYS = process.env.NODE_ENV === "production" ? 7 : 0;
 
 /** JST 기준 그 날 00:00 UTC 타임스탬프 (ms). */
 function startOfJstDay(d: Date): number {
@@ -24,6 +23,8 @@ interface DisplayStageInput {
   submissionReviewStatus: "PENDING" | "APPROVED" | "REJECTED";
   /** 제출물 검토 완료 시각 — 인사이트 제출 기한의 기준. 검토 전이면 null. */
   submissionReviewedAt: Date | null;
+  /** 캠페인의 인사이트 제출 유예 일수. 생략하면 DEFAULT_INSIGHT_PERIOD_DAYS. */
+  insightPeriodDays?: number;
   /** 응모 단위 정산 상태. 정산 미생성이면 null. */
   settlementStatus: "PENDING" | "COMPLETED" | null;
   posts: {
@@ -131,7 +132,7 @@ function deriveSnsStage(input: DisplayStageInput): ApplicationDisplayStage {
     }
 
     // 검토가 끝나야 기한이 시작된다 — 검토 대기 중이면 아직 POSTED.
-    const dueAt = insightDueAt(submissionReviewedAt);
+    const dueAt = insightDueAt(submissionReviewedAt, input.insightPeriodDays);
     if (!dueAt) return "POSTED";
     // JST 일자 기준으로 기한일(자정 이후)에 INSIGHT_DUE 로 전환.
     return startOfJstDay(now) >= startOfJstDay(dueAt) ? "INSIGHT_DUE" : "POSTED";
@@ -154,10 +155,13 @@ export function deadlineFrom(
 }
 
 /**
- * 인사이트 제출 기한 — 제출물 검토 완료 + INSIGHT_DUE_DAYS.
+ * 인사이트 제출 기한 — 제출물 검토 완료 + 캠페인 insightPeriodDays.
  * 화면 표시(기한 안내)와 INSIGHT_DUE 전환이 같은 값을 쓰도록 여기 하나만 둔다.
  * 아직 검토가 끝나지 않았으면 기한이 시작되지 않은 것이므로 null.
  */
-export function insightDueAt(submissionReviewedAt: Date | null): Date | null {
-  return deadlineFrom(submissionReviewedAt, INSIGHT_DUE_DAYS);
+export function insightDueAt(
+  submissionReviewedAt: Date | null,
+  insightPeriodDays: number = DEFAULT_INSIGHT_PERIOD_DAYS,
+): Date | null {
+  return deadlineFrom(submissionReviewedAt, insightPeriodDays);
 }

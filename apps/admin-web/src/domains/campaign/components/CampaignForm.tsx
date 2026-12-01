@@ -3,6 +3,7 @@ import { useForm, FormProvider, Controller, type Resolver } from "react-hook-for
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CampaignFormSchema,
+  DEFAULT_INSIGHT_PERIOD_DAYS,
   type CampaignAudienceInput,
   type CampaignForm as Values,
   type CampaignResponse,
@@ -41,6 +42,7 @@ export const EMPTY_CAMPAIGN_FORM: Values = {
   recruitStartDate: "",
   recruitEndDate: "",
   postingPeriodDays: Number.NaN,
+  insightPeriodDays: DEFAULT_INSIGHT_PERIOD_DAYS,
   publishStartDateTime: null,
   publishEndDateTime: null,
   orderPeriodDays: null,
@@ -784,6 +786,36 @@ export function CampaignForm({
               )}
             </div>
           </div>
+
+          {methods.watch("category") === "SNS" && (
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="cf-insight-period">
+                {t("domains.campaign.form.insightPeriodLabel")}
+              </label>
+              <Controller
+                control={methods.control}
+                name="insightPeriodDays"
+                render={({ field }) => (
+                  <input
+                    id="cf-insight-period"
+                    className={styles.input}
+                    inputMode="numeric"
+                    placeholder={t("domains.campaign.form.insightPeriodPlaceholder")}
+                    value={Number.isFinite(field.value) ? String(field.value) : ""}
+                    onChange={(event) => field.onChange(parseIntegerInput(event.target.value))}
+                    onBlur={field.onBlur}
+                    disabled={submitting}
+                  />
+                )}
+              />
+              <div className={styles.hint}>
+                {t("domains.campaign.form.insightPeriodHint")}
+              </div>
+              {rootError("insightPeriodDays") && (
+                <div className={styles.error}>{rootError("insightPeriodDays")}</div>
+              )}
+            </div>
+          )}
 
           {methods.watch("category") === "FAKE_PURCHASE" && (
             <div className={styles.field}>

@@ -14,6 +14,12 @@ import {
 export { CampaignSubTypeSchema };
 export type { CampaignSubType };
 
+/**
+ * 인사이트(앙케이트 포함) 제출 유예 일수의 기본값 — 제출물 검토 완료 + N일.
+ * DB(Campaign.insightPeriodDays)·폼 기본값·단계 계산이 같은 값을 쓰도록 여기 하나만 둔다.
+ */
+export const DEFAULT_INSIGHT_PERIOD_DAYS = 7;
+
 export const CampaignCategorySchema = z.enum(["SNS", "FAKE_PURCHASE", "SIMPLE_REVIEW"]);
 export type CampaignCategory = z.infer<typeof CampaignCategorySchema>;
 
@@ -647,6 +653,13 @@ export const CampaignFormSchema = z
       .int("정수만 입력")
       .min(1, "1 이상의 일수여야 합니다")
       .max(365, "365 이하의 일수여야 합니다"),
+    /** SNS 전용. 제출물 검토 완료 + N일에 인사이트·앙케이트 제출 단계로 넘어간다. */
+    insightPeriodDays: z
+      .number({ invalid_type_error: "숫자를 입력해주세요" })
+      .int("정수만 입력")
+      .min(0, "0 이상의 일수여야 합니다")
+      .max(365, "365 이하의 일수여야 합니다")
+      .default(DEFAULT_INSIGHT_PERIOD_DAYS),
     publishStartDateTime: JstDateTime.nullable().default(null),
     publishEndDateTime: JstDateTime.nullable().default(null),
     /** 가구매 전용 주문 마감 기한(승인일 + N일). null 이면 마감 없음. */
@@ -731,6 +744,7 @@ export const UpdateCampaignRequestSchema = z
     recruitStartDate: DateOnly.optional(),
     recruitEndDate: DateOnly.optional(),
     postingPeriodDays: z.number().int().min(1).max(365).optional(),
+    insightPeriodDays: z.number().int().min(0).max(365).optional(),
     publishStartDateTime: JstDateTime.nullable().optional(),
     publishEndDateTime: JstDateTime.nullable().optional(),
     orderPeriodDays: z.number().int().min(1).max(365).nullable().optional(),
@@ -842,6 +856,13 @@ export const CampaignDraftRequestSchema = z.object({
     .max(365, "365 이하의 일수여야 합니다")
     .nullable()
     .optional(),
+  insightPeriodDays: z
+    .number()
+    .int()
+    .min(0, "0 이상의 일수여야 합니다")
+    .max(365, "365 이하의 일수여야 합니다")
+    .nullable()
+    .optional(),
   orderPeriodDays: z
     .number()
     .int()
@@ -931,6 +952,11 @@ export const CampaignResponseSchema = z.object({
   /** 비공개 전환 시각. null 이면 인플루언서에게 노출된다. */
   hiddenAt: z.string().datetime().nullable(),
   postingPeriodDays: z.number().int().min(1),
+  /**
+   * SNS 전용. 제출물 검토 완료 + N일에 인사이트·앙케이트 제출 단계로 넘어간다.
+   * default 는 컬럼 추가 이전 배포 갭 대비.
+   */
+  insightPeriodDays: z.number().int().min(0).default(DEFAULT_INSIGHT_PERIOD_DAYS),
   /** 게시(투고) 기간. JST 로컬 문자열. null 이면 투고 시점 제약 없음. */
   publishStartDateTime: z.string().nullable().default(null),
   publishEndDateTime: z.string().nullable().default(null),

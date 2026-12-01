@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import {
+  DEFAULT_INSIGHT_PERIOD_DAYS,
   OPTION_SELECTABLE_SUB_TYPES,
   SLOT_CONSUMING_STATUSES,
   SUB_TYPE_LABEL,
@@ -376,6 +377,7 @@ type CampaignRow = {
   closedAt: Date | null;
   hiddenAt: Date | null;
   postingPeriodDays: number;
+  insightPeriodDays: number;
   publishStartAt: Date | null;
   publishEndAt: Date | null;
   orderPeriodDays: number | null;
@@ -496,6 +498,7 @@ function toResponse(
     closedAt: row.closedAt ? row.closedAt.toISOString() : null,
     hiddenAt: row.hiddenAt ? row.hiddenAt.toISOString() : null,
     postingPeriodDays: row.postingPeriodDays,
+    insightPeriodDays: row.insightPeriodDays,
     publishStartDateTime: row.publishStartAt
       ? utcToJstDateTimeStr(row.publishStartAt)
       : null,
@@ -572,6 +575,7 @@ function toDraftCampaignData(input: CampaignDraftRequest, now: Date) {
       ? jstDayEndUtc(input.recruitEndDate)
       : now,
     postingPeriodDays: input.postingPeriodDays || DEFAULT_POSTING_PERIOD_DAYS,
+    insightPeriodDays: input.insightPeriodDays ?? DEFAULT_INSIGHT_PERIOD_DAYS,
     publishStartAt: input.publishStartDateTime
       ? jstDateTimeToUtc(input.publishStartDateTime)
       : null,
@@ -815,6 +819,7 @@ export class CampaignsService {
           recruitStartAt: jstDayStartUtc(input.recruitStartDate),
           recruitEndAt: jstDayEndUtc(input.recruitEndDate),
           postingPeriodDays: input.postingPeriodDays,
+          insightPeriodDays: input.insightPeriodDays,
           publishStartAt: input.publishStartDateTime
             ? jstDateTimeToUtc(input.publishStartDateTime)
             : null,
@@ -1087,6 +1092,9 @@ export class CampaignsService {
     }
     if (input.postingPeriodDays !== undefined) {
       data.postingPeriodDays = input.postingPeriodDays;
+    }
+    if (input.insightPeriodDays !== undefined) {
+      data.insightPeriodDays = input.insightPeriodDays;
     }
     if (input.publishStartDateTime !== undefined) {
       data.publishStartAt = input.publishStartDateTime

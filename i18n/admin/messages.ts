@@ -2212,6 +2212,17 @@ export const adminMessages = {
           ja: "全員が同じ期間に投稿します。開始時刻より前は投稿URLを提出できません。",
         },
         postingPeriodPlaceholder: { ko: "예시: 14", en: "e.g. 14", ja: "例: 14" },
+        insightPeriodLabel: {
+          ko: "인사이트 제출 기한 (게시물 검토 완료 후 N일)",
+          en: "Insight deadline (N days after post review)",
+          ja: "インサイト提出期限（投稿審査完了後N日）",
+        },
+        insightPeriodPlaceholder: { ko: "예시: 7", en: "e.g. 7", ja: "例: 7" },
+        insightPeriodHint: {
+          ko: "이 기간이 지나면 인사이트(앙케이트 포함) 제출 단계로 넘어갑니다. 0 이면 검토 완료 즉시입니다.",
+          en: "After this period the application moves to the insight (and survey) submission step. 0 means immediately after review.",
+          ja: "この期間を過ぎるとインサイト（アンケート含む）提出ステップに進みます。0 の場合は審査完了直後です。",
+        },
         orderPeriodLabel: {
           ko: "주문 마감 기한 (승인 후 N일)",
           en: "Order deadline (N days after approval)",

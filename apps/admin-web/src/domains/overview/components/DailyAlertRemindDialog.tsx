@@ -22,9 +22,13 @@ const ELAPSED_KEY: Record<DailyActionAlertKind, AdminTranslationKey> = {
 /**
  * 같은 대상 집합을 응모자 관리에서 이어서 처리할 수 있는 상태 필터.
  * 투고 기한 초과 → 투고 대기, 배송 수령 미확인 → 수령 확인 대기.
+ *
+ * 가구매는 배송·투고가 없어 응모자 관리에서 '리뷰 대기'로 분류되므로, 투고 기한
+ * 초과는 두 상태를 함께 걸고 overdue 로 마감 지난 건만 남긴다 — 투고 대기만
+ * 걸면 가구매가 통째로 빠지고, overdue 가 없으면 마감 전 건까지 섞인다.
  */
 const APPLICANTS_LINK: Record<DailyActionAlertKind, string> = {
-  POST_OVERDUE: "/applicants?status=POST_DUE",
+  POST_OVERDUE: "/applicants?status=POST_DUE,AWAITING_REVIEW&overdue=1",
   DELIVERY_UNCONFIRMED: "/applicants?status=DELIVERED",
 };
 

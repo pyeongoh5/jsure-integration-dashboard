@@ -171,6 +171,12 @@ export const ApplicantFilterSchema = z.object({
   residence: ResidenceSchema.nullable().default(null),
   /** 이름·인플루언서 id·SNS 핸들 부분일치 검색어. */
   query: z.string().default(""),
+  /**
+   * 투고·리뷰 마감이 지났는데 제출물이 없는 응모만 남긴다. 상태 축과 직교하는
+   * 교차 조건이라 화면 상태(viewStatus)를 바꾸지 않고 AND 로 좁히기만 한다 —
+   * 대시보드 '투고 기한 초과'와 같은 모집단을 응모자 관리에서 그대로 보기 위한 것.
+   */
+  overdueOnly: z.boolean().default(false),
 });
 export type ApplicantFilter = z.infer<typeof ApplicantFilterSchema>;
 
@@ -194,6 +200,7 @@ export function applicantFilterToParams(
   if (filter.tagIds.length > 0) params.tags = filter.tagIds.join(",");
   if (filter.residence) params.residence = filter.residence;
   if (filter.query.trim()) params.q = filter.query.trim();
+  if (filter.overdueOnly) params.overdue = "1";
   return params;
 }
 
@@ -232,5 +239,6 @@ export function parseApplicantFilterParams(
       ? raw.residence
       : null,
     query: typeof raw.q === "string" ? raw.q : "",
+    overdueOnly: raw.overdue === "1",
   });
 }

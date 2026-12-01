@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   APPLICANT_EXPORT_MAX_ROWS,
+  parseApplicantFilterParams,
   type ApplicantFilter,
   type CampaignCategory,
   type Residence,
@@ -14,7 +15,6 @@ import {
   ApplicantDialogs,
   ApplicationHistoryDialog,
   APPLICANT_STATUS_LABEL,
-  APPLICANT_STATUS_OPTIONS,
   applicantsCsvFilename,
   buildApplicantsCsv,
   exportApplicants,
@@ -35,10 +35,12 @@ import { ApplicantDetailDialog } from "./ApplicantDetailDialog";
 import { ApprovedApplicantsDialog } from "./ApprovedApplicantsDialog";
 import styles from "./Applicants.module.css";
 
-/** URL 의 status 파라미터 → 상태 필터 초깃값. 모르는 값은 무시한다. */
-function initialStatusFilter(raw: string | null): Set<ApplicantStatus> {
-  const known = APPLICANT_STATUS_OPTIONS.some((option) => option.key === raw);
-  return new Set(known ? [raw as ApplicantStatus] : []);
+/** 진입 URL 의 필터 파라미터. 알 수 없는 값은 shared 파서가 버린다. */
+function initialFilterFromUrl(searchParams: URLSearchParams): ApplicantFilter {
+  return parseApplicantFilterParams({
+    status: searchParams.get("status"),
+    overdue: searchParams.get("overdue"),
+  });
 }
 
 export function Applicants() {
@@ -52,10 +54,13 @@ export function Applicants() {
     () => new Set(),
   );
   const [minFollowers, setMinFollowers] = useState<number | null>(null);
-  // 대시보드 '오늘 처리할 일' 카드에서 넘어올 때 상태 필터를 미리 적용한다.
-  // 진입 시점에만 읽는다 — 이후 칩 조작은 URL 과 무관한 화면 상태다.
+  // 대시보드 '오늘 처리할 일' 카드에서 넘어올 때 상태·기한 초과 필터를 미리
+  // 적용한다. 진입 시점에만 읽는다 — 이후 칩 조작은 URL 과 무관한 화면 상태다.
   const [statusFilter, setStatusFilter] = useState<Set<ApplicantStatus>>(
-    () => initialStatusFilter(searchParams.get("status")),
+    () => new Set(initialFilterFromUrl(searchParams).viewStatuses),
+  );
+  const [overdueOnly, setOverdueOnly] = useState(
+    () => initialFilterFromUrl(searchParams).overdueOnly,
   );
   const [categoryFilter, setCategoryFilter] =
     useState<CampaignCategory | null>(null);
@@ -82,6 +87,7 @@ export function Applicants() {
       tagIds: [...tagFilter].sort(),
       residence: residenceFilter,
       query: debouncedQuery.trim(),
+      overdueOnly,
     }),
     [
       campaignId,
@@ -92,6 +98,7 @@ export function Applicants() {
       tagFilter,
       residenceFilter,
       debouncedQuery,
+      overdueOnly,
     ],
   );
 
@@ -234,7 +241,12 @@ export function Applicants() {
           residence={residenceFilter}
           onResidenceChange={setResidenceFilter}
         />
-        <ApplicantStatusFilter value={statusFilter} onChange={setStatusFilter} />
+        <ApplicantStatusFilter
+          value={statusFilter}
+          onChange={setStatusFilter}
+          overdueOnly={overdueOnly}
+          onOverdueOnlyChange={setOverdueOnly}
+        />
         <div className={styles.searchSpacer} />
         <div className={styles.search}>
           <i className="fa-solid fa-magnifying-glass" />

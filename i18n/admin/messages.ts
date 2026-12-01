@@ -4163,10 +4163,25 @@ export const adminMessages = {
           en: "Sends the existing reminder template over LINE.",
           ja: "既存のリマインドテンプレートをLINEで送信します。",
         },
-        sendAll: {
-          ko: "{count}명에게 리마인드 발송",
-          en: "Send reminder to {count}",
-          ja: "{count}名にリマインド送信",
+        sendSelected: {
+          ko: "선택 {count}명에게 리마인드 발송",
+          en: "Send reminder to {count} selected",
+          ja: "選択した{count}名にリマインド送信",
+        },
+        selectAll: {
+          ko: "전체 선택",
+          en: "Select all",
+          ja: "全て選択",
+        },
+        selectedCount: {
+          ko: "{selected}/{total}명 선택",
+          en: "{selected} of {total} selected",
+          ja: "{selected}/{total}名を選択",
+        },
+        goToApplicants: {
+          ko: "응모자 관리에서 보기",
+          en: "View in applicants",
+          ja: "応募者管理で見る",
         },
         sent: {
           ko: "{count}건 발송을 요청했습니다.",

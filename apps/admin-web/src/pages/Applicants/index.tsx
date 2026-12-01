@@ -14,6 +14,7 @@ import {
   ApplicantDialogs,
   ApplicationHistoryDialog,
   APPLICANT_STATUS_LABEL,
+  APPLICANT_STATUS_OPTIONS,
   applicantsCsvFilename,
   buildApplicantsCsv,
   exportApplicants,
@@ -34,6 +35,12 @@ import { ApplicantDetailDialog } from "./ApplicantDetailDialog";
 import { ApprovedApplicantsDialog } from "./ApprovedApplicantsDialog";
 import styles from "./Applicants.module.css";
 
+/** URL 의 status 파라미터 → 상태 필터 초깃값. 모르는 값은 무시한다. */
+function initialStatusFilter(raw: string | null): Set<ApplicantStatus> {
+  const known = APPLICANT_STATUS_OPTIONS.some((option) => option.key === raw);
+  return new Set(known ? [raw as ApplicantStatus] : []);
+}
+
 export function Applicants() {
   const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -45,8 +52,10 @@ export function Applicants() {
     () => new Set(),
   );
   const [minFollowers, setMinFollowers] = useState<number | null>(null);
+  // 대시보드 '오늘 처리할 일' 카드에서 넘어올 때 상태 필터를 미리 적용한다.
+  // 진입 시점에만 읽는다 — 이후 칩 조작은 URL 과 무관한 화면 상태다.
   const [statusFilter, setStatusFilter] = useState<Set<ApplicantStatus>>(
-    () => new Set(),
+    () => initialStatusFilter(searchParams.get("status")),
   );
   const [categoryFilter, setCategoryFilter] =
     useState<CampaignCategory | null>(null);

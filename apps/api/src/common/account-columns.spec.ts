@@ -39,11 +39,20 @@ describe("국가별 주소 스키마", () => {
     expect(result.success).toBe(true);
   });
 
-  it("시·도는 다음 우편번호 서비스가 주는 약칭만 허용한다", () => {
-    // 정식 명칭으로 저장하면 검색 결과와 어긋나 검증에서 걸린다.
+  it("한국 시·도는 이름을 가리지 않고 받는다", () => {
+    // 행정구역 통합으로 이름이 바뀌면 손으로 관리한 목록이 금세 낡는다 —
+    // 다음 우편번호 검색이 돌려준 값을 그대로 받는다 (addressIssues 참조).
     const result = InfluencerAddressSchema.safeParse({
       ...krAddress,
-      prefecture: "서울특별시",
+      prefecture: "전남광주통합특별시",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("한국 시·도가 비면 거부한다", () => {
+    const result = InfluencerAddressSchema.safeParse({
+      ...krAddress,
+      prefecture: "  ",
     });
     expect(result.success).toBe(false);
   });

@@ -4215,6 +4215,15 @@ export const adminMessages = {
           en: "Search campaigns",
           ja: "キャンペーン名で検索",
         },
+        managerFilter: {
+          prefix: { ko: "담당자", en: "Manager", ja: "担当者" },
+          title: { ko: "담당자 필터", en: "Manager filter", ja: "担当者フィルター" },
+          mine: {
+            ko: "내 캠페인만 보기",
+            en: "Show only my campaigns",
+            ja: "自分のキャンペーンのみ表示",
+          },
+        },
         empty: {
           ko: "표시할 캠페인이 없습니다.",
           en: "No campaigns to show.",

@@ -98,6 +98,8 @@ export const CampaignBoardFilterSchema = z.object({
   category: CampaignCategorySchema.nullable().default(null),
   /** 캠페인명·어드민 태그 부분일치 검색어. */
   query: z.string().default(""),
+  /** 운영 담당자 어드민 id — 하나라도 담당이면 통과(OR). 빈 배열이면 전체. */
+  managerIds: z.array(z.string()).default([]),
   page: z.number().int().nonnegative().default(0),
 });
 export type CampaignBoardFilter = z.infer<typeof CampaignBoardFilterSchema>;
@@ -110,6 +112,7 @@ export function campaignBoardFilterToParams(filter: CampaignBoardFilter): Record
   if (filter.stage) params.stage = filter.stage;
   if (filter.category) params.category = filter.category;
   if (filter.query.trim()) params.q = filter.query.trim();
+  if (filter.managerIds.length > 0) params.manager = filter.managerIds.join(",");
   if (filter.page > 0) params.page = String(filter.page);
   return params;
 }
@@ -121,6 +124,10 @@ export function parseCampaignBoardFilterParams(raw: Record<string, unknown>): Ca
     stage: CampaignStageSchema.safeParse(raw.stage).success ? raw.stage : null,
     category: CampaignCategorySchema.safeParse(raw.category).success ? raw.category : null,
     query: typeof raw.q === "string" ? raw.q : "",
+    managerIds:
+      typeof raw.manager === "string"
+        ? raw.manager.split(",").filter((piece) => piece.length > 0)
+        : [],
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 0,
   });
 }

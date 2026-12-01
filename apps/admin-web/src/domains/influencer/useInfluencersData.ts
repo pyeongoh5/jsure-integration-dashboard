@@ -11,6 +11,7 @@ import type {
   AdminInfluencer,
   AdminInfluencerPageResponse,
   InfluencerFilter,
+  InfluencerSort,
 } from "@jsure/shared";
 import { listInfluencersPage } from "./api";
 
@@ -38,8 +39,10 @@ export type UseInfluencersDataResult = {
   patchInfluencerTags: (influencerId: string, tags: string[]) => void;
 };
 
-export const influencersQueryKey = (filter: InfluencerFilter) =>
-  ["influencers", filter] as const;
+export const influencersQueryKey = (
+  filter: InfluencerFilter,
+  sort: InfluencerSort | null,
+) => ["influencers", filter, sort] as const;
 
 function errorMessage(error: unknown, language: AdminLanguage): string {
   if (error instanceof Error) return error.message;
@@ -58,14 +61,15 @@ function toLoadState(
   return { kind: "ready" };
 }
 
-/** 인플루언서 목록 — 필터는 서버가 적용하고, 여기서는 커서로 이어붙이기만 한다. */
+/** 인플루언서 목록 — 필터·정렬은 서버가 적용하고, 여기서는 커서로 이어붙이기만 한다. */
 export function useInfluencersData(
   filter: InfluencerFilter,
+  sort: InfluencerSort | null,
 ): UseInfluencersDataResult {
   const query = useInfiniteQuery({
-    queryKey: influencersQueryKey(filter),
+    queryKey: influencersQueryKey(filter, sort),
     queryFn: ({ pageParam }) =>
-      listInfluencersPage(filter, pageParam, INFLUENCERS_PAGE_SIZE),
+      listInfluencersPage(filter, sort, pageParam, INFLUENCERS_PAGE_SIZE),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     // 무한 쿼리의 refetch 는 이미 불러온 페이지를 전부 다시 호출한다. 창 포커스마다
@@ -88,7 +92,7 @@ export function useInfluencersData(
   const patchInfluencerTags = useCallback(
     (influencerId: string, tags: string[]) => {
       queryClient.setQueryData<InfiniteData<AdminInfluencerPageResponse>>(
-        influencersQueryKey(filter),
+        influencersQueryKey(filter, sort),
         (current) =>
           current && {
             ...current,
@@ -103,7 +107,7 @@ export function useInfluencersData(
           },
       );
     },
-    [queryClient, filter],
+    [queryClient, filter, sort],
   );
 
   return {

@@ -17,6 +17,7 @@ import {
   RejectWithdrawalRequestSchema,
   UpdateInfluencerTagsRequestSchema,
   parseInfluencerFilterParams,
+  parseInfluencerSortParam,
   type AdminInfluencerExportResponse,
   type AdminInfluencerPageResponse,
   type CreateInfluencerMemoRequest,
@@ -46,6 +47,7 @@ export class InfluencersController {
     const limit = Number(query.limit);
     return this.svc.listForAdminPage(
       parseInfluencerFilterParams(query),
+      parseInfluencerSortParam(query.sort),
       query.cursor?.trim() || null,
       Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), 100) : 30,
     );

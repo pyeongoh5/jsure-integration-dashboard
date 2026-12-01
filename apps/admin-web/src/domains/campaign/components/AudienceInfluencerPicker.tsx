@@ -43,6 +43,7 @@ export function AudienceInfluencerPicker({ value, onChange, disabled }: Props) {
     listInfluencersPage(
       { ...EMPTY_INFLUENCER_FILTER, query: debouncedQuery },
       null,
+      null,
       SEARCH_LIMIT,
     )
       .then((page) => {

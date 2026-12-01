@@ -10,6 +10,7 @@ import {
 import type {
   AdminInfluencer,
   InfluencerFilter,
+  InfluencerSort,
   Residence,
   SnsAccountSubType,
   WithdrawalFilter,
@@ -30,7 +31,10 @@ import {
   influencersCsvFilename,
   useInfluencersData,
 } from "@/domains/influencer";
-import { triggerCsvDownload } from "@/domains/application";
+import {
+  MinFollowersFilterChip,
+  triggerCsvDownload,
+} from "@/domains/application";
 import { getStoredUser } from "@/domains/auth";
 import { BroadcastDialog } from "@/domains/broadcast";
 import {
@@ -63,6 +67,23 @@ const SNS_CLASS: Record<SnsAccountSubType, string | undefined> = {
   TIKTOK: styles.snsTt,
   X: styles.snsX,
   YOUTUBE: styles.snsYt,
+};
+
+/** 헤더 클릭 순환: 기본(가입일) → 팔로워 많은 순 → 적은 순 → 기본. */
+function nextFollowerSort(current: InfluencerSort | null): InfluencerSort | null {
+  if (current === null) return "FOLLOWERS_DESC";
+  if (current === "FOLLOWERS_DESC") return "FOLLOWERS_ASC";
+  return null;
+}
+
+const FOLLOWER_SORT_ICON: Record<InfluencerSort, string> = {
+  FOLLOWERS_DESC: "fa-solid fa-arrow-down-wide-short",
+  FOLLOWERS_ASC: "fa-solid fa-arrow-up-short-wide",
+};
+
+const FOLLOWER_SORT_ARIA: Record<InfluencerSort, "ascending" | "descending"> = {
+  FOLLOWERS_DESC: "descending",
+  FOLLOWERS_ASC: "ascending",
 };
 
 function formatFollowers(n: number): string {
@@ -117,7 +138,11 @@ export function Influencers() {
     () => new Set(),
   );
   const [tagFilter, setTagFilter] = useState<Set<string>>(() => new Set());
+  const [minFollowersFilter, setMinFollowersFilter] = useState<number | null>(
+    null,
+  );
   const [residenceFilter, setResidenceFilter] = useState<Residence | null>(null);
+  const [followerSort, setFollowerSort] = useState<InfluencerSort | null>(null);
   const [withdrawalFilter, setWithdrawalFilter] =
     useState<WithdrawalFilter | null>(() =>
       initialWithdrawalFilter(searchParams.get("withdrawal")),
@@ -144,11 +169,19 @@ export function Influencers() {
       InfluencerFilterSchema.parse({
         snsTypes: [...snsFilter].sort(),
         tagIds: [...tagFilter].sort(),
+        minFollowers: minFollowersFilter,
         residence: residenceFilter,
         query: debouncedQuery,
         withdrawal: withdrawalFilter,
       }),
-    [snsFilter, tagFilter, residenceFilter, debouncedQuery, withdrawalFilter],
+    [
+      snsFilter,
+      tagFilter,
+      minFollowersFilter,
+      residenceFilter,
+      debouncedQuery,
+      withdrawalFilter,
+    ],
   );
 
   const {
@@ -161,7 +194,7 @@ export function Influencers() {
     reload,
     patchInfluencerTags,
   } =
-    useInfluencersData(filter);
+    useInfluencersData(filter, followerSort);
 
   // 목록 끝 감시자가 보이면 다음 페이지를 이어 붙인다. 이 화면은 응모자 목록과 달리
   // 테이블이 아니라 페이지 자체가 세로로 스크롤된다 — 카드가 남은 높이를 채우는
@@ -276,6 +309,10 @@ export function Influencers() {
             value={snsFilter}
             onChange={setSnsFilter}
           />
+          <MinFollowersFilterChip
+            value={minFollowersFilter}
+            onChange={setMinFollowersFilter}
+          />
           <ResidenceFilterChip
             value={residenceFilter}
             onChange={setResidenceFilter}
@@ -341,7 +378,30 @@ export function Influencers() {
                   <th>{t("common.name")}</th>
                   <th style={{ width: 80 }}>{t("domains.influencer.residence.label")}</th>
                   <th>{t("pages.influencers.table.emailPhone")}</th>
-                  <th>{t("pages.influencers.table.snsAccounts")}</th>
+                  <th
+                    aria-sort={
+                      followerSort ? FOLLOWER_SORT_ARIA[followerSort] : "none"
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={styles.sortHeader}
+                      title={t("pages.influencers.table.followerSortHint")}
+                      onClick={() =>
+                        setFollowerSort(nextFollowerSort(followerSort))
+                      }
+                    >
+                      {t("pages.influencers.table.snsAccounts")}
+                      <i
+                        className={
+                          followerSort
+                            ? FOLLOWER_SORT_ICON[followerSort]
+                            : "fa-solid fa-sort"
+                        }
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </th>
                   <th title={t("pages.influencers.table.crossPostTitle")}>
                     {t("pages.influencers.table.crossPost")}
                   </th>

@@ -60,6 +60,7 @@ export { ApplicantDeliverDialog } from "./components/applicants/ApplicantDeliver
 export { ApplicantDialogs } from "./components/applicants/ApplicantDialogs";
 export { ApplicantFilters } from "./components/applicants/ApplicantFilters";
 export { CampaignFilterChip } from "./components/applicants/CampaignFilterChip";
+export { MinFollowersFilterChip } from "./components/applicants/MinFollowersFilterChip";
 export { ApplicantRejectDialog } from "./components/applicants/ApplicantRejectDialog";
 export { ApplicantShipDialog } from "./components/applicants/ApplicantShipDialog";
 export { ApplicantStatusFilter } from "./components/applicants/ApplicantStatusFilter";

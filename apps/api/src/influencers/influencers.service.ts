@@ -12,6 +12,7 @@ import type {
   AdminInfluencerPageResponse,
   InfluencerActivityResponse,
   InfluencerFilter,
+  InfluencerSort,
   InfluencerNotesResponse,
   InfluencerMemoEntry,
   InfluencerWithdrawal,
@@ -179,6 +180,41 @@ export class InfluencersService {
     return conditions.length > 0 ? { AND: conditions } : {};
   }
 
+  /**
+   * 인플루언서별 팔로워 합계. 합산 대상은 선택한 채널(미선택이면 전체) —
+   * 응모자 관리가 "응모한 서브타입 합계"를 쓰는 것과 같은 기준이다.
+   * 관계 합계는 Prisma 의 where/orderBy 로 직접 못 써서 집계를 따로 돌린다.
+   */
+  private followerSumGroups(filter: InfluencerFilter, minFollowers: number | null) {
+    return this.prisma.influencerSnsAccount.groupBy({
+      by: ["influencerId"],
+      where:
+        filter.snsTypes.length > 0 ? { snsType: { in: filter.snsTypes } } : {},
+      _sum: { followerCount: true },
+      having:
+        minFollowers === null
+          ? undefined
+          : { followerCount: { _sum: { gte: minFollowers } } },
+    });
+  }
+
+  /**
+   * 필터 전체를 where 로. 팔로워 하한만 관계 합계라 id 집합으로 좁힌다.
+   * ponytail: 하한을 넘는 id 를 전부 쿼리에 싣는다. 회원 수가 수만을 넘으면
+   * 팔로워 합계를 인플루언서 컬럼으로 비정규화할 것.
+   */
+  private async buildAdminWhereWithFollowers(
+    filter: InfluencerFilter,
+  ): Promise<Prisma.InfluencerWhereInput> {
+    const where = this.buildAdminWhere(filter);
+    // 0 은 "하한 없음" — id 집합으로 좁히면 계정이 없는 회원만 잘려 나간다.
+    if (!filter.minFollowers) return where;
+    const groups = await this.followerSumGroups(filter, filter.minFollowers);
+    return {
+      AND: [where, { id: { in: groups.map((group) => group.influencerId) } }],
+    };
+  }
+
   /** 크로스포스팅 누적은 응모를 거쳐 인플루언서로 합산한다. */
   private async crossPostCountsByInfluencer(
     influencerIds: string[],
@@ -204,10 +240,14 @@ export class InfluencersService {
 
   async listForAdminPage(
     filter: InfluencerFilter,
+    sort: InfluencerSort | null,
     cursor: string | null,
     limit: number,
   ): Promise<AdminInfluencerPageResponse> {
-    const where = this.buildAdminWhere(filter);
+    const where = await this.buildAdminWhereWithFollowers(filter);
+    if (sort) {
+      return this.listSortedByFollowers(filter, where, sort, cursor, limit);
+    }
     const [rows, total] = await Promise.all([
       this.prisma.influencer.findMany({
         where,
@@ -234,12 +274,75 @@ export class InfluencersService {
     };
   }
 
+  /**
+   * 팔로워 합계 정렬 — 관계 합계는 orderBy 에 못 올려서, 필터에 걸린 id 를 전부
+   * 받아 메모리에서 정렬하고 커서는 그 배열의 위치로 잡는다. 같은 합계는 id 내림차순
+   * 으로 고정해 페이지 경계에서 행이 겹치거나 빠지지 않게 한다.
+   * ponytail: 매 페이지마다 전체 id 를 읽는다. 회원 수가 수만을 넘으면
+   * 팔로워 합계를 컬럼으로 비정규화하고 키셋 페이징으로 옮길 것.
+   */
+  private async listSortedByFollowers(
+    filter: InfluencerFilter,
+    where: Prisma.InfluencerWhereInput,
+    sort: InfluencerSort,
+    cursor: string | null,
+    limit: number,
+  ): Promise<AdminInfluencerPageResponse> {
+    const [matched, groups] = await Promise.all([
+      this.prisma.influencer.findMany({ where, select: { id: true } }),
+      this.followerSumGroups(filter, null),
+    ]);
+    const followersById = new Map(
+      groups.map((group) => [
+        group.influencerId,
+        group._sum.followerCount ?? 0,
+      ]),
+    );
+    const followersOf = (influencerId: string) =>
+      followersById.get(influencerId) ?? 0;
+    const direction = sort === "FOLLOWERS_ASC" ? 1 : -1;
+    const orderedIds = matched
+      .map((row) => row.id)
+      .sort((left, right) => {
+        const gap = followersOf(left) - followersOf(right);
+        if (gap !== 0) return gap * direction;
+        return left < right ? 1 : -1;
+      });
+
+    // 커서 행이 사라졌으면 빈 페이지 — 처음부터 다시 주면 목록에 중복이 쌓인다.
+    const start = cursor ? orderedIds.indexOf(cursor) + 1 : 0;
+    if (cursor && start === 0) {
+      return { influencers: [], nextCursor: null, total: orderedIds.length };
+    }
+    const pageIds = orderedIds.slice(start, start + limit);
+    const rows = await this.prisma.influencer.findMany({
+      where: { id: { in: pageIds } },
+      include: ADMIN_INFLUENCER_INCLUDE,
+    });
+    const rowById = new Map(rows.map((row) => [row.id, row]));
+    const pageRows = pageIds
+      .map((influencerId) => rowById.get(influencerId))
+      .filter((row): row is (typeof rows)[number] => row !== undefined);
+
+    const crossPostCounts = await this.crossPostCountsByInfluencer(pageIds);
+    return {
+      influencers: pageRows.map((row) =>
+        toAdminResponse(row, crossPostCounts.get(row.id) ?? 0),
+      ),
+      nextCursor:
+        start + pageIds.length < orderedIds.length
+          ? (pageIds[pageIds.length - 1] ?? null)
+          : null,
+      total: orderedIds.length,
+    };
+  }
+
   /** 필터에 걸린 전체 — CSV 내보내기와 일괄 발송 후보가 함께 쓴다. */
   async exportForAdmin(
     filter: InfluencerFilter,
   ): Promise<AdminInfluencerExportResponse> {
     const rows = await this.prisma.influencer.findMany({
-      where: this.buildAdminWhere(filter),
+      where: await this.buildAdminWhereWithFollowers(filter),
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       include: ADMIN_INFLUENCER_INCLUDE,
       // 한 건 더 받아 상한 초과 여부를 판정한다.

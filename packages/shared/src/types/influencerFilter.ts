@@ -17,6 +17,11 @@ export const InfluencerFilterSchema = z.object({
    * 쿼리스트링 직렬화가 깨지고, 라벨을 고치면 저장된 URL 이 죽기 때문.
    */
   tagIds: z.array(z.string()).default([]),
+  /**
+   * 팔로워 합계 하한. 합계 기준은 선택한 채널(snsTypes) — 미선택이면 전체 채널이다.
+   * 채널을 고르고 하한을 걸면 "그 채널 팔로워"로 좁혀진다. null·0 이면 하한 없음.
+   */
+  minFollowers: z.number().int().nonnegative().nullable().default(null),
   /** 배송지 기준 거주지. null 이면 전체. 판정 규칙은 residenceOf. */
   residence: ResidenceSchema.nullable().default(null),
   /** 이름·이메일·SNS 핸들 부분일치 검색어. */
@@ -41,10 +46,23 @@ export function influencerFilterToParams(
   const params: Record<string, string> = {};
   if (filter.snsTypes.length > 0) params.sns = filter.snsTypes.join(",");
   if (filter.tagIds.length > 0) params.tags = filter.tagIds.join(",");
+  if (filter.minFollowers !== null) {
+    params.minFollowers = String(filter.minFollowers);
+  }
   if (filter.residence) params.residence = filter.residence;
   if (filter.query.trim()) params.q = filter.query.trim();
   if (filter.withdrawal) params.withdrawal = filter.withdrawal;
   return params;
+}
+
+/** 목록 정렬. null 이면 기본 정렬(가입일 최신순). 팔로워 합계 기준은 minFollowers 와 같다. */
+export const InfluencerSortSchema = z.enum(["FOLLOWERS_DESC", "FOLLOWERS_ASC"]);
+export type InfluencerSort = z.infer<typeof InfluencerSortSchema>;
+
+/** 쿼리스트링의 정렬 값 복원. 알 수 없는 값이면 기본 정렬. */
+export function parseInfluencerSortParam(raw: unknown): InfluencerSort | null {
+  const parsed = InfluencerSortSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 function splitList(raw: unknown): string[] {
@@ -59,12 +77,17 @@ function splitList(raw: unknown): string[] {
 export function parseInfluencerFilterParams(
   raw: Record<string, unknown>,
 ): InfluencerFilter {
+  const minFollowers = Number(raw.minFollowers);
   return InfluencerFilterSchema.parse({
     snsTypes: splitList(raw.sns).filter(
       (value): value is SnsAccountSubType =>
         SnsAccountSubTypeSchema.safeParse(value).success,
     ),
     tagIds: splitList(raw.tags),
+    minFollowers:
+      Number.isFinite(minFollowers) && minFollowers >= 0
+        ? Math.floor(minFollowers)
+        : null,
     residence: ResidenceSchema.safeParse(raw.residence).success
       ? raw.residence
       : null,

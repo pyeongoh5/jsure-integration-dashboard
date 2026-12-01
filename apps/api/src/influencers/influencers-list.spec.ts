@@ -92,7 +92,7 @@ function makeService(rows: InfluencerRow[], total = rows.length) {
 describe("InfluencersService.listForAdminPage", () => {
   it("SNS 미선택·검색어 없음이면 조건 없이 조회한다", async () => {
     const { service, findMany, count } = makeService([]);
-    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, 30);
+    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, null, 30);
     expect(findMany.mock.calls[0]?.[0].where).toEqual({});
     // total 은 목록과 같은 조건으로 센다.
     expect(count.mock.calls[0]?.[0].where).toEqual({});
@@ -102,6 +102,7 @@ describe("InfluencersService.listForAdminPage", () => {
     const { service, findMany, count } = makeService([]);
     await service.listForAdminPage(
       InfluencerFilterSchema.parse({ snsTypes: ["INSTAGRAM", "X"] }),
+      null,
       null,
       30,
     );
@@ -116,6 +117,7 @@ describe("InfluencersService.listForAdminPage", () => {
     const { service, findMany, count } = makeService([]);
     await service.listForAdminPage(
       InfluencerFilterSchema.parse({ tagIds: ["tag_kr", "tag_quality"] }),
+      null,
       null,
       30,
     );
@@ -136,6 +138,7 @@ describe("InfluencersService.listForAdminPage", () => {
     await service.listForAdminPage(
       InfluencerFilterSchema.parse({ residence: "JP" }),
       null,
+      null,
       30,
     );
     expect(findMany.mock.calls[0]?.[0].where).toEqual({
@@ -145,6 +148,7 @@ describe("InfluencersService.listForAdminPage", () => {
     const unregistered = makeService([]);
     await unregistered.service.listForAdminPage(
       InfluencerFilterSchema.parse({ residence: "NONE" }),
+      null,
       null,
       30,
     );
@@ -157,6 +161,7 @@ describe("InfluencersService.listForAdminPage", () => {
     const { service, findMany } = makeService([]);
     await service.listForAdminPage(
       InfluencerFilterSchema.parse({ query: " Mika " }),
+      null,
       null,
       30,
     );
@@ -180,7 +185,7 @@ describe("InfluencersService.listForAdminPage", () => {
   it("다음 페이지가 있으면 마지막 행 id 를 커서로 돌려준다", async () => {
     const rows = ["a", "b", "c"].map(makeRow);
     const { service, findMany } = makeService(rows, 3);
-    const page = await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, 2);
+    const page = await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, null, 2);
     // 다음 페이지 존재 판정을 위해 limit + 1 건을 받는다.
     expect(findMany.mock.calls[0]?.[0].take).toBe(3);
     expect(page.influencers.map((row) => row.id)).toEqual(["a", "b"]);
@@ -191,14 +196,14 @@ describe("InfluencersService.listForAdminPage", () => {
   it("마지막 페이지면 커서가 null 이다", async () => {
     const rows = ["a", "b"].map(makeRow);
     const { service } = makeService(rows, 2);
-    const page = await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, 2);
+    const page = await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, null, 2);
     expect(page.influencers).toHaveLength(2);
     expect(page.nextCursor).toBeNull();
   });
 
   it("커서를 받으면 그 행 다음부터 읽는다", async () => {
     const { service, findMany } = makeService([]);
-    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, "b", 2);
+    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, "b", 2);
     const args = findMany.mock.calls[0]?.[0];
     expect(args.cursor).toEqual({ id: "b" });
     expect(args.skip).toBe(1);
@@ -209,6 +214,7 @@ describe("InfluencersService.listForAdminPage", () => {
     const { service, count } = makeService(rows, 1250);
     const page = await service.listForAdminPage(
       InfluencerFilterSchema.parse({ snsTypes: ["INSTAGRAM"] }),
+      null,
       "a",
       2,
     );
@@ -220,7 +226,7 @@ describe("InfluencersService.listForAdminPage", () => {
   it("크로스포스트 집계는 이 페이지의 인플루언서로만 좁힌다", async () => {
     const rows = ["a", "b"].map(makeRow);
     const { service, prisma } = makeService(rows, 2);
-    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, 2);
+    await service.listForAdminPage(EMPTY_INFLUENCER_FILTER, null, null, 2);
     const crossPostFindMany = (
       prisma as unknown as {
         campaignApplication: { findMany: jest.Mock };
@@ -251,5 +257,150 @@ describe("InfluencersService.exportForAdmin", () => {
     const result = await service.exportForAdmin(EMPTY_INFLUENCER_FILTER);
     expect(result.influencers).toHaveLength(2);
     expect(result.truncated).toBe(false);
+  });
+});
+
+describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () => {
+  function makeFollowerService(
+    rows: InfluencerRow[],
+    followerTotals: Record<string, number>,
+  ) {
+    const findMany = jest
+      .fn()
+      .mockImplementation(
+        (args: {
+          where?: { id?: { in: string[] } };
+          select?: unknown;
+        }) => {
+          const ids = args.where?.id?.in;
+          const matched = ids
+            ? rows.filter((row) => ids.includes(row.id))
+            : rows;
+          return Promise.resolve(
+            args.select ? matched.map((row) => ({ id: row.id })) : matched,
+          );
+        },
+      );
+    const groupBy = jest
+      .fn()
+      .mockImplementation(
+        (args: {
+          having?: { followerCount: { _sum: { gte: number } } };
+        }) =>
+          Promise.resolve(
+            Object.entries(followerTotals)
+              .filter(
+                ([, sum]) =>
+                  args.having === undefined ||
+                  sum >= args.having.followerCount._sum.gte,
+              )
+              .map(([influencerId, sum]) => ({
+                influencerId,
+                _sum: { followerCount: sum },
+              })),
+          ),
+      );
+    const prisma = {
+      influencer: { findMany, count: jest.fn().mockResolvedValue(rows.length) },
+      influencerSnsAccount: { groupBy },
+      campaignApplication: { findMany: jest.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+    const service = new InfluencersService(
+      prisma,
+      {} as AuditService,
+      {} as LineDispatcherService,
+    );
+    return { service, findMany, groupBy };
+  }
+
+  it("팔로워 하한은 합계가 미달인 인플루언서를 걸러낸다", async () => {
+    const { service, findMany, groupBy } = makeFollowerService(
+      ["a", "b"].map(makeRow),
+      { a: 5000, b: 100 },
+    );
+    await service.listForAdminPage(
+      InfluencerFilterSchema.parse({ minFollowers: 1000 }),
+      null,
+      null,
+      30,
+    );
+    expect(groupBy.mock.calls[0]?.[0].having).toEqual({
+      followerCount: { _sum: { gte: 1000 } },
+    });
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({
+      AND: [{}, { id: { in: ["a"] } }],
+    });
+  });
+
+  it("채널을 고르면 그 채널 계정만 합산한다", async () => {
+    const { service, groupBy } = makeFollowerService(["a"].map(makeRow), {
+      a: 5000,
+    });
+    await service.listForAdminPage(
+      InfluencerFilterSchema.parse({
+        snsTypes: ["INSTAGRAM"],
+        minFollowers: 1000,
+      }),
+      null,
+      null,
+      30,
+    );
+    expect(groupBy.mock.calls[0]?.[0].where).toEqual({
+      snsType: { in: ["INSTAGRAM"] },
+    });
+  });
+
+  it("팔로워 많은 순으로 정렬하고 커서로 이어 붙인다", async () => {
+    const totals = { a: 100, b: 5000, c: 300 };
+    const first = makeFollowerService(["a", "b", "c"].map(makeRow), totals);
+    const firstPage = await first.service.listForAdminPage(
+      EMPTY_INFLUENCER_FILTER,
+      "FOLLOWERS_DESC",
+      null,
+      2,
+    );
+    expect(firstPage.influencers.map((row) => row.id)).toEqual(["b", "c"]);
+    expect(firstPage.nextCursor).toBe("c");
+    expect(firstPage.total).toBe(3);
+
+    const second = makeFollowerService(["a", "b", "c"].map(makeRow), totals);
+    const secondPage = await second.service.listForAdminPage(
+      EMPTY_INFLUENCER_FILTER,
+      "FOLLOWERS_DESC",
+      "c",
+      2,
+    );
+    expect(secondPage.influencers.map((row) => row.id)).toEqual(["a"]);
+    expect(secondPage.nextCursor).toBeNull();
+  });
+
+  it("팔로워 적은 순은 반대로 정렬한다", async () => {
+    const { service } = makeFollowerService(["a", "b", "c"].map(makeRow), {
+      a: 100,
+      b: 5000,
+      c: 300,
+    });
+    const page = await service.listForAdminPage(
+      EMPTY_INFLUENCER_FILTER,
+      "FOLLOWERS_ASC",
+      null,
+      30,
+    );
+    expect(page.influencers.map((row) => row.id)).toEqual(["a", "c", "b"]);
+  });
+
+  it("커서 행이 사라졌으면 빈 페이지를 준다", async () => {
+    const { service } = makeFollowerService(["a", "b"].map(makeRow), {
+      a: 100,
+      b: 5000,
+    });
+    const page = await service.listForAdminPage(
+      EMPTY_INFLUENCER_FILTER,
+      "FOLLOWERS_DESC",
+      "zzz",
+      30,
+    );
+    expect(page.influencers).toEqual([]);
+    expect(page.nextCursor).toBeNull();
   });
 });

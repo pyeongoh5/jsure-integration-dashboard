@@ -14,18 +14,21 @@ import {
   type InfluencerFilter,
   type InfluencerMemoEntry,
   type InfluencerNotesResponse,
+  type InfluencerSort,
   type InfluencerTag,
   type InfluencerWithdrawal,
 } from "@jsure/shared";
 import { api } from "@/lib/api";
 
-/** 인플루언서 관리 목록 한 페이지 — 필터는 서버가 적용하고 total 도 서버가 센다. */
+/** 인플루언서 관리 목록 한 페이지 — 필터·정렬은 서버가 적용하고 total 도 서버가 센다. */
 export async function listInfluencersPage(
   filter: InfluencerFilter,
+  sort: InfluencerSort | null,
   cursor: string | null,
   limit: number,
 ): Promise<AdminInfluencerPageResponse> {
   const search = new URLSearchParams(influencerFilterToParams(filter));
+  if (sort) search.set("sort", sort);
   search.set("limit", String(limit));
   if (cursor) search.set("cursor", cursor);
   const res = await api.get(`/influencers?${search}`);

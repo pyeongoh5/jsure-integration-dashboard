@@ -3957,6 +3957,11 @@ export const adminMessages = {
       table: {
         emailPhone: { ko: "이메일 / 연락처", en: "Email / Phone", ja: "メール / 連絡先" },
         snsAccounts: { ko: "SNS 계정", en: "SNS accounts", ja: "SNSアカウント" },
+        followerSortHint: {
+          ko: "클릭하면 팔로워 수로 정렬합니다 (많은 순 → 적은 순 → 기본)",
+          en: "Click to sort by followers (most → fewest → default)",
+          ja: "クリックでフォロワー数順に並び替えます（多い順 → 少ない順 → 既定）",
+        },
         crossPost: { ko: "추가 공유", en: "Cross-posts", ja: "追加シェア" },
         crossPostTitle: {
           ko: "응모하지 않은 플랫폼에 함께 공유한 누적 건수",

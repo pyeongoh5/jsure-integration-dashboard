@@ -47,6 +47,10 @@ export class AdminCampaignBoardService {
             ...PUBLISHED_CAMPAIGN_WHERE,
             hiddenAt: null,
             ...(filter.category ? { category: filter.category } : {}),
+            // 담당자는 캠페인당 여러 명이라 하나라도 걸리면 통과(OR).
+            ...(filter.managerIds.length > 0
+              ? { managerIds: { hasSome: filter.managerIds } }
+              : {}),
           },
           select: {
             id: true,

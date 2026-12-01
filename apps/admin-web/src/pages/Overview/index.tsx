@@ -8,9 +8,17 @@ import {
   type CampaignStageCounts,
   type DailyActionAlertKind,
 } from "@jsure/shared";
-import { FilterChipBar, SingleSelectFilterChip } from "@/components/composites/FilterChip";
+import {
+  FilterChip,
+  FilterChipBar,
+  MultiSelectFilterChip,
+  SingleSelectFilterChip,
+} from "@/components/composites/FilterChip";
+import filterChipStyles from "@/components/composites/FilterChip/FilterChip.module.css";
 import { CATEGORY_FILTER_OPTIONS } from "@/domains/application";
 import { getStoredUser } from "@/domains/auth";
+import { useAdminUserOptions } from "@/domains/campaign";
+import { adminUserLabel } from "@/domains/team";
 import {
   CampaignBoardTable,
   DailyActionAlerts,
@@ -31,6 +39,10 @@ const EMPTY_STAGE_COUNTS: CampaignStageCounts = {
   SETTLEMENT_PENDING: 0,
 };
 
+/** 담당자 필터의 '내 담당' 항목 키. 요청 직전에 로그인한 어드민 id 로 치환한다. */
+const MINE_MANAGER_KEY = "me";
+const MAX_VISIBLE_MANAGER_FILTER_LABELS = 2;
+
 const EMPTY_ALERT_COUNTS = {
   postOverdueCount: 0,
   deliveryUnconfirmedCount: 0,
@@ -45,7 +57,21 @@ export function Overview() {
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 300);
   const [alertKind, setAlertKind] = useState<DailyActionAlertKind | null>(null);
+  const [managerFilter, setManagerFilter] = useState<Set<string>>(() => new Set());
   const [page, setPage] = useState(0);
+  const { managers: managerOptions, error: managerOptionsError } =
+    useAdminUserOptions();
+
+  const managerFilterOptions = useMemo(
+    () => [
+      { key: MINE_MANAGER_KEY, label: t("pages.overview.board.managerFilter.mine") },
+      ...managerOptions.map((manager) => ({
+        key: manager.id,
+        label: adminUserLabel(manager),
+      })),
+    ],
+    [managerOptions, t],
+  );
 
   // 필터를 바꾸면 목록이 통째로 달라지므로 항상 첫 페이지부터 보여 준다.
   const changeFilter = (apply: () => void) => {
@@ -59,9 +85,15 @@ export function Overview() {
         stage: stageFilter,
         category: categoryFilter,
         query: debouncedQuery.trim(),
+        // '내 담당'은 서버가 모르는 값이라 여기서 로그인 id 로 푼다. 로그인 정보가
+        // 없으면 그 항목만 버린다 — 필터 전체를 비우면 오히려 범위가 넓어진다.
+        managerIds: [...managerFilter].flatMap((key) => {
+          if (key !== MINE_MANAGER_KEY) return [key];
+          return user?.id ? [user.id] : [];
+        }),
         page,
       }),
-    [stageFilter, categoryFilter, debouncedQuery, page],
+    [stageFilter, categoryFilter, debouncedQuery, managerFilter, user?.id, page],
   );
 
   const boardQuery = useQuery({
@@ -115,6 +147,28 @@ export function Overview() {
                 value={categoryFilter}
                 onChange={(category) => changeFilter(() => setCategoryFilter(category))}
               />
+              {managerOptionsError ? (
+                <FilterChip
+                  activeLabel={null}
+                  emptyLabel={t("domains.campaign.managers.chipEmpty")}
+                  popoverTitle={t("pages.overview.board.managerFilter.title")}
+                  renderPopover={() => (
+                    <div className={filterChipStyles.popoverEmpty}>
+                      {managerOptionsError}
+                    </div>
+                  )}
+                />
+              ) : (
+                <MultiSelectFilterChip
+                  emptyLabel={t("domains.campaign.managers.chipEmpty")}
+                  labelPrefix={t("pages.overview.board.managerFilter.prefix")}
+                  popoverTitle={t("pages.overview.board.managerFilter.title")}
+                  options={managerFilterOptions}
+                  value={managerFilter}
+                  onChange={(next) => changeFilter(() => setManagerFilter(next))}
+                  maxVisibleLabels={MAX_VISIBLE_MANAGER_FILTER_LABELS}
+                />
+              )}
             </FilterChipBar>
             <div className={overviewBoardStyles.search}>
               <i className="fa-solid fa-magnifying-glass" />

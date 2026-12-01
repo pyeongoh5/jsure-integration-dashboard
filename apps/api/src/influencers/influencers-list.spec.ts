@@ -261,6 +261,11 @@ describe("InfluencersService.exportForAdmin", () => {
 });
 
 describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () => {
+  // 팔로워 기준은 합산할 채널을 고른 뒤에만 선다.
+  const SNS_SELECTED_FILTER = InfluencerFilterSchema.parse({
+    snsTypes: ["INSTAGRAM"],
+  });
+
   function makeFollowerService(
     rows: InfluencerRow[],
     followerTotals: Record<string, number>,
@@ -319,7 +324,10 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
       { a: 5000, b: 100 },
     );
     await service.listForAdminPage(
-      InfluencerFilterSchema.parse({ minFollowers: 1000 }),
+      InfluencerFilterSchema.parse({
+        snsTypes: ["INSTAGRAM"],
+        minFollowers: 1000,
+      }),
       null,
       null,
       30,
@@ -328,8 +336,45 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
       followerCount: { _sum: { gte: 1000 } },
     });
     expect(findMany.mock.calls[0]?.[0].where).toEqual({
-      AND: [{}, { id: { in: ["a"] } }],
+      AND: [
+        { AND: [{ snsAccounts: { some: { snsType: { in: ["INSTAGRAM"] } } } }] },
+        { id: { in: ["a"] } },
+      ],
     });
+  });
+
+  it("채널 미선택이면 팔로워 하한을 무시한다", async () => {
+    // 합산 대상이 정해지지 않아 기준이 서지 않는다 — 집계 자체를 돌리지 않는다.
+    const { service, findMany, groupBy } = makeFollowerService(
+      ["a", "b"].map(makeRow),
+      { a: 5000, b: 100 },
+    );
+    await service.listForAdminPage(
+      InfluencerFilterSchema.parse({ minFollowers: 1000 }),
+      null,
+      null,
+      30,
+    );
+    expect(groupBy).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({});
+  });
+
+  it("채널 미선택이면 팔로워 정렬도 무시하고 기본 정렬로 돌아간다", async () => {
+    const { service, findMany, groupBy } = makeFollowerService(
+      ["a", "b"].map(makeRow),
+      { a: 100, b: 5000 },
+    );
+    await service.listForAdminPage(
+      EMPTY_INFLUENCER_FILTER,
+      "FOLLOWERS_DESC",
+      null,
+      30,
+    );
+    expect(groupBy).not.toHaveBeenCalled();
+    expect(findMany.mock.calls[0]?.[0].orderBy).toEqual([
+      { createdAt: "desc" },
+      { id: "desc" },
+    ]);
   });
 
   it("채널을 고르면 그 채널 계정만 합산한다", async () => {
@@ -354,7 +399,7 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
     const totals = { a: 100, b: 5000, c: 300 };
     const first = makeFollowerService(["a", "b", "c"].map(makeRow), totals);
     const firstPage = await first.service.listForAdminPage(
-      EMPTY_INFLUENCER_FILTER,
+      SNS_SELECTED_FILTER,
       "FOLLOWERS_DESC",
       null,
       2,
@@ -365,7 +410,7 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
 
     const second = makeFollowerService(["a", "b", "c"].map(makeRow), totals);
     const secondPage = await second.service.listForAdminPage(
-      EMPTY_INFLUENCER_FILTER,
+      SNS_SELECTED_FILTER,
       "FOLLOWERS_DESC",
       "c",
       2,
@@ -381,7 +426,7 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
       c: 300,
     });
     const page = await service.listForAdminPage(
-      EMPTY_INFLUENCER_FILTER,
+      SNS_SELECTED_FILTER,
       "FOLLOWERS_ASC",
       null,
       30,
@@ -395,7 +440,7 @@ describe("InfluencersService.listForAdminPage — 팔로워 필터·정렬", () 
       b: 5000,
     });
     const page = await service.listForAdminPage(
-      EMPTY_INFLUENCER_FILTER,
+      SNS_SELECTED_FILTER,
       "FOLLOWERS_DESC",
       "zzz",
       30,

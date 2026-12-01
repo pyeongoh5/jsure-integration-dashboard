@@ -184,6 +184,17 @@ export function Influencers() {
     ],
   );
 
+  // 팔로워 합계는 선택한 채널 기준이라, 채널을 고르기 전에는 필터·정렬을 열지 않는다.
+  const followerScoped = snsFilter.size > 0;
+  const handleSnsFilterChange = (next: Set<SnsAccountSubType>) => {
+    setSnsFilter(next);
+    // 채널을 모두 해제하면 기준이 사라지므로 팔로워 조건도 함께 내린다.
+    if (next.size === 0) {
+      setMinFollowersFilter(null);
+      setFollowerSort(null);
+    }
+  };
+
   const {
     state,
     influencers,
@@ -307,12 +318,14 @@ export function Influencers() {
             popoverTitle={t("pages.influencers.snsPopoverTitle")}
             options={SNS_FILTER_OPTIONS}
             value={snsFilter}
-            onChange={setSnsFilter}
+            onChange={handleSnsFilterChange}
           />
-          <MinFollowersFilterChip
-            value={minFollowersFilter}
-            onChange={setMinFollowersFilter}
-          />
+          {followerScoped && (
+            <MinFollowersFilterChip
+              value={minFollowersFilter}
+              onChange={setMinFollowersFilter}
+            />
+          )}
           <ResidenceFilterChip
             value={residenceFilter}
             onChange={setResidenceFilter}
@@ -386,7 +399,12 @@ export function Influencers() {
                     <button
                       type="button"
                       className={styles.sortHeader}
-                      title={t("pages.influencers.table.followerSortHint")}
+                      disabled={!followerScoped}
+                      title={
+                        followerScoped
+                          ? t("pages.influencers.table.followerSortHint")
+                          : t("pages.influencers.table.followerSortLocked")
+                      }
                       onClick={() =>
                         setFollowerSort(nextFollowerSort(followerSort))
                       }

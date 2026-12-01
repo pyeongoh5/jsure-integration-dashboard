@@ -145,6 +145,14 @@
   cursor: pointer;
 }
 
+.sortHeader:disabled {
+  cursor: default;
+}
+
+.sortHeader:disabled i {
+  opacity: 0.35;
+}
+
 .table tbody td {
   padding: 14px var(--space-4);
   border-bottom: 1px solid var(--c-border);

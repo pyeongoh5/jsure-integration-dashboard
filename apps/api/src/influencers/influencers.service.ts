@@ -199,6 +199,14 @@ export class InfluencersService {
   }
 
   /**
+   * 팔로워 기준(하한·정렬)은 채널을 고른 뒤에만 선다 — 합산 대상이 그 채널이라,
+   * 미선택 상태의 "전체 채널 합계"는 화면에 보이는 숫자와 맞지 않기 때문.
+   */
+  private followerScoped(filter: InfluencerFilter): boolean {
+    return filter.snsTypes.length > 0;
+  }
+
+  /**
    * 필터 전체를 where 로. 팔로워 하한만 관계 합계라 id 집합으로 좁힌다.
    * ponytail: 하한을 넘는 id 를 전부 쿼리에 싣는다. 회원 수가 수만을 넘으면
    * 팔로워 합계를 인플루언서 컬럼으로 비정규화할 것.
@@ -208,7 +216,7 @@ export class InfluencersService {
   ): Promise<Prisma.InfluencerWhereInput> {
     const where = this.buildAdminWhere(filter);
     // 0 은 "하한 없음" — id 집합으로 좁히면 계정이 없는 회원만 잘려 나간다.
-    if (!filter.minFollowers) return where;
+    if (!filter.minFollowers || !this.followerScoped(filter)) return where;
     const groups = await this.followerSumGroups(filter, filter.minFollowers);
     return {
       AND: [where, { id: { in: groups.map((group) => group.influencerId) } }],
@@ -245,7 +253,7 @@ export class InfluencersService {
     limit: number,
   ): Promise<AdminInfluencerPageResponse> {
     const where = await this.buildAdminWhereWithFollowers(filter);
-    if (sort) {
+    if (sort && this.followerScoped(filter)) {
       return this.listSortedByFollowers(filter, where, sort, cursor, limit);
     }
     const [rows, total] = await Promise.all([

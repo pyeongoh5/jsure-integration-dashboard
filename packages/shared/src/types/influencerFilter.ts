@@ -18,8 +18,8 @@ export const InfluencerFilterSchema = z.object({
    */
   tagIds: z.array(z.string()).default([]),
   /**
-   * 팔로워 합계 하한. 합계 기준은 선택한 채널(snsTypes) — 미선택이면 전체 채널이다.
-   * 채널을 고르고 하한을 걸면 "그 채널 팔로워"로 좁혀진다. null·0 이면 하한 없음.
+   * 팔로워 합계 하한. 합계 대상은 선택한 채널(snsTypes) 계정이라, 채널을 하나도
+   * 고르지 않았으면 기준이 서지 않아 무시한다. null·0 이면 하한 없음.
    */
   minFollowers: z.number().int().nonnegative().nullable().default(null),
   /** 배송지 기준 거주지. null 이면 전체. 판정 규칙은 residenceOf. */
@@ -55,7 +55,10 @@ export function influencerFilterToParams(
   return params;
 }
 
-/** 목록 정렬. null 이면 기본 정렬(가입일 최신순). 팔로워 합계 기준은 minFollowers 와 같다. */
+/**
+ * 목록 정렬. null 이면 기본 정렬(가입일 최신순). 팔로워 합계 기준은 minFollowers 와
+ * 같고, 마찬가지로 채널(snsTypes)을 고른 상태에서만 적용된다.
+ */
 export const InfluencerSortSchema = z.enum(["FOLLOWERS_DESC", "FOLLOWERS_ASC"]);
 export type InfluencerSort = z.infer<typeof InfluencerSortSchema>;
 

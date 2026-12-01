@@ -3962,6 +3962,11 @@ export const adminMessages = {
           en: "Click to sort by followers (most → fewest → default)",
           ja: "クリックでフォロワー数順に並び替えます（多い順 → 少ない順 → 既定）",
         },
+        followerSortLocked: {
+          ko: "SNS 채널을 선택하면 팔로워 수로 정렬할 수 있습니다",
+          en: "Select an SNS channel to sort by followers",
+          ja: "SNSチャンネルを選択するとフォロワー数で並び替えできます",
+        },
         crossPost: { ko: "추가 공유", en: "Cross-posts", ja: "追加シェア" },
         crossPostTitle: {
           ko: "응모하지 않은 플랫폼에 함께 공유한 누적 건수",

@@ -38,6 +38,25 @@ function viewStatusRuleSql(rule: ApplicantViewStatusRule): Prisma.Sql {
   return Prisma.sql`(${Prisma.join(parts, " AND ")})`;
 }
 
+/**
+ * 투고·리뷰 마감이 지났는데 제출물이 없는 응모.
+ * 마감 계산은 shared 의 resolvePostingDeadline 과 같은 규칙이어야 한다 —
+ * 게시 기간이 있으면 그 종료 시각, 없으면 기준일 + postingPeriodDays.
+ * 기준일은 가구매만 주문 제출일이고 나머지는 수령 확인일이다.
+ */
+const OVERDUE_SQL = Prisma.sql`(
+  NOT EXISTS (
+    SELECT 1 FROM submitted_posts p WHERE p."applicationId" = a.id
+  )
+  AND COALESCE(
+        c."publishEndAt",
+        (CASE
+           WHEN c."category"::text = 'FAKE_PURCHASE' THEN a."orderSubmittedAt"
+           ELSE a."receivedAt"
+         END) + (c."postingPeriodDays" * INTERVAL '1 day')
+      ) <= NOW()
+)`;
+
 /** 응모한 서브타입 계정의 팔로워 합계. */
 export const applicantFollowersSql = Prisma.sql`COALESCE((
   SELECT SUM(s."followerCount")
@@ -68,6 +87,10 @@ export function buildApplicantWhereSql(filter: ApplicantFilter): Prisma.Sql {
   conditions.push(
     Prisma.sql`(${Prisma.join(rules.map(viewStatusRuleSql), " OR ")})`,
   );
+
+  if (filter.overdueOnly) {
+    conditions.push(OVERDUE_SQL);
+  }
 
   if (filter.campaignId) {
     conditions.push(Prisma.sql`a."campaignId" = ${filter.campaignId}`);

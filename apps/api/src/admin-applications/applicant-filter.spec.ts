@@ -120,6 +120,36 @@ describe("buildApplicantWhereSql", () => {
     expect(sql.sql).toContain(`a."receivedAt" IS NULL`);
   });
 
+  it("기한 초과 필터는 제출물 없음 + 마감 경과를 함께 건다", () => {
+    const sql = buildApplicantWhereSql(
+      parseApplicantFilterParams({ overdue: "1" }),
+    );
+    expect(sql.sql).toContain("submitted_posts");
+    // 마감 기준은 게시 기간 종료 또는 기준일 + postingPeriodDays.
+    expect(sql.sql).toContain(`c."publishEndAt"`);
+    expect(sql.sql).toContain(`c."postingPeriodDays"`);
+    // 기준일은 가구매만 주문 제출일.
+    expect(sql.sql).toContain(`a."orderSubmittedAt"`);
+    expect(sql.sql).toContain(`a."receivedAt"`);
+  });
+
+  it("기한 초과를 끄면 마감 조건이 붙지 않는다", () => {
+    const sql = buildApplicantWhereSql(emptyFilter);
+    expect(sql.sql).not.toContain("submitted_posts");
+  });
+
+  it("기한 초과는 상태 필터를 좁히기만 한다 — 상태 조건은 그대로 남는다", () => {
+    const sql = buildApplicantWhereSql(
+      parseApplicantFilterParams({
+        status: "POST_DUE,AWAITING_REVIEW",
+        overdue: "1",
+      }),
+    );
+    expect(sql.values).toContain("ORDER_SUBMITTED");
+    expect(sql.values).not.toContain("APPLIED");
+    expect(sql.sql).toContain("submitted_posts");
+  });
+
   it("인스타그램 피드/릴스는 응모 옵션으로 판정한다", () => {
     const sql = buildApplicantWhereSql(
       parseApplicantFilterParams({ media: "ig-reels" }),

@@ -1440,6 +1440,13 @@ export const adminMessages = {
             ja: "ステータス選択（複数可）",
           },
         },
+        overdueFilter: {
+          label: {
+            ko: "투고·리뷰 기한 초과만",
+            en: "Overdue only",
+            ja: "投稿・レビュー期限超過のみ",
+          },
+        },
         categoryFilter: {
           chipEmpty: { ko: "+ 카테고리", en: "+ Category", ja: "+ カテゴリー" },
           prefix: { ko: "카테고리", en: "Category", ja: "カテゴリー" },

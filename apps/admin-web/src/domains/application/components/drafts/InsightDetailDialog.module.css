@@ -137,13 +137,15 @@
   word-break: break-all;
 }
 
+/* 고정 트랙 그리드면 자릿수 큰 값이 카드를 뚫고 나간다 — flex 로 카드가 값에 맞춰 늘어나게. */
 .metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .metric {
+  flex: 1 1 120px;
   background: var(--color-bg-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);

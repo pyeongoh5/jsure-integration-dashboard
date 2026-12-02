@@ -72,7 +72,7 @@ export function SurveyResponseSection({ questionsSnapshot, answers }: Props) {
       </h3>
       <div className={styles.surveyFields}>
         {questionsSnapshot.map((question) => (
-          <div key={question.id}>
+          <div key={question.id} className={styles.surveyItem}>
             <div className={styles.fieldLabel}>{question.title}</div>
             <div
               className={styles.fieldValue}

@@ -440,10 +440,17 @@ export async function loadManagers(
   if (uniqueManagerIds.length === 0) return map;
   const adminUsers = await prisma.adminUser.findMany({
     where: { id: { in: uniqueManagerIds } },
-    select: { id: true, name: true, email: true },
+    select: { id: true, name: true, email: true, status: true },
   });
   for (const adminUser of adminUsers) {
-    map.set(adminUser.id, adminUser);
+    map.set(adminUser.id, {
+      id: adminUser.id,
+      name: adminUser.name,
+      email: adminUser.email,
+      // 퇴사 처리(SUSPENDED)된 담당자도 이력으로 계속 보여주되 표시만 구분한다.
+      // PENDING(가입 승인 대기)은 퇴사가 아니므로 여기 들어가지 않는다.
+      inactive: adminUser.status === "SUSPENDED",
+    });
   }
   return map;
 }

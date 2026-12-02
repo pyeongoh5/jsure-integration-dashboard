@@ -179,8 +179,14 @@ function makeService(overrides: MakeServiceOverrides = {}) {
 
 describe("pickManagers", () => {
   const byId = new Map<string, CampaignManager>([
-    ["admin-1", { id: "admin-1", name: "선희", email: "sunhee@example.com" }],
-    ["admin-2", { id: "admin-2", name: null, email: "karin@example.com" }],
+    [
+      "admin-1",
+      { id: "admin-1", name: "선희", email: "sunhee@example.com", inactive: false },
+    ],
+    [
+      "admin-2",
+      { id: "admin-2", name: null, email: "karin@example.com", inactive: true },
+    ],
   ]);
 
   it("managerIds 순서대로 풀어낸다", () => {

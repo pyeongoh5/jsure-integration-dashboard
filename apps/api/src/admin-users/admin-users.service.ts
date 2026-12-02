@@ -164,13 +164,23 @@ export class AdminUsersService {
     return toPublic(row);
   }
 
-  /** PENDING/ACTIVE → SUSPENDED 반려/정지. */
+  /**
+   * PENDING/ACTIVE → SUSPENDED. 가입 반려와 퇴사자 탈퇴가 같은 상태로 간다.
+   * 살아 있는 세션은 함께 끊는다 — 상태만 바꾸면 이미 로그인해 둔 기기에서
+   * 리프레시 토큰으로 계속 들어올 수 있다. 호출 권한 구분은 컨트롤러가 한다.
+   */
   async reject(id: string): Promise<PublicAdminUser> {
-    const row = await this.prisma.adminUser.update({
-      where: { id },
-      data: { status: "SUSPENDED" },
-      select: PUBLIC_ADMIN_USER_SELECT,
-    });
+    const [row] = await this.prisma.$transaction([
+      this.prisma.adminUser.update({
+        where: { id },
+        data: { status: "SUSPENDED" },
+        select: PUBLIC_ADMIN_USER_SELECT,
+      }),
+      this.prisma.adminUserSession.updateMany({
+        where: { adminUserId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
     this.invalidateAuthCache(id);
     return toPublic(row);
   }

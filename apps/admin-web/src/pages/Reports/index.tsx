@@ -11,7 +11,7 @@ import { translate, type AdminLanguage, type AdminTranslationKey } from "@i18n/a
 import { ScrollTable, SnsProfileLink } from "@/components/composites";
 import { FilterChipBar, MultiSelectFilterChip } from "@/components/composites/FilterChip";
 import { CATEGORY_FILTER_OPTIONS, useSubmissionDetail } from "@/domains/application";
-import { adminUserLabel } from "@/domains/team";
+import { campaignManagerLabel } from "@/domains/team";
 import { Button } from "@/components/ui";
 import { getStoredLanguage, useT } from "@/lib/i18n";
 import {
@@ -169,7 +169,15 @@ function addSummarySheet(
   const managerColumn = {
     key: "managers",
     labelKey: "pages.reports.columns.managers",
-    format: (row: CampaignReportRow) => row.managers.map(adminUserLabel).join(", "),
+    format: (row: CampaignReportRow) =>
+      row.managers
+        .map((manager) =>
+          campaignManagerLabel(
+            manager,
+            translate("domains.campaign.managers.inactiveSuffix", language),
+          ),
+        )
+        .join(", "),
   } as const;
   sheet.columns = [
     ...COLUMNS.map((column) => ({

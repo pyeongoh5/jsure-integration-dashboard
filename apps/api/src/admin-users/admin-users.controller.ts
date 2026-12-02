@@ -68,6 +68,28 @@ export class AdminUsersController {
   }
 
   /**
+   * 퇴사자 탈퇴 처리 — 계정을 SUSPENDED 로 내리고 세션을 전부 끊는다.
+   * - OWNER 만 가능 (ADMIN 이 상위 계정을 밀어내는 경로가 되지 않도록)
+   * - 자기 자신은 불가. OWNER 가 자신을 내리면 복구할 사람이 없을 수 있다.
+   *   같은 이유로 남은 OWNER 수는 따로 보지 않는다 — 자기 자신을 못 내리므로
+   *   실행한 OWNER 는 항상 남는다.
+   */
+  @Post(":id/deactivate")
+  @HttpCode(200)
+  async deactivate(
+    @Req() req: { user: AuthenticatedUser },
+    @Param("id") id: string,
+  ): Promise<PublicAdminUser> {
+    if (req.user.role !== "OWNER") {
+      throw new ForbiddenException("탈퇴 처리는 OWNER 만 할 수 있습니다");
+    }
+    if (req.user.id === id) {
+      throw new BadRequestException("자기 자신은 탈퇴 처리할 수 없습니다");
+    }
+    return this.adminUsers.reject(id);
+  }
+
+  /**
    * 역할 변경.
    * - OWNER 만 OWNER 부여 가능
    * - 자기 자신은 변경 불가 (실수로 자신을 강등하는 사고 방지)

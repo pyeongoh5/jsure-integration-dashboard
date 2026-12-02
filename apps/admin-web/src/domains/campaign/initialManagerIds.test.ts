@@ -7,12 +7,12 @@ describe("initialManagerIds", () => {
   });
 
   it("복사도 원본을 승계하지 않고 본인으로 시작한다", () => {
-    const source = { managers: [{ id: "admin-9", name: "유나", email: "yuna@example.com" }] };
+    const source = { managers: [{ id: "admin-9", name: "유나", email: "yuna@example.com", inactive: false }] };
     expect(initialManagerIds("copy", source, "admin-1")).toEqual(["admin-1"]);
   });
 
   it("수정은 저장된 담당자를 그대로 복원한다", () => {
-    const saved = { managers: [{ id: "admin-9", name: "유나", email: "yuna@example.com" }] };
+    const saved = { managers: [{ id: "admin-9", name: "유나", email: "yuna@example.com", inactive: false }] };
     expect(initialManagerIds("edit", saved, "admin-1")).toEqual(["admin-9"]);
   });
 

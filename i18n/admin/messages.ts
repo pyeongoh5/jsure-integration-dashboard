@@ -1733,6 +1733,7 @@ export const adminMessages = {
             views: { ko: "조회수", en: "Views", ja: "閲覧数" },
             reach: { ko: "도달 수", en: "Reach", ja: "リーチ数" },
           },
+          contentTab: { ko: "제출 내용", en: "Submission", ja: "提出内容" },
           surveyResponse: {
             title: { ko: "앙케이트 응답", en: "Survey responses", ja: "アンケート回答" },
             noAnswer: { ko: "답변 없음", en: "No answer", ja: "回答なし" },

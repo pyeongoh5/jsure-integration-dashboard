@@ -52,6 +52,8 @@ export function InsightDetailDialog({
   const draft = edited ?? sourceDraft;
   // SNS 다중 서브타입은 탭으로 분리해 한 번에 한 서브타입 결과만 표시.
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  // 앙케이트는 문항이 많아 제출 내용과 한 화면에 쌓으면 모달이 길어진다 — 탭으로 나눈다.
+  const [tab, setTab] = useState<"content" | "survey">("content");
   const isFakePurchase = draft.category === "FAKE_PURCHASE";
   const isSimpleReview = draft.category === "SIMPLE_REVIEW";
   const isReviewCategory = isFakePurchase || isSimpleReview;
@@ -96,6 +98,9 @@ export function InsightDetailDialog({
     return kindFiltered.filter((item) => activeAttachmentIds.has(item.id));
   }, [attachmentsState, attachmentKind, isReviewCategory, activePost]);
   const submittedUrls = visiblePosts.filter((post) => post.urls.length > 0);
+  // 보정 중에는 편집 폼만 보여주므로 앙케이트 탭을 숨긴다.
+  const surveyResponse = editing ? null : draft.surveyResponse;
+  const showSurvey = surveyResponse !== null && tab === "survey";
   // 보정 대상은 인사이트가 제출된 SNS 게시물뿐 — 리뷰 카테고리·미제출 건은 제외.
   const canEdit = activePost !== null && activePost.insightSubmitted;
   // 가구매는 주문 명세서(ORDER_RECEIPT)도 같은 첨부 응답에 실려온다.
@@ -177,9 +182,36 @@ export function InsightDetailDialog({
             </div>
           </header>
 
-          {!contentSubmitted ? (
-            <div className={styles.empty}>{emptyLabel}</div>
-          ) : (
+          {!contentSubmitted && <div className={styles.empty}>{emptyLabel}</div>}
+
+          {contentSubmitted && surveyResponse && (
+            <SegmentedTabs
+              className={styles.subTypeTabs}
+              items={[
+                {
+                  key: "content",
+                  label: t("domains.application.drafts.insightDialog.contentTab"),
+                },
+                {
+                  key: "survey",
+                  label: t(
+                    "domains.application.drafts.insightDialog.surveyResponse.title",
+                  ),
+                },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+          )}
+
+          {showSurvey && surveyResponse && (
+            <SurveyResponseSection
+              questionsSnapshot={surveyResponse.questionsSnapshot}
+              answers={surveyResponse.answers}
+            />
+          )}
+
+          {contentSubmitted && !showSurvey && (
             <>
               {isFakePurchase && (
                 <>
@@ -299,13 +331,6 @@ export function InsightDetailDialog({
                     )}
                   </section>
                 ))}
-
-              {!editing && draft.surveyResponse && (
-                <SurveyResponseSection
-                  questionsSnapshot={draft.surveyResponse.questionsSnapshot}
-                  answers={draft.surveyResponse.answers}
-                />
-              )}
 
               {!editing && (
                 <section className={styles.section}>

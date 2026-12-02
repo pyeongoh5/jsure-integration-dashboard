@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { SurveyAnswer, SurveyAnswers, SurveyQuestion } from "@jsure/shared";
 import { likertStepCount } from "@jsure/shared";
 import type { AdminTranslationKey } from "@i18n/admin";
@@ -71,9 +70,9 @@ export function SurveyResponseSection({ questionsSnapshot, answers }: Props) {
       <h3 className={styles.sectionTitle}>
         {t("domains.application.drafts.insightDialog.surveyResponse.title")}
       </h3>
-      <div className={styles.fields}>
+      <div className={styles.surveyFields}>
         {questionsSnapshot.map((question) => (
-          <Fragment key={question.id}>
+          <div key={question.id}>
             <div className={styles.fieldLabel}>{question.title}</div>
             <div
               className={styles.fieldValue}
@@ -81,7 +80,7 @@ export function SurveyResponseSection({ questionsSnapshot, answers }: Props) {
             >
               {answerText(question, answers[question.id], t, noAnswerLabel)}
             </div>
-          </Fragment>
+          </div>
         ))}
       </div>
     </section>

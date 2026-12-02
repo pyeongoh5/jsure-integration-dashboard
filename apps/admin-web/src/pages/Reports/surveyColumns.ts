@@ -72,9 +72,9 @@ export function buildSurveyColumns(
   translateLabel: Translator,
 ): SurveyColumn[] {
   if (!questions) return [];
-  return questions.map((question, index) => ({
+  return questions.map((question) => ({
     key: `survey_${question.id}`,
-    label: `Q${index + 1}. ${question.title}`,
+    label: question.title,
     value: (participant) =>
       surveyCellText(question, participant.surveyAnswers?.[question.id], translateLabel),
   }));

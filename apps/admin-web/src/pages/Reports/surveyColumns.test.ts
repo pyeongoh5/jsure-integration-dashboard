@@ -23,12 +23,12 @@ describe("buildSurveyColumns", () => {
     ]);
   });
 
-  it("헤더가 Q번호. 문항제목 형식이다", () => {
+  it("헤더가 문항 제목 그대로다", () => {
     expect(buildSurveyColumns(questions, label).map((column) => column.label)).toEqual([
-      "Q1. 어디서 알았나요",
-      "Q2. 무엇을 샀나요",
-      "Q3. 만족도",
-      "Q4. 한마디",
+      "어디서 알았나요",
+      "무엇을 샀나요",
+      "만족도",
+      "한마디",
     ]);
   });
 

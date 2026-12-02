@@ -101,6 +101,12 @@
   color: var(--color-text-muted);
 }
 
+/* 앙케이트 문항은 길어서 140px 라벨 칸을 넘쳐 답과 겹친다 — 문항·답을 세로로 쌓는다. */
+.surveyFields {
+  display: grid;
+  row-gap: var(--space-3);
+}
+
 .fieldValue {
   color: var(--color-text);
   word-break: break-all;

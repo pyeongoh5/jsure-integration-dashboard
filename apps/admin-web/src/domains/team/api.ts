@@ -21,6 +21,14 @@ export async function rejectAdminUser(id: string): Promise<PublicAdminUser> {
   return PublicAdminUserSchema.parse(res.data);
 }
 
+/** OWNER 가 퇴사자 계정을 정지하고 로그인 세션을 끊는다. */
+export async function deactivateAdminUser(id: string): Promise<PublicAdminUser> {
+  const res = await api.post(
+    `/admin-users/${encodeURIComponent(id)}/deactivate`,
+  );
+  return PublicAdminUserSchema.parse(res.data);
+}
+
 export async function changeMyPassword(
   currentPassword: string,
   newPassword: string,

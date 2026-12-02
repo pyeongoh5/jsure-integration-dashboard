@@ -903,6 +903,11 @@ export const CampaignManagerSchema = z.object({
   id: z.string(),
   name: z.string().nullable(),
   email: z.string(),
+  /**
+   * 퇴사(정지)한 담당자. 담당 이력은 그대로 두고 화면에서 표시만 구분한다.
+   * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
+   */
+  inactive: z.boolean().default(false),
 });
 export type CampaignManager = z.infer<typeof CampaignManagerSchema>;
 

@@ -68,7 +68,12 @@ function makeService(
     },
     adminUser: {
       findMany: async () => [
-        { id: "admin-1", name: "선희", email: "sunhee@example.com" },
+        {
+          id: "admin-1",
+          name: "선희",
+          email: "sunhee@example.com",
+          status: "ACTIVE",
+        },
       ],
     },
   } as never;
@@ -256,7 +261,12 @@ describe("참여자 목록", () => {
     const service = makeService([]);
     const { rows } = await service.campaignReports("campaignTitle", "asc", PERIOD);
     expect(rows[0]!.managers).toEqual([
-      { id: "admin-1", name: "선희", email: "sunhee@example.com" },
+      {
+        id: "admin-1",
+        name: "선희",
+        email: "sunhee@example.com",
+        inactive: false,
+      },
     ]);
   });
 

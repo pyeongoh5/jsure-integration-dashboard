@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { PublicAdminUser, AdminUserRole, AdminUserStatus } from "@jsure/shared";
 import {
   approveAdminUser,
+  deactivateAdminUser,
   listAdminUsers,
   rejectAdminUser,
   ResetMemberPasswordDialog,
@@ -9,6 +10,7 @@ import {
 } from "@/domains/team";
 import { getStoredUser } from "@/domains/auth";
 import { ScrollTable } from "@/components/composites";
+import { ConfirmDialog } from "@/components/composites/ConfirmDialog";
 import { Button } from "@/components/ui";
 import { useLanguage, useT } from "@/lib/i18n";
 import type { AdminTranslationKey } from "@i18n/admin";
@@ -96,16 +98,20 @@ export function Team() {
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [resetTarget, setResetTarget] = useState<PublicAdminUser | null>(null);
+  const [deactivateTarget, setDeactivateTarget] =
+    useState<PublicAdminUser | null>(null);
 
   const currentUser = getStoredUser();
   const canManage =
     currentUser?.role === "OWNER" || currentUser?.role === "ADMIN";
   // 비밀번호를 잊은 멤버 구제는 OWNER 만 (ADMIN 이 상위 계정을 탈취하는 경로 차단)
   const canResetPassword = currentUser?.role === "OWNER";
+  // 퇴사자 탈퇴 처리도 OWNER 만 — 서버도 같은 기준으로 막는다.
+  const canDeactivate = currentUser?.role === "OWNER";
   // 승인/반려 버튼이 필요한 PENDING 행이 하나라도 있을 때만 액션 컬럼 노출
   const hasPending =
     (users ?? []).some((u) => u.status === "PENDING") && canManage;
-  const showActions = hasPending || canResetPassword;
+  const showActions = hasPending || canResetPassword || canDeactivate;
 
   useEffect(() => {
     listAdminUsers()
@@ -165,6 +171,24 @@ export function Team() {
     }
   };
 
+  const handleDeactivate = async (target: PublicAdminUser) => {
+    if (pendingId) return;
+    setPendingId(target.id);
+    try {
+      const updated = await deactivateAdminUser(target.id);
+      setUsers((prev) =>
+        prev ? prev.map((u) => (u.id === target.id ? updated : u)) : prev,
+      );
+      setDeactivateTarget(null);
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : t("pages.team.deactivate.failed"),
+      );
+    } finally {
+      setPendingId(null);
+    }
+  };
+
   const now = useMemo(() => new Date(), [users]);
   const activeCount = users?.filter((u) => u.status === "ACTIVE").length ?? 0;
 
@@ -189,6 +213,21 @@ export function Team() {
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deactivateTarget !== null}
+        tone="danger"
+        busy={pendingId === deactivateTarget?.id}
+        title={t("pages.team.deactivate.title", {
+          name: deactivateTarget?.name ?? deactivateTarget?.email ?? "",
+        })}
+        subtitle={t("pages.team.deactivate.subtitle")}
+        confirmLabel={t("pages.team.deactivate.button")}
+        onConfirm={() => {
+          if (deactivateTarget) handleDeactivate(deactivateTarget);
+        }}
+        onCancel={() => setDeactivateTarget(null)}
+      />
 
       {resetTarget && (
         <ResetMemberPasswordDialog
@@ -300,6 +339,19 @@ export function Team() {
                             {t("pages.team.password.reset")}
                           </Button>
                         )}
+                        {/* 퇴사 처리라 이미 정지된 계정에는 띄우지 않는다. */}
+                        {canDeactivate &&
+                          currentUser?.id !== u.id &&
+                          u.status === "ACTIVE" && (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => setDeactivateTarget(u)}
+                              disabled={pendingId === u.id}
+                            >
+                              {t("pages.team.deactivate.button")}
+                            </Button>
+                          )}
                       </td>
                     )}
                   </tr>

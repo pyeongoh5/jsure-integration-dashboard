@@ -2666,6 +2666,7 @@ export const adminMessages = {
           en: "Failed to load manager candidates.",
           ja: "担当者候補を読み込めませんでした。",
         },
+        inactiveSuffix: { ko: "(퇴사)", en: "(left)", ja: "(退職)" },
       },
     },
     auth: {
@@ -4083,6 +4084,24 @@ export const adminMessages = {
         ko: "반려에 실패했습니다",
         en: "Rejection failed",
         ja: "却下に失敗しました",
+      },
+      deactivate: {
+        button: { ko: "탈퇴 처리", en: "Deactivate", ja: "退会処理" },
+        title: {
+          ko: "{name} 님을 탈퇴 처리할까요?",
+          en: "Deactivate {name}?",
+          ja: "{name} さんを退会処理しますか？",
+        },
+        subtitle: {
+          ko: "계정이 정지되고 로그인 중인 모든 기기에서 즉시 로그아웃됩니다. 다시 쓰려면 권한 승인을 새로 해야 합니다.",
+          en: "The account is suspended and signed out on every device immediately. Re-approval is required to use it again.",
+          ja: "アカウントが停止され、ログイン中の全端末で即時ログアウトされます。再度利用するには承認が必要です。",
+        },
+        failed: {
+          ko: "탈퇴 처리에 실패했습니다",
+          en: "Deactivation failed",
+          ja: "退会処理に失敗しました",
+        },
       },
       activeSummary: {
         ko: "{count}명의 운영자가 활동 중",

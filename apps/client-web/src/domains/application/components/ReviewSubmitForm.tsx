@@ -12,7 +12,10 @@ import { Input } from "@/components/ui";
 import { FormField } from "@/components/composites";
 import { PrimaryButton } from "@/components/composites/PrimaryButton";
 import { t } from "@i18n";
-import { useAttachmentUpload } from "../hooks/useAttachmentUpload";
+import {
+  useAttachmentUpload,
+  type UploadedAttachment,
+} from "../hooks/useAttachmentUpload";
 import { PublishWindowNotice } from "./PublishWindowNotice";
 import type { PublishWindowText } from "../publishWindowText";
 import styles from "./ReviewSubmitForm.module.css";
@@ -40,6 +43,10 @@ type Values = z.infer<typeof schema>;
 interface Props {
   applicationId: string;
   subTypeOptions: readonly string[];
+  /** 반려 후 재제출 시 되살릴 기존 리뷰 URL. */
+  initialReviewUrls: Partial<Record<ReviewChannel, string>>; // new
+  /** 반려 후 재제출 시 되살릴 기존 스크린샷. */
+  initialScreenshots: UploadedAttachment[]; // new
   onSubmit: (
     screenshots: AttachmentUploadInput[],
     reviewUrls: Partial<Record<ReviewChannel, string>>,
@@ -51,6 +58,8 @@ interface Props {
 export function ReviewSubmitForm({
   applicationId,
   subTypeOptions,
+  initialReviewUrls,
+  initialScreenshots,
   onSubmit,
   submitting,
   publishWindow,
@@ -65,12 +74,16 @@ export function ReviewSubmitForm({
 
   const methods = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { LIPS: "", ATCOSME: "" },
+    defaultValues: {
+      LIPS: initialReviewUrls.LIPS ?? "",
+      ATCOSME: initialReviewUrls.ATCOSME ?? "",
+    },
   });
   const upload = useAttachmentUpload({
     applicationId,
     kind: "REVIEW_SCREENSHOT",
     maxFiles: MAX_FILES,
+    initial: initialScreenshots,
   });
   const [dragOver, setDragOver] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

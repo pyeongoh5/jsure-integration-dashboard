@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  extractReviewUrls,
   formatProductOptions,
   SUB_TYPE_LABEL,
   type CampaignSubType,
@@ -26,6 +27,7 @@ import {
   submitSubmission,
   submitReview,
   submitSimpleReview,
+  toUploadedAttachments,
   useApplication,
   applicationSubTypeTags,
 } from "@/domains/application";
@@ -159,6 +161,11 @@ export function ApplicationDetail() {
   }
 
   const stage = data.displayStage;
+  // 반려 후 재제출 — 이미 낸 스크린샷·리뷰 URL 을 그대로 되살려 고칠 것만 고치게 한다.
+  const submittedScreenshots = toUploadedAttachments(data.attachments);
+  const submittedReviewUrls = extractReviewUrls(
+    data.posts.find((post) => post.subType === "QOO10")?.submissionData ?? null,
+  );
   // 응모 후 2일 이내에만 인플루언서가 직접 취소 가능. 이후엔 버튼 자체를 숨김.
   const CANCEL_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
   const appliedAtMs = new Date(data.appliedAt).getTime();
@@ -388,6 +395,7 @@ export function ApplicationDetail() {
             applicationId={data.id}
             subTypes={data.subTypes}
             initial={{}}
+            initialScreenshots={submittedScreenshots}
             onSubmit={async (reviews, screenshots) => {
               await simpleReview.mutateAsync({ reviews, screenshots });
             }}
@@ -400,6 +408,8 @@ export function ApplicationDetail() {
           <ReviewSubmitForm
             applicationId={data.id}
             subTypeOptions={reviewSubTypeOptions}
+            initialReviewUrls={submittedReviewUrls}
+            initialScreenshots={submittedScreenshots}
             onSubmit={async (screenshots, reviewUrls) => {
               await review.mutateAsync({ screenshots, reviewUrls });
             }}
@@ -464,6 +474,7 @@ export function ApplicationDetail() {
                 initial={Object.fromEntries(
                   data.posts.map((post) => [post.subType, postUrls(post)]),
                 )}
+                initialScreenshots={submittedScreenshots}
                 onSubmit={async (reviews, screenshots) => {
                   await simpleReview.mutateAsync({ reviews, screenshots });
                 }}
@@ -475,6 +486,8 @@ export function ApplicationDetail() {
               <ReviewSubmitForm
                 applicationId={data.id}
                 subTypeOptions={reviewSubTypeOptions}
+                initialReviewUrls={submittedReviewUrls}
+                initialScreenshots={submittedScreenshots}
                 onSubmit={async (screenshots, reviewUrls) => {
                   await review.mutateAsync({ screenshots, reviewUrls });
                 }}

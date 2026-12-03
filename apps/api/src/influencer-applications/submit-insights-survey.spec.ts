@@ -128,6 +128,7 @@ function makeService(options: {
   };
   const uploads = {
     resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+      toAttachmentResponses: jest.fn(async () => []),
   };
   const dispatcher = { dispatch: jest.fn() };
   const audit = { record: jest.fn() };
@@ -392,6 +393,7 @@ describe("listForInfluencer — 앙케이트 일괄 조회", () => {
     };
     const uploads = {
       resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+      toAttachmentResponses: jest.fn(async () => []),
     };
     const service = new InfluencerApplicationsService(
       prisma as never,

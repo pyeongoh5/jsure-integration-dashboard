@@ -5,6 +5,7 @@ import {
   OPTION_SELECTABLE_SUB_TYPES,
 } from "./campaign.js";
 import { SurveyAnswersSchema, SurveyQuestionSchema } from "./builderSurvey.js";
+import { AttachmentSchema } from "./uploads.js";
 
 export const ApplicationStatusSchema = z.enum([
   "APPLIED",
@@ -82,6 +83,30 @@ export function postUrls(post: {
   return [post.url, ...(post.extraUrls ?? [])].filter(
     (url): url is string => typeof url === "string" && url.length > 0,
   );
+}
+
+/** 가구매 리뷰가 submissionData 에 담는 채널별 리뷰 URL 키. */
+export const QOO10_REVIEW_URL_CHANNELS = ["LIPS", "ATCOSME"] as const;
+export type Qoo10ReviewUrlChannel = (typeof QOO10_REVIEW_URL_CHANNELS)[number];
+
+/**
+ * 가구매 리뷰 제출의 submissionData 에서 채널별 리뷰 URL 을 꺼낸다.
+ * 어드민 검수 화면과 인플루언서 재제출 프리필이 같은 해석을 쓰도록 여기 하나만 둔다.
+ */
+export function extractReviewUrls(
+  submissionData: Record<string, unknown> | null,
+): Partial<Record<Qoo10ReviewUrlChannel, string>> {
+  const result: Partial<Record<Qoo10ReviewUrlChannel, string>> = {};
+  if (!submissionData) return result;
+  const raw = submissionData.reviewUrls;
+  if (!raw || typeof raw !== "object") return result;
+  for (const channel of QOO10_REVIEW_URL_CHANNELS) {
+    const value = (raw as Record<string, unknown>)[channel];
+    if (typeof value === "string" && value.length > 0) {
+      result[channel] = value;
+    }
+  }
+  return result;
 }
 
 export const AttachmentUploadInputSchema = z.object({
@@ -375,6 +400,13 @@ export const InfluencerApplicationSchema = z.object({
   /** 제출물 반려 시 최신 반려 코멘트. */
   lastRejectionComment: z.string().nullable(),
   posts: z.array(SubmittedPostSchema),
+  /**
+   * 이미 제출한 리뷰 스크린샷(REVIEW_SCREENSHOT). 반려 후 재제출 때 다시 올리지
+   * 않아도 되도록 그대로 내려준다 — objectKey 를 그대로 되돌려 보내면 서버가
+   * 같은 객체로 다시 첨부한다. viewUrl 은 단기 만료 presigned GET.
+   * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
+   */
+  attachments: z.array(AttachmentSchema).default([]),
   /**
    * 응모하지 않은 플랫폼에 함께 공유한 기록. SNS 캠페인에서만 채워진다.
    * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.

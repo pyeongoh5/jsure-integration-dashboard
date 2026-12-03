@@ -13,6 +13,7 @@ function makeService(overrides?: ServiceOverrides) {
   const uploads = overrides?.uploads ?? {
     verifyAttachmentUploads: jest.fn(async () => undefined),
     resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+    toAttachmentResponses: jest.fn(async () => []),
   };
   const line = overrides?.line ?? {};
   const dispatcher = overrides?.dispatcher ?? { dispatch: jest.fn() };
@@ -129,7 +130,11 @@ describe("InfluencerApplicationsService.submitOrder", () => {
     );
     const svc = makeService({
       prisma,
-      uploads: { verifyAttachmentUploads, resolveCampaignThumbnailUrl },
+      uploads: {
+        verifyAttachmentUploads,
+        resolveCampaignThumbnailUrl,
+        toAttachmentResponses: jest.fn(async () => []),
+      },
       dispatcher: { dispatch },
     });
 

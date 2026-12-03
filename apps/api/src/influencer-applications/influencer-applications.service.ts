@@ -18,6 +18,7 @@ import {
   type ApplicationOption,
   type ApplicationProductOption,
   type ApplicationStatus,
+  type AttachmentKind,
   type AttachmentUploadInput,
   type CampaignCategory,
   type CampaignSubType,
@@ -76,6 +77,15 @@ type PostRow = {
   insightSubmittedAt: Date | null;
 };
 
+type AttachmentRow = {
+  id: string;
+  kind: AttachmentKind;
+  objectKey: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: Date;
+};
+
 type CrossPostRow = {
   id: string;
   platform: CrossPostPlatform;
@@ -107,6 +117,8 @@ type ApplicationRow = {
   reviewSubmittedAt: Date | null;
   posts: PostRow[];
   crossPosts: CrossPostRow[];
+  /** 재제출 프리필용 — INCLUDE 가 REVIEW_SCREENSHOT 만 담아 온다. */
+  attachments: AttachmentRow[];
   settlement: {
     status: "PENDING" | "COMPLETED";
     amountJpy: number;
@@ -239,6 +251,8 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
     submissionReviewStatus: row.submissionReviewStatus,
     lastRejectionComment: latestRejection ? latestRejection.comment : null,
     posts: row.posts.map(toPost),
+    // presign 이 필요해 resolveResponse 가 채운다 — 여기선 자리만 잡는다.
+    attachments: [],
     crossPosts: row.crossPosts.map(toCrossPost),
     postingPeriodDays: row.campaign.postingPeriodDays,
     postingDeadlineAt: deadline ? deadline.toISOString() : null,
@@ -263,6 +277,12 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
 
 const INCLUDE = {
   posts: true,
+  // 반려 후 재제출 시 기존 스크린샷을 그대로 되살리기 위한 것 — 다른 kind 는
+  // 재제출 화면이 없어 내려줄 이유가 없다.
+  attachments: {
+    where: { kind: "REVIEW_SCREENSHOT" as const },
+    orderBy: { uploadedAt: "asc" as const },
+  },
   crossPosts: {
     orderBy: { submittedAt: "asc" as const },
   },
@@ -331,6 +351,9 @@ export class InfluencerApplicationsService {
       await this.uploads.resolveCampaignThumbnailUrl(
         response.campaignThumbnailUrl,
       );
+    response.attachments = await this.uploads.toAttachmentResponses(
+      row.attachments,
+    );
     response.survey =
       preloadedSurvey !== undefined
         ? preloadedSurvey

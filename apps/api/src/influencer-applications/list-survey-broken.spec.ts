@@ -92,6 +92,7 @@ describe("listForInfluencer — 설문 questions 가 깨진 캠페인이 섞여 
     };
     const uploads = {
       resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+      toAttachmentResponses: jest.fn(async () => []),
     };
     const service = new InfluencerApplicationsService(
       prisma as never,

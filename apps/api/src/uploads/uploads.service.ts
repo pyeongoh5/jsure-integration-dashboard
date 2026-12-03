@@ -26,6 +26,7 @@ import {
   type JwinMediaUploadPresignRequest,
   type JwinMediaUploadPresignResponse,
   type Attachment as SharedAttachment,
+  type AttachmentKind,
 } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { R2Service } from "../r2/r2.service";
@@ -419,13 +420,20 @@ export class UploadsService {
   }
 
   /**
-   * admin 조회용 — DB에 저장된 attachment를 presigned GET URL과 함께 반환.
+   * attachment 행을 presigned GET URL 과 함께 응답 모양으로 변환한다.
+   * presign 이 실패해도 viewUrl 만 null 로 두고 목록 자체는 내려준다 — 미리보기
+   * 하나 때문에 응모 조회가 통째로 실패하면 안 된다.
    */
-  async listAttachmentsForPost(postId: string): Promise<SharedAttachment[]> {
-    const rows = await this.prisma.attachment.findMany({
-      where: { postId },
-      orderBy: { uploadedAt: "asc" },
-    });
+  async toAttachmentResponses(
+    rows: {
+      id: string;
+      kind: AttachmentKind;
+      objectKey: string;
+      contentType: string;
+      sizeBytes: number;
+      uploadedAt: Date;
+    }[],
+  ): Promise<SharedAttachment[]> {
     return Promise.all(
       rows.map(async (row) => ({
         id: row.id,
@@ -434,8 +442,21 @@ export class UploadsService {
         contentType: row.contentType,
         sizeBytes: row.sizeBytes,
         uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2.presignGet(row.objectKey, VIEW_EXPIRES_SEC),
+        viewUrl: await this.r2
+          .presignGet(row.objectKey, VIEW_EXPIRES_SEC)
+          .catch(() => null),
       })),
     );
+  }
+
+  /**
+   * admin 조회용 — DB에 저장된 attachment를 presigned GET URL과 함께 반환.
+   */
+  async listAttachmentsForPost(postId: string): Promise<SharedAttachment[]> {
+    const rows = await this.prisma.attachment.findMany({
+      where: { postId },
+      orderBy: { uploadedAt: "asc" },
+    });
+    return this.toAttachmentResponses(rows);
   }
 }

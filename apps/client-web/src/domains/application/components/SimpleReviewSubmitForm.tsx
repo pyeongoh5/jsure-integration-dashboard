@@ -19,7 +19,10 @@ import { Input } from "@/components/ui";
 import { FormField } from "@/components/composites";
 import { PrimaryButton } from "@/components/composites/PrimaryButton";
 import { t } from "@i18n";
-import { useAttachmentUpload } from "../hooks/useAttachmentUpload";
+import {
+  useAttachmentUpload,
+  type UploadedAttachment,
+} from "../hooks/useAttachmentUpload";
 import { PublishWindowNotice } from "./PublishWindowNotice";
 import type { PublishWindowText } from "../publishWindowText";
 import styles from "./ReviewSubmitForm.module.css";
@@ -48,6 +51,8 @@ interface Props {
   applicationId: string;
   subTypes: CampaignSubType[]; // 참여한 모든 리뷰 채널의 URL 을 한 폼에서 일괄 제출
   initial: Partial<Record<CampaignSubType, string[]>>;
+  /** 반려 후 재제출 시 되살릴 기존 스크린샷. */
+  initialScreenshots: UploadedAttachment[]; // new
   onSubmit: (
     reviews: { subType: CampaignSubType; urls: string[] }[],
     screenshots: AttachmentUploadInput[],
@@ -146,6 +151,7 @@ export function SimpleReviewSubmitForm({
   applicationId,
   subTypes,
   initial,
+  initialScreenshots,
   onSubmit,
   submitting,
   reviewDeadlineAt,
@@ -187,6 +193,7 @@ export function SimpleReviewSubmitForm({
     applicationId,
     kind: "REVIEW_SCREENSHOT",
     maxFiles: MAX_FILES,
+    initial: initialScreenshots,
   });
   const [dragOver, setDragOver] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

@@ -1,5 +1,6 @@
 import {
   deriveDraftViewStatus,
+  extractReviewUrls,
   pickRepresentativeSnsAccount,
   postUrls,
   type AdminSubmission,
@@ -28,24 +29,6 @@ function deriveStatus(
   });
   if (viewStatus) return viewStatus;
   return settlementStatus === "COMPLETED" ? "SETTLED" : "SETTLEMENT_PENDING";
-}
-
-const REVIEW_URL_CHANNELS = ["LIPS", "ATCOSME"] as const;
-
-function extractReviewUrls(
-  submissionData: Record<string, unknown> | null,
-): Partial<Record<"LIPS" | "ATCOSME", string>> {
-  const result: Partial<Record<"LIPS" | "ATCOSME", string>> = {};
-  if (!submissionData) return result;
-  const raw = submissionData.reviewUrls;
-  if (!raw || typeof raw !== "object") return result;
-  for (const channel of REVIEW_URL_CHANNELS) {
-    const value = (raw as Record<string, unknown>)[channel];
-    if (typeof value === "string" && value.length > 0) {
-      result[channel] = value;
-    }
-  }
-  return result;
 }
 
 export function toDraftReview(

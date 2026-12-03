@@ -77,6 +77,7 @@ describe("getForInfluencer — 설문 답 프리필", () => {
     };
     const uploads = {
       resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+      toAttachmentResponses: jest.fn(async () => []),
     };
     const service = new InfluencerApplicationsService(
       prisma as never,
@@ -121,6 +122,7 @@ describe("getForInfluencer — 설문 답 프리필", () => {
     };
     const uploads = {
       resolveCampaignThumbnailUrl: jest.fn(async (raw: string | null) => raw),
+      toAttachmentResponses: jest.fn(async () => []),
     };
     const service = new InfluencerApplicationsService(
       prisma as never,

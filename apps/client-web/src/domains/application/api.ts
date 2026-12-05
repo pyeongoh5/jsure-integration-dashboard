@@ -134,6 +134,17 @@ export async function submitSimpleReview(
   return InfluencerApplicationSchema.parse(res.data);
 }
 
+/** 앙케이트 캠페인의 앙케이트 제출 — 제출이 곧 참여 완료다. */
+export async function submitSurvey(
+  applicationId: string,
+  surveyAnswers: SurveyAnswers,
+): Promise<InfluencerApplication> {
+  const res = await api.post(`/influencer/applications/${applicationId}/survey`, {
+    surveyAnswers,
+  });
+  return InfluencerApplicationSchema.parse(res.data);
+}
+
 export async function presignInsightUpload(input: {
   applicationId: string;
   subType: CampaignSubType;

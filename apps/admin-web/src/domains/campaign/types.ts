@@ -70,6 +70,7 @@ export const SNS_FOLLOWER_LABEL: Record<CampaignSubType, AdminTranslationKey> = 
   YOUTUBE: "domains.campaign.followerLabel.subscriber",
   QOO10: "domains.campaign.followerLabel.follower",
   LIPS: "domains.campaign.followerLabel.follower",
+  SURVEY: "domains.campaign.followerLabel.follower",
   ATCOSME: "domains.campaign.followerLabel.follower",
 };
 

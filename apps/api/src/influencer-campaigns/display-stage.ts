@@ -44,7 +44,29 @@ export function deriveDisplayStage(
   if (input.category === "SIMPLE_REVIEW") {
     return deriveSimpleReviewStage(input);
   }
+  if (input.category === "SURVEY") {
+    return deriveSurveyStage(input);
+  }
   return deriveSnsStage(input);
+}
+
+/**
+ * 앙케이트 캠페인. 검수 단계가 없어 제출이 곧 완료(COMPLETED)이므로
+ * 수령 확인 이후 제출 전까지의 AWAITING_SURVEY 하나만 단순리뷰와 다르다.
+ */
+function deriveSurveyStage(input: DisplayStageInput): ApplicationDisplayStage {
+  const { status, receivedAt, settlementStatus } = input;
+  if (status === "APPLIED") return "APPLIED";
+  if (status === "REJECTED") return "REJECTED";
+  if (status === "CANCELLED") return "CANCELLED";
+  if (status === "APPROVED") return "APPROVED";
+  if (status === "SHIPPED" || status === "DELIVERED") {
+    return receivedAt ? "AWAITING_SURVEY" : "AWAITING_RECEIPT";
+  }
+  if (status === "COMPLETED") {
+    return settlementStatus === "COMPLETED" ? "SETTLED" : "COMPLETED";
+  }
+  return "APPLIED";
 }
 
 function deriveSimpleReviewStage(

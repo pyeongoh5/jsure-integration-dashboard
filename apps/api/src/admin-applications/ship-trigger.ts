@@ -1,4 +1,4 @@
-import type { LineTriggerKey } from "@jsure/shared";
+import type { CampaignCategory, LineTriggerKey } from "@jsure/shared";
 
 /**
  * 발송 안내 트리거 선택 (요건: 송장 유무에 따른 분기).
@@ -10,7 +10,8 @@ import type { LineTriggerKey } from "@jsure/shared";
  *   인플루언서가 혼란스럽다.
  */
 export function shipTriggerKey(input: {
-  category: "SNS" | "SIMPLE_REVIEW";
+  /** 배송 단계를 갖는 카테고리(SNS·단순리뷰·앙케이트). 트리거 키의 접두사로 쓴다. */
+  category: CampaignCategory;
   /** 이미 SHIPPED 인 건에 번호만 넣는 경우 */
   isLateTrackingEntry: boolean;
   /** 요청 이전에 저장돼 있던 번호가 있었는지 */
@@ -18,7 +19,7 @@ export function shipTriggerKey(input: {
   /** 이번 요청으로 번호가 채워지는지 */
   hasTrackingNumber: boolean;
 }): LineTriggerKey | null {
-  const prefix = input.category === "SIMPLE_REVIEW" ? "SIMPLE_REVIEW" : "SNS";
+  const prefix = input.category;
 
   if (input.isLateTrackingEntry) {
     if (input.hadTrackingNumber) return null; // 정정 — 알림 없음

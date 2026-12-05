@@ -890,3 +890,125 @@ describe("게시 기간 시작 전 제출 차단", () => {
     });
   });
 });
+
+describe("InfluencerApplicationsService.submitSurvey", () => {
+  const ANSWERS = { q1: "とても良い" };
+  const SURVEY = {
+    id: "survey-1",
+    title: "満足度調査",
+    description: null,
+    questions: [
+      { id: "q1", type: "TEXT", title: "ご感想", required: true, multiline: true },
+    ],
+  };
+
+  /** 수령 확인 + 캠페인 설정을 담은 assertOwnedWithCampaign 반환값. */
+  function ownedRow(overrides: Record<string, unknown> = {}) {
+    return {
+      id: "app-1",
+      influencerId: "inf-1",
+      status: "DELIVERED",
+      receivedAt: new Date("2026-06-01T00:00:00Z"),
+      campaign: {
+        category: "SURVEY",
+        publishStartAt: null,
+        publishEndAt: null,
+        postingPeriodDays: 14,
+        surveyId: "survey-1",
+      },
+      ...overrides,
+    };
+  }
+
+  it("수령 확인 전이면 INVALID_TRANSITION", async () => {
+    const prisma = {
+      campaignApplication: {
+        findUnique: jest.fn(async () => ownedRow({ receivedAt: null })),
+      },
+    };
+    const svc = makeService({ prisma });
+    await expect(
+      svc.submitSurvey("inf-1", "app-1", ANSWERS),
+    ).rejects.toMatchObject({ response: { code: "INVALID_TRANSITION" } });
+  });
+
+  it("작성 기한이 지나면 SURVEY_DEADLINE_PASSED", async () => {
+    const prisma = {
+      campaignApplication: {
+        findUnique: jest.fn(async () =>
+          // 수령 확인이 아주 옛날이면 수령 + 14일 기한이 이미 지났다.
+          ownedRow({ receivedAt: new Date("2020-01-01T00:00:00Z") }),
+        ),
+      },
+    };
+    const svc = makeService({ prisma });
+    await expect(
+      svc.submitSurvey("inf-1", "app-1", ANSWERS),
+    ).rejects.toMatchObject({ response: { code: "SURVEY_DEADLINE_PASSED" } });
+  });
+
+  it("정상 제출: 응답 저장 + COMPLETED 전환 + SURVEY_SUBMITTED 발송", async () => {
+    const dispatch = jest.fn();
+    const upsert = jest.fn(async () => ({ id: "resp-1" }));
+    const update = jest.fn(async () => ({ id: "app-1" }));
+    const findUnique = jest
+      .fn()
+      // assertOwnedWithCampaign — 기한이 남아 있도록 수령 확인을 오늘로 둔다.
+      .mockResolvedValueOnce(ownedRow({ receivedAt: new Date() }))
+      // ensureSettlementForApplication — 정산 경로는 이 스펙의 관심사가 아니다.
+      .mockResolvedValueOnce(null)
+      // getForInfluencer 재조회
+      .mockResolvedValueOnce(
+        makeApplicationRow({
+          status: "COMPLETED",
+          campaign: {
+            id: "camp-1",
+            category: "SURVEY",
+            title: "アンケート",
+            thumbnailUrl: null,
+            rewardJpy: 1000,
+            postingPeriodDays: 14,
+            insightPeriodDays: 7,
+            orderPeriodDays: null,
+            publishStartAt: null,
+            publishEndAt: null,
+            surveyId: null,
+            recruits: [],
+          },
+          submissionRejections: [],
+        }),
+      );
+    const prisma = {
+      campaignApplication: {
+        findUnique,
+        findUniqueOrThrow: jest.fn(async () => makeApplicationRow()),
+        update,
+      },
+      builderSurvey: { findUnique: jest.fn(async () => SURVEY) },
+      builderSurveyResponse: { upsert },
+      $transaction: async (fn: (t: unknown) => Promise<unknown>) =>
+        fn({
+          builderSurveyResponse: { upsert },
+          campaignApplication: { update },
+        }),
+    };
+    const svc = makeService({ prisma, dispatcher: { dispatch } });
+
+    await svc.submitSurvey("inf-1", "app-1", ANSWERS);
+
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "app-1" },
+        data: expect.objectContaining({
+          status: "COMPLETED",
+          submissionReviewStatus: "APPROVED",
+        }),
+      }),
+    );
+    expect(dispatch).toHaveBeenCalledWith(
+      "SURVEY_SUBMITTED",
+      expect.anything(),
+    );
+  });
+});

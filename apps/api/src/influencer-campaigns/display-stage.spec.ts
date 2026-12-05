@@ -1,3 +1,4 @@
+import type { ApplicationStatus } from "@jsure/shared";
 import { deriveDisplayStage, deadlineFrom } from "./display-stage";
 
 const NOW = new Date("2026-06-01T00:00:00Z");
@@ -347,6 +348,54 @@ describe("deriveDisplayStage — 가구매 카테고리", () => {
         submissionReviewedAt: new Date(NOW.getTime() - 86400000),
         settlementStatus: "COMPLETED",
       }),
+    ).toBe("SETTLED");
+  });
+});
+
+describe("deriveDisplayStage - SURVEY", () => {
+  const surveyInput = (
+    status: ApplicationStatus,
+    overrides: {
+      receivedAt?: Date | null;
+      settlementStatus?: "PENDING" | "COMPLETED" | null;
+    } = {},
+  ) => ({
+    status,
+    category: "SURVEY" as const,
+    receivedAt: null,
+    posts: [],
+    ...NO_REVIEW,
+    now: NOW,
+    ...overrides,
+  });
+
+  it("APPROVED → APPROVED", () => {
+    expect(deriveDisplayStage(surveyInput("APPROVED"))).toBe("APPROVED");
+  });
+
+  it("SHIPPED, 수령 확인 전 → AWAITING_RECEIPT", () => {
+    expect(deriveDisplayStage(surveyInput("SHIPPED"))).toBe(
+      "AWAITING_RECEIPT",
+    );
+  });
+
+  it("DELIVERED, 수령 확인 후 → AWAITING_SURVEY", () => {
+    expect(
+      deriveDisplayStage(
+        surveyInput("DELIVERED", { receivedAt: new Date("2026-05-20T00:00:00Z") }),
+      ),
+    ).toBe("AWAITING_SURVEY");
+  });
+
+  it("제출 완료(COMPLETED), 정산 대기 → COMPLETED", () => {
+    expect(
+      deriveDisplayStage(surveyInput("COMPLETED", { settlementStatus: "PENDING" })),
+    ).toBe("COMPLETED");
+  });
+
+  it("제출 완료 + 정산 완료 → SETTLED", () => {
+    expect(
+      deriveDisplayStage(surveyInput("COMPLETED", { settlementStatus: "COMPLETED" })),
     ).toBe("SETTLED");
   });
 });

@@ -13,6 +13,7 @@ export { OrderSubmitForm } from "./components/OrderSubmitForm";
 export { PostSubmitForm } from "./components/PostSubmitForm";
 export { ReviewSubmitForm } from "./components/ReviewSubmitForm";
 export { SimpleReviewSubmitForm } from "./components/SimpleReviewSubmitForm";
+export { SurveySubmitForm } from "./components/SurveySubmitForm";
 export { ReceiptConfirmDialog } from "./components/ReceiptConfirmDialog";
 export { CancelConfirmDialog } from "./components/CancelConfirmDialog";
 export { StageBadge } from "./components/StageBadge";

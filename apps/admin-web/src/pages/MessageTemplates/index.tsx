@@ -18,6 +18,7 @@ const CATEGORIES: { key: LineTemplateCategory; labelKey: AdminTranslationKey }[]
   { key: "SNS", labelKey: "pages.messageTemplates.categorySns" },
   { key: "FAKE_PURCHASE", labelKey: "pages.messageTemplates.categoryFakePurchase" },
   { key: "SIMPLE_REVIEW", labelKey: "pages.messageTemplates.categorySimpleReview" },
+  { key: "SURVEY", labelKey: "pages.messageTemplates.categorySurvey" },
   { key: "COMMON", labelKey: "pages.messageTemplates.categoryCommon" },
 ];
 

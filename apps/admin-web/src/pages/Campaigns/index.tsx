@@ -68,7 +68,12 @@ function isStatusFilterKey(value: string | null): value is StatusFilterKey {
 }
 
 function isCategory(value: string | null): value is CampaignCategory {
-  return value === "SNS" || value === "FAKE_PURCHASE" || value === "SIMPLE_REVIEW";
+  return (
+    value === "SNS" ||
+    value === "FAKE_PURCHASE" ||
+    value === "SIMPLE_REVIEW" ||
+    value === "SURVEY"
+  );
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

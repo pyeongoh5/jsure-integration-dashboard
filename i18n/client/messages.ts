@@ -63,6 +63,7 @@ export const messages = {
       sns: { jp: "SNS", kr: "SNS" },
       fakePurchase: { jp: "Qoo10 購入型レビュー", kr: "Qoo10 구입형 리뷰" },
       simpleReview: { jp: "LIPS / @cosme", kr: "립스/앳코스메" },
+      survey: { jp: "アンケート", kr: "앙케이트" }, // new
     },
     subType: {
       qoo10: { jp: "Qoo10", kr: "Qoo10" },
@@ -242,6 +243,16 @@ export const messages = {
         step6: { jp: "確認", kr: "검수" },
         step7: { jp: "精算待ち", kr: "정산 대기" },
         step8: { jp: "キャンペーン終了", kr: "캠페인 종료" },
+      },
+      // new — 앙케이트 캠페인은 검수가 없어 7스텝이다.
+      survey: {
+        step1: { jp: "応募", kr: "응모" },
+        step2: { jp: "承認", kr: "승인" },
+        step3: { jp: "発送", kr: "발송" },
+        step4: { jp: "受領確認", kr: "수령확인" },
+        step5: { jp: "アンケート回答", kr: "앙케이트 작성" },
+        step6: { jp: "精算待ち", kr: "정산 대기" },
+        step7: { jp: "キャンペーン終了", kr: "캠페인 종료" },
       },
     },
     filters: {
@@ -502,6 +513,20 @@ export const messages = {
         receiptsLabel: {
           jp: "注文明細のスクリーンショット (1枚以上)",
           kr: "주문 명세서 스크린샷 (1장 이상)",
+        },
+        submit: { jp: "提出する", kr: "제출" },
+      },
+      // new — 앙케이트 캠페인 전용 단계.
+      awaitingSurvey: {
+        heading: { jp: "アンケートのご回答をお願いいたします", kr: "앙케이트를 작성해 주세요" },
+        description: {
+          jp: "商品をお試しのうえ、アンケートにご回答ください。回答のご提出をもって参加完了となります",
+          kr: "상품을 사용해 보신 뒤 앙케이트를 작성해 주세요. 제출하면 참여가 완료됩니다",
+        },
+        deadline: { jp: "回答期限", kr: "작성 기한" },
+        deadlinePassed: {
+          jp: "回答期限を過ぎたため、提出できません",
+          kr: "작성 기한이 지나 제출할 수 없습니다",
         },
         submit: { jp: "提出する", kr: "제출" },
       },

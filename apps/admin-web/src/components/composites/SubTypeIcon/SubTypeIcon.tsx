@@ -1,4 +1,6 @@
-import { SUB_TYPE_LABEL, type CampaignSubType } from "@jsure/shared";
+import type { CampaignSubType } from "@jsure/shared";
+import { subTypeLabel } from "@/domains/campaign";
+import { useT } from "@/lib/i18n";
 import styles from "./SubTypeIcon.module.css";
 
 /** Font Awesome 클래스. 응모자 관리·검토 테이블에서 쓰던 아이콘 그대로. */
@@ -10,6 +12,7 @@ const SUB_TYPE_ICON_CLASS: Record<CampaignSubType, string> = {
   QOO10: "fa-solid fa-bag-shopping",
   LIPS: "fa-solid fa-heart",
   ATCOSME: "fa-solid fa-star",
+  SURVEY: "fa-solid fa-clipboard-list",
 };
 
 const BRAND_CLASS: Record<CampaignSubType, string | undefined> = {
@@ -20,6 +23,7 @@ const BRAND_CLASS: Record<CampaignSubType, string | undefined> = {
   QOO10: styles.brandNeutral,
   LIPS: styles.brandNeutral,
   ATCOSME: styles.brandNeutral,
+  SURVEY: styles.brandNeutral,
 };
 
 type Props = {
@@ -29,7 +33,8 @@ type Props = {
 };
 
 export function SubTypeIcon({ subType, size = "md" }: Props) {
-  const label = SUB_TYPE_LABEL[subType];
+  const t = useT();
+  const label = subTypeLabel(subType, t);
   return (
     <span
       className={`${styles.icon} ${size === "sm" ? styles.iconSm : ""} ${BRAND_CLASS[subType] ?? ""}`}

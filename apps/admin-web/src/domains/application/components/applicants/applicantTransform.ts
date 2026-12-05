@@ -17,6 +17,7 @@ export const SNS_TO_MEDIA: Record<CampaignSubType, Media> = {
   QOO10: "qoo10",
   LIPS: "lips",
   ATCOSME: "atcosme",
+  SURVEY: "survey",
 };
 
 function pickAccounts(

@@ -16,7 +16,7 @@ import type { HandleBySubType } from "@/domains/influencer/handleBySubType";
 // shared 의 정의를 그대로 쓴다. 규칙 표는 shared/types/applicantFilter.ts.
 export type ApplicantStatus = ApplicantViewStatus;
 
-export type Media = "ig" | "yt" | "tt" | "x" | "qoo10" | "lips" | "atcosme";
+export type Media = "ig" | "yt" | "tt" | "x" | "qoo10" | "lips" | "atcosme" | "survey";
 
 /** 서브타입 필터 전용 키 — 인스타그램은 응모 옵션(FEED/REELS) 기준으로 세분화한다. */
 export type MediaFilterKey = ApplicantMediaFilterKey;
@@ -109,6 +109,8 @@ export const MEDIA_META: Record<Media, { label: string; icon: string }> = {
   qoo10: { label: "Qoo10", icon: "fa-solid fa-bag-shopping" },
   lips: { label: "LIPS", icon: "fa-solid fa-heart" },
   atcosme: { label: "@cosme", icon: "fa-solid fa-star" },
+  // 앙케이트는 채널이 아니라 캠페인 종류 — 미디어 필터 칩에는 올리지 않는다.
+  survey: { label: "アンケート", icon: "fa-solid fa-clipboard-list" },
 };
 
 // 값은 i18n 키 — 표시 시점에 컴포넌트에서 t(...) 로 번역한다.
@@ -127,6 +129,7 @@ export const CATEGORY_LABEL_KO: Record<CampaignCategory, AdminTranslationKey> = 
   SNS: "domains.application.category.sns",
   FAKE_PURCHASE: "domains.application.category.fakePurchase",
   SIMPLE_REVIEW: "domains.application.category.simpleReview",
+  SURVEY: "domains.application.category.survey",
 };
 
 export const CATEGORY_FILTER_OPTIONS: {
@@ -136,6 +139,7 @@ export const CATEGORY_FILTER_OPTIONS: {
   { key: "SNS", label: CATEGORY_LABEL_KO.SNS },
   { key: "FAKE_PURCHASE", label: CATEGORY_LABEL_KO.FAKE_PURCHASE },
   { key: "SIMPLE_REVIEW", label: CATEGORY_LABEL_KO.SIMPLE_REVIEW },
+  { key: "SURVEY", label: CATEGORY_LABEL_KO.SURVEY },
 ];
 
 export const APPLICANT_STATUS_OPTIONS: {

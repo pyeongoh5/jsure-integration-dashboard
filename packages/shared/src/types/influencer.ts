@@ -22,6 +22,7 @@ export const CampaignSubTypeSchema = z.enum([
   "QOO10",
   "LIPS",
   "ATCOSME",
+  "SURVEY",
 ]);
 export type CampaignSubType = z.infer<typeof CampaignSubTypeSchema>;
 

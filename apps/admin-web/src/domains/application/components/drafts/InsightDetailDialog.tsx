@@ -5,10 +5,11 @@ import {
   QOO10_REVIEW_CHANNEL_LABEL,
   SUB_TYPE_LABEL,
   type AdminSubmission,
+  type CampaignCategory,
   type Attachment,
   type AttachmentKind,
 } from "@jsure/shared";
-import { translate } from "@i18n/admin";
+import { translate, type AdminTranslationKey } from "@i18n/admin";
 import { SegmentedTabs } from "@/components/composites";
 import { getStoredLanguage, useLanguage, useT } from "@/lib/i18n";
 import { fetchApplicationAttachments } from "@/domains/application/draftsApi";
@@ -34,6 +35,21 @@ function fmtNumber(n: number | null): string {
   return n === null ? "—" : n.toLocaleString();
 }
 
+/** 카테고리마다 "무엇을 보는 모달인가"가 다르다. */
+const DIALOG_TITLE_KEY: Record<CampaignCategory, AdminTranslationKey> = {
+  SNS: "domains.application.drafts.insightDialog.insightTitle",
+  FAKE_PURCHASE: "domains.application.drafts.insightDialog.reviewTitle",
+  SIMPLE_REVIEW: "domains.application.drafts.insightDialog.reviewTitle",
+  SURVEY: "domains.application.drafts.insightDialog.surveyTitle",
+};
+
+const EMPTY_LABEL_KEY: Record<CampaignCategory, AdminTranslationKey> = {
+  SNS: "domains.application.drafts.insightDialog.insightNotSubmitted",
+  FAKE_PURCHASE: "domains.application.drafts.insightDialog.reviewNotSubmitted",
+  SIMPLE_REVIEW: "domains.application.drafts.insightDialog.reviewNotSubmitted",
+  SURVEY: "domains.application.drafts.insightDialog.surveyNotSubmitted",
+};
+
 export function InsightDetailDialog({
   draft: sourceDraft,
   onClose,
@@ -57,6 +73,8 @@ export function InsightDetailDialog({
   const isFakePurchase = draft.category === "FAKE_PURCHASE";
   const isSimpleReview = draft.category === "SIMPLE_REVIEW";
   const isReviewCategory = isFakePurchase || isSimpleReview;
+  // 앙케이트는 게시물·리뷰 제출물이 없다 — 볼 것은 설문 응답뿐이라 탭을 쓰지 않는다.
+  const isSurvey = draft.category === "SURVEY";
   // SNS 는 리뷰(URL) 제출 시점부터 모달로 확인 가능 — 인사이트 미제출 서브타입은 표식으로 표시.
   const contentSubmitted = isReviewCategory || draft.posts.length > 0;
   const activePost = isReviewCategory
@@ -69,16 +87,10 @@ export function InsightDetailDialog({
     : activePost
       ? [activePost]
       : [];
-  const dialogTitle = isReviewCategory
-    ? t("domains.application.drafts.insightDialog.reviewTitle", {
-        name: draft.influencerName,
-      })
-    : t("domains.application.drafts.insightDialog.insightTitle", {
-        name: draft.influencerName,
-      });
-  const emptyLabel = isReviewCategory
-    ? t("domains.application.drafts.insightDialog.reviewNotSubmitted")
-    : t("domains.application.drafts.insightDialog.insightNotSubmitted");
+  const dialogTitle = t(DIALOG_TITLE_KEY[draft.category], {
+    name: draft.influencerName,
+  });
+  const emptyLabel = t(EMPTY_LABEL_KEY[draft.category]);
   const screenshotTitle = isReviewCategory
     ? t("domains.application.drafts.insightDialog.reviewScreenshots")
     : t("domains.application.drafts.insightDialog.screenshots");
@@ -100,7 +112,8 @@ export function InsightDetailDialog({
   const submittedUrls = visiblePosts.filter((post) => post.urls.length > 0);
   // 보정 중에는 편집 폼만 보여주므로 앙케이트 탭을 숨긴다.
   const surveyResponse = editing ? null : draft.surveyResponse;
-  const showSurvey = surveyResponse !== null && tab === "survey";
+  // 앙케이트 캠페인은 제출 내용 탭이 없으므로 응답이 있으면 늘 응답을 보여준다.
+  const showSurvey = surveyResponse !== null && (isSurvey || tab === "survey");
   // 보정 대상은 인사이트가 제출된 SNS 게시물뿐 — 리뷰 카테고리·미제출 건은 제외.
   const canEdit = activePost !== null && activePost.insightSubmitted;
   // 가구매는 주문 명세서(ORDER_RECEIPT)도 같은 첨부 응답에 실려온다.
@@ -182,9 +195,11 @@ export function InsightDetailDialog({
             </div>
           </header>
 
-          {!contentSubmitted && <div className={styles.empty}>{emptyLabel}</div>}
+          {!contentSubmitted && !showSurvey && (
+            <div className={styles.empty}>{emptyLabel}</div>
+          )}
 
-          {contentSubmitted && surveyResponse && (
+          {contentSubmitted && surveyResponse && !isSurvey && (
             <SegmentedTabs
               className={styles.subTypeTabs}
               items={[

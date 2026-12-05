@@ -1256,6 +1256,7 @@ export const adminMessages = {
         sns: { ko: "SNS", en: "SNS", ja: "SNS" },
         fakePurchase: { ko: "가구매", en: "Pending purchase", ja: "仮購入" },
         simpleReview: { ko: "단순 리뷰", en: "Quick review", ja: "簡易レビュー" },
+        survey: { ko: "앙케이트", en: "Survey", ja: "アンケート" },
       },
       subTypeOption: {
         feed: { ko: "피드", en: "Feed", ja: "フィード" },
@@ -1663,6 +1664,16 @@ export const adminMessages = {
             ko: "인사이트가 아직 제출되지 않았습니다.",
             en: "Insights have not been submitted yet.",
             ja: "インサイトはまだ提出されていません。",
+          },
+          surveyTitle: {
+            ko: "{name} 앙케이트",
+            en: "{name} survey",
+            ja: "{name}さんのアンケート",
+          },
+          surveyNotSubmitted: {
+            ko: "앙케이트가 아직 제출되지 않았습니다.",
+            en: "The survey has not been submitted yet.",
+            ja: "アンケートはまだ提出されていません。",
           },
           reviewScreenshots: {
             ko: "리뷰 스크린샷",
@@ -2204,6 +2215,16 @@ export const adminMessages = {
           en: "Each influencer gets their own deadline, counted from their receipt date.",
           ja: "受取日が人によって異なるため、締切も個別になります。",
         },
+        surveyDeadlineLabel: {
+          ko: "앙케이트 작성 기한",
+          en: "Survey deadline",
+          ja: "アンケート回答期限",
+        },
+        surveyDeadlineHint: {
+          ko: "수령 확인 시점부터 이 일수 안에 앙케이트를 작성해야 합니다.",
+          en: "The survey must be completed within this many days of the receipt confirmation.",
+          ja: "受取確認の時点から、この日数以内にアンケートを回答する必要があります。",
+        },
         deadlineModeRangeLabel: {
           ko: "기간 지정 (엠바고)",
           en: "Fixed period (embargo)",
@@ -2305,6 +2326,11 @@ export const adminMessages = {
           en: "Recruitment by quick-review channel",
           ja: "簡易レビューチャネル別募集",
         },
+        sectionRecruitsSurvey: {
+          ko: "앙케이트 모집",
+          en: "Survey recruitment",
+          ja: "アンケート募集",
+        },
         sectionRecruitsSns: {
           ko: "SNS별 모집",
           en: "Recruitment by SNS",
@@ -2324,6 +2350,11 @@ export const adminMessages = {
           ko: "리뷰를 받을 채널(LIPS/@cosme)을 선택하세요. 선택한 채널은 모두 필수 응모이며, 모집 인원은 캠페인 단위로 하나만 입력합니다.",
           en: "Select the channels (LIPS/@cosme) to receive reviews. All selected channels require participation, and the recruitment count is entered once per campaign.",
           ja: "レビューを受け取るチャネル（LIPS/@cosme）を選択してください。選択したチャネルはすべて必須応募となり、募集人数はキャンペーン単位で一つだけ入力します。",
+        },
+        recruitsHintSurvey: {
+          ko: "앙케이트 캠페인은 채널 구분이 없습니다. 모집 인원만 입력하세요.",
+          en: "Survey campaigns have no channels. Enter the recruitment count only.",
+          ja: "アンケートキャンペーンにチャネルの区別はありません。募集人数のみ入力してください。",
         },
         recruitsHintSns: {
           ko: "사용할 SNS를 선택하고, 각 SNS에 적용할 조건과 모집 인원을 입력하세요.",
@@ -3123,6 +3154,81 @@ export const adminMessages = {
           en: "9. Unpaid campaign completion notice",
           ja: "9. 無報酬キャンペーン終了のご案内",
         },
+        surveyApplicationApplied: {
+          ko: "1. 응모 접수",
+          en: "1. Application received",
+          ja: "1. 応募受付",
+        },
+        surveyApplicationApproved: {
+          ko: "2. 응모 승인",
+          en: "2. Application approved",
+          ja: "2. 応募承認",
+        },
+        surveyApplicationRejected: {
+          ko: "3. 응모 반려",
+          en: "3. Application rejected",
+          ja: "3. 応募不採用",
+        },
+        surveyApplicationShipped: {
+          ko: "4. 발송 안내",
+          en: "4. Shipping notice",
+          ja: "4. 発送のご案内",
+        },
+        surveyApplicationShippedTrackingPending: {
+          ko: "4-a. 발송 안내 (송장 준비 중)",
+          en: "4-a. Shipping notice (tracking pending)",
+          ja: "4-a. 発送のご案内（送り状準備中）",
+        },
+        surveyApplicationTrackingRegistered: {
+          ko: "4-b. 송장번호 안내",
+          en: "4-b. Tracking number notice",
+          ja: "4-b. 送り状番号のご案内",
+        },
+        surveyApplicationDelivered: {
+          ko: "5. 배송 완료",
+          en: "5. Delivered",
+          ja: "5. 配送完了",
+        },
+        surveyApplicationDeliveryReminder: {
+          ko: "5-r. 수령 확인 독려",
+          en: "5-r. Receipt confirmation reminder",
+          ja: "5-r. 受取確認のご案内",
+        },
+        surveyApplicationReceiptConfirmed: {
+          ko: "6. 수령 확인 완료",
+          en: "6. Receipt confirmed",
+          ja: "6. 受取確認完了",
+        },
+        surveySubmitted: {
+          ko: "7. 앙케이트 제출 완료",
+          en: "7. Survey submitted",
+          ja: "7. アンケート回答完了",
+        },
+        surveyDeadlineReminder: {
+          ko: "7-a. 앙케이트 마감 3일 전",
+          en: "7-a. 3 days before the survey deadline",
+          ja: "7-a. アンケート締切3日前",
+        },
+        surveyFinalDeadlineReminder: {
+          ko: "7-b. 앙케이트 마감 1일 전",
+          en: "7-b. 1 day before the survey deadline",
+          ja: "7-b. アンケート締切1日前",
+        },
+        surveyOverdueReminder: {
+          ko: "7-c. 앙케이트 미제출 독촉",
+          en: "7-c. Survey overdue follow-up",
+          ja: "7-c. アンケート未提出のフォローアップ",
+        },
+        surveySettlementCompleted: {
+          ko: "8. 정산 완료",
+          en: "8. Settlement completed",
+          ja: "8. 精算完了",
+        },
+        surveyCampaignCompleted: {
+          ko: "9. 무보수 캠페인 종료 안내",
+          en: "9. Unpaid campaign completion notice",
+          ja: "9. 無報酬キャンペーン終了のご案内",
+        },
         commonWithdrawalApproved: {
           ko: "1. 탈퇴 승인 안내",
           en: "1. Withdrawal approved notice",
@@ -3194,6 +3300,21 @@ export const adminMessages = {
           ko: "리뷰 마감 다음날 발송 (미제출자 독촉)",
           en: "Sent the day after the review deadline (follow-up for non-submitters)",
           ja: "レビュー締切翌日に送信（未提出者へのフォローアップ）",
+        },
+        surveyDeadlineReminderD3: {
+          ko: "앙케이트 마감 3일 전 발송 (작성 독려)",
+          en: "Sent 3 days before the survey deadline (completion reminder)",
+          ja: "アンケート締切3日前に送信（回答のご案内）",
+        },
+        surveyDeadlineReminderD1: {
+          ko: "앙케이트 마감 1일 전 발송 (마감 임박 긴급 안내)",
+          en: "Sent 1 day before the survey deadline (urgent final notice)",
+          ja: "アンケート締切1日前に送信（締切間近の緊急ご案内）",
+        },
+        surveyOverdueReminder: {
+          ko: "앙케이트 마감 다음날 발송 (미제출자 독촉)",
+          en: "Sent the day after the survey deadline (follow-up for non-submitters)",
+          ja: "アンケート締切翌日に送信（未提出者へのフォローアップ）",
         },
         reviewRejectionReminder: {
           ko: "리뷰 반려 3일 후 발송 (재제출 독려)",
@@ -3404,6 +3525,11 @@ export const adminMessages = {
             awaitingReceipt: { ko: "수령 확인 대기", en: "Awaiting receipt", ja: "受取確認待ち" },
             awaitingOrder: { ko: "주문번호 제출 대기", en: "Awaiting order", ja: "注文番号の提出待ち" },
             awaitingReview: { ko: "제출 대기", en: "Awaiting submission", ja: "提出待ち" },
+            awaitingSurvey: {
+              ko: "앙케이트 작성 대기",
+              en: "Awaiting survey",
+              ja: "アンケート回答待ち",
+            },
             posting: { ko: "게시 진행중", en: "Posting", ja: "投稿中" },
             posted: { ko: "게시 완료", en: "Posted", ja: "投稿済み" },
             insightDue: { ko: "인사이트 제출 기한", en: "Insight due", ja: "インサイト提出期限" },
@@ -3855,6 +3981,11 @@ export const adminMessages = {
         ko: "단순 리뷰 캠페인",
         en: "Quick review campaigns",
         ja: "簡易レビューキャンペーン",
+      },
+      categorySurvey: {
+        ko: "앙케이트 캠페인",
+        en: "Survey campaigns",
+        ja: "アンケートキャンペーン",
       },
       categoryCommon: {
         ko: "공통",

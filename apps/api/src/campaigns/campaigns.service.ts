@@ -96,6 +96,11 @@ export function validateRecruitsForCategory(
       );
     }
   }
+  if (category === "SURVEY" && recruits.length !== 1) {
+    throw new BadRequestException(
+      "앙케이트 캠페인에서는 모집을 1건만 등록할 수 있습니다",
+    );
+  }
   for (const recruit of recruits) {
     const rawOptions = recruit.subTypeOptions ?? [];
     if (category === "SNS") {
@@ -177,6 +182,32 @@ export function validateRecruitsForCategory(
           );
         }
       }
+    } else if (category === "SURVEY") {
+      if (recruit.subType !== "SURVEY") {
+        throw new BadRequestException(
+          `앙케이트 캠페인에서는 ${recruit.subType} 서브타입을 모집할 수 없습니다`,
+        );
+      }
+      if (recruit.productPriceJpy !== null || recruit.productUrl !== null) {
+        throw new BadRequestException(
+          "앙케이트 캠페인에서는 상품 가격/상품 URL 을 지정할 수 없습니다",
+        );
+      }
+      if ((recruit.minFollowers ?? 0) !== 0) {
+        throw new BadRequestException(
+          "앙케이트 캠페인의 최소 팔로워는 0 이어야 합니다",
+        );
+      }
+      if (recruit.insightRequired === true) {
+        throw new BadRequestException(
+          "앙케이트 캠페인에서는 인사이트 필수 여부를 활성화할 수 없습니다",
+        );
+      }
+      if (rawOptions.length !== 0) {
+        throw new BadRequestException(
+          "앙케이트 캠페인에서는 서브 옵션을 지정할 수 없습니다",
+        );
+      }
     } else {
       if (
         !SIMPLE_REVIEW_SUB_TYPES.includes(
@@ -208,6 +239,16 @@ export function validateRecruitsForCategory(
         );
       }
     }
+  }
+}
+
+/** 앙케이트 캠페인은 설문 작성이 참여 종료 조건이라 설문 연결 없이는 성립하지 않는다. */
+export function assertSurveyLinked(
+  category: CampaignCategory,
+  surveyId: string | null,
+): void {
+  if (category === "SURVEY" && !surveyId) {
+    throw new BadRequestException("앙케이트 캠페인은 앙케이트를 연결해야 합니다");
   }
 }
 
@@ -810,6 +851,7 @@ export class CampaignsService {
     validateRecruitsForCategory(input.category, recruits);
     validateRecruitsForRewardType(input.rewardType, recruits);
     validateRecruitOptionConfigs(recruits);
+    assertSurveyLinked(input.category, input.surveyId);
     if (input.managerIds !== undefined) {
       await this.assertManagersExist(input.managerIds);
     }
@@ -1125,6 +1167,10 @@ export class CampaignsService {
     if (input.thumbnailUrl !== undefined) data.thumbnailUrl = input.thumbnailUrl;
     if (input.audienceMode !== undefined) data.audienceMode = input.audienceMode;
     if (input.surveyId !== undefined) data.surveyId = input.surveyId;
+    assertSurveyLinked(
+      input.category ?? existing.category,
+      input.surveyId !== undefined ? input.surveyId : existing.surveyId,
+    );
     if (input.managerIds !== undefined) {
       await this.assertManagersExist(input.managerIds);
       data.managerIds = input.managerIds;

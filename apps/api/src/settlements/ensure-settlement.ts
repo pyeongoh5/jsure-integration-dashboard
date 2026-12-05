@@ -1,4 +1,4 @@
-import { IN_PROGRESS_STATUSES } from "@jsure/shared";
+import { IN_PROGRESS_STATUSES, type CampaignCategory } from "@jsure/shared";
 import type { PrismaService } from "../prisma/prisma.service";
 
 /** campaignApplication.updateMany 만 필요한 최소 인터페이스 — 트랜잭션 클라이언트도 받는다. */
@@ -102,7 +102,7 @@ type RefundBasis = {
  */
 function productRefundFor(
   campaign: {
-    category: "SNS" | "FAKE_PURCHASE" | "SIMPLE_REVIEW";
+    category: CampaignCategory;
     recruits: { subType: string; productPriceJpy: number | null }[];
   },
   subTypes: string[],
@@ -119,7 +119,7 @@ function productRefundFor(
 /** 응모 기준 정산 금액(보수 + 가구매 상품 환급). */
 export function settlementAmounts(
   campaign: {
-    category: "SNS" | "FAKE_PURCHASE" | "SIMPLE_REVIEW";
+    category: CampaignCategory;
     rewardType: "UNIFIED" | "PER_SUBTYPE";
     rewardJpy: number;
     recruits: (RewardRecruit & { productPriceJpy: number | null })[];
@@ -168,7 +168,7 @@ export function insightMissingForSettlement(application: {
  *
  * 카테고리별 조건:
  * - SNS: insightRequired=true 인 참여 서브타입의 인사이트가 모두 제출돼야 한다.
- * - FAKE_PURCHASE / SIMPLE_REVIEW: 제출물 승인만 되면 즉시 생성.
+ * - FAKE_PURCHASE / SIMPLE_REVIEW / SURVEY: 제출물 승인만 되면 즉시 생성.
  *
  * 정산액:
  * - rewardAmountJpy = UNIFIED 면 campaign.rewardJpy, PER_SUBTYPE 면 참여

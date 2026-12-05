@@ -81,6 +81,7 @@ const CATEGORY_CODE: Record<CampaignCategory, string> = {
   SNS: "SNS",
   FAKE_PURCHASE: "Q10",
   SIMPLE_REVIEW: "REV",
+  SURVEY: "SVY",
 };
 
 // 파일 내 그룹 키. 형식: YYMM-<카테고리코드>-NNN (예 2607-SNS-001).

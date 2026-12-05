@@ -26,7 +26,10 @@ function buildMediaOptions(
 ): { key: MediaFilterKey; label: string; icon: string }[] {
   return (Object.keys(MEDIA_META) as Media[]).flatMap(
     (media): { key: MediaFilterKey; label: string; icon: string }[] =>
-      media === "ig"
+      // 앙케이트는 채널 필터 대상이 아니다.
+      media === "survey"
+        ? []
+        : media === "ig"
         ? [
             {
               key: "ig-feed",

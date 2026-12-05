@@ -38,6 +38,15 @@ const STEPS_BY_CATEGORY: Record<CampaignCategory, readonly string[]> = {
     t("application.stepper.simpleReview.step7"),
     t("application.stepper.simpleReview.step8"),
   ],
+  SURVEY: [
+    t("application.stepper.survey.step1"),
+    t("application.stepper.survey.step2"),
+    t("application.stepper.survey.step3"),
+    t("application.stepper.survey.step4"),
+    t("application.stepper.survey.step5"),
+    t("application.stepper.survey.step6"),
+    t("application.stepper.survey.step7"),
+  ],
 };
 
 interface Props {

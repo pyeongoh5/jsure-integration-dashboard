@@ -82,6 +82,14 @@ export const DEADLINE_REMINDER_CONFIGS: DeadlineReminderConfig[] = [
     finalDeadlineTriggerKey: "SIMPLE_REVIEW_FINAL_DEADLINE_REMINDER",
     overdueTriggerKey: "SIMPLE_REVIEW_OVERDUE_REMINDER",
   },
+  {
+    category: "SURVEY",
+    anchor: "receivedAt",
+    statuses: ["SHIPPED", "DELIVERED"],
+    deadlineTriggerKey: "SURVEY_DEADLINE_REMINDER",
+    finalDeadlineTriggerKey: "SURVEY_FINAL_DEADLINE_REMINDER",
+    overdueTriggerKey: "SURVEY_OVERDUE_REMINDER",
+  },
 ];
 
 /** 가구매 주문 마감 리마인더 발송 시점 — 마감 3일 전, 마감 당일. */
@@ -116,6 +124,7 @@ export const DELIVERY_RECEIPT_REMINDER_CONFIGS: DeliveryReceiptReminderConfig[] 
     category: "SIMPLE_REVIEW",
     triggerKey: "SIMPLE_REVIEW_APPLICATION_DELIVERY_REMINDER",
   },
+  { category: "SURVEY", triggerKey: "SURVEY_APPLICATION_DELIVERY_REMINDER" },
 ];
 
 /** 마감까지 남은 일수로 보낼 리마인더를 고른다. 보낼 것이 없으면 null. */

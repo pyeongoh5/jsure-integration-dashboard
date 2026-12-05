@@ -96,6 +96,36 @@ export const TRIGGER_LABELS: Record<LineTriggerKey, AdminTranslationKey> = {
     "domains.messageTemplate.triggerLabels.simpleReviewSettlementCompleted",
   SIMPLE_REVIEW_CAMPAIGN_COMPLETED:
     "domains.messageTemplate.triggerLabels.simpleReviewCampaignCompleted",
+  SURVEY_APPLICATION_APPLIED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationApplied",
+  SURVEY_APPLICATION_APPROVED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationApproved",
+  SURVEY_APPLICATION_REJECTED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationRejected",
+  SURVEY_APPLICATION_SHIPPED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationShipped",
+  SURVEY_APPLICATION_SHIPPED_TRACKING_PENDING:
+    "domains.messageTemplate.triggerLabels.surveyApplicationShippedTrackingPending",
+  SURVEY_APPLICATION_TRACKING_REGISTERED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationTrackingRegistered",
+  SURVEY_APPLICATION_DELIVERED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationDelivered",
+  SURVEY_APPLICATION_DELIVERY_REMINDER:
+    "domains.messageTemplate.triggerLabels.surveyApplicationDeliveryReminder",
+  SURVEY_APPLICATION_RECEIPT_CONFIRMED:
+    "domains.messageTemplate.triggerLabels.surveyApplicationReceiptConfirmed",
+  SURVEY_SUBMITTED:
+    "domains.messageTemplate.triggerLabels.surveySubmitted",
+  SURVEY_DEADLINE_REMINDER:
+    "domains.messageTemplate.triggerLabels.surveyDeadlineReminder",
+  SURVEY_FINAL_DEADLINE_REMINDER:
+    "domains.messageTemplate.triggerLabels.surveyFinalDeadlineReminder",
+  SURVEY_OVERDUE_REMINDER:
+    "domains.messageTemplate.triggerLabels.surveyOverdueReminder",
+  SURVEY_SETTLEMENT_COMPLETED:
+    "domains.messageTemplate.triggerLabels.surveySettlementCompleted",
+  SURVEY_CAMPAIGN_COMPLETED:
+    "domains.messageTemplate.triggerLabels.surveyCampaignCompleted",
   COMMON_WITHDRAWAL_APPROVED:
     "domains.messageTemplate.triggerLabels.commonWithdrawalApproved",
   COMMON_WITHDRAWAL_REJECTED:
@@ -142,6 +172,14 @@ export const TRIGGER_DESCRIPTIONS: Partial<Record<LineTriggerKey, AdminTranslati
     "domains.messageTemplate.triggerDescriptions.reviewOverdueReminder",
   SIMPLE_REVIEW_REJECTION_REMINDER:
     "domains.messageTemplate.triggerDescriptions.reviewRejectionReminder",
+  SURVEY_APPLICATION_DELIVERY_REMINDER:
+    "domains.messageTemplate.triggerDescriptions.deliveryReminder",
+  SURVEY_DEADLINE_REMINDER:
+    "domains.messageTemplate.triggerDescriptions.surveyDeadlineReminderD3",
+  SURVEY_FINAL_DEADLINE_REMINDER:
+    "domains.messageTemplate.triggerDescriptions.surveyDeadlineReminderD1",
+  SURVEY_OVERDUE_REMINDER:
+    "domains.messageTemplate.triggerDescriptions.surveyOverdueReminder",
 };
 
 export type {

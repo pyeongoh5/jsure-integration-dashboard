@@ -35,8 +35,9 @@ presigned GET 으로 내려가며(`r2.service.ts` `publicUrl()` → null fallbac
 개발 DB 가 운영 복제본이라 위험이 크므로 반드시 분리한다.
 
 1. **LINE Login 채널** 생성 → Callback URL 에 다음을 등록
-   `https://<railway-dev-domain>/api/influencer/auth/line/callback`
+   `https://<railway-dev-domain>/api/influencer-auth/line/callback`
 2. **Messaging API 채널** 생성 → 채널 액세스 토큰 발급
+   (API 가 push 만 하고 webhook 을 받지 않으므로 Webhook URL 설정은 필요 없다)
 3. 두 채널의 ID·Secret·토큰을 받아 적는다
 
 > 3번(Railway)에서 도메인이 정해지므로, 콜백 URL 등록은 Railway 생성 뒤에 해도 된다.
@@ -77,7 +78,7 @@ API_PUBLIC_BASE_URL=https://<railway-dev-domain>/api
 # LINE — 2번에서 만든 개발용 채널 값
 LINE_LOGIN_CHANNEL_ID=
 LINE_LOGIN_CHANNEL_SECRET=
-LINE_LOGIN_CALLBACK_URL=https://<railway-dev-domain>/api/influencer/auth/line/callback
+LINE_LOGIN_CALLBACK_URL=https://<railway-dev-domain>/api/influencer-auth/line/callback
 LINE_LOGIN_POST_LOGIN_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app
 LINE_LOGIN_SIGNUP_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app/signup
 LINE_MESSAGING_CHANNEL_ID=

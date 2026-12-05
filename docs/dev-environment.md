@@ -88,7 +88,9 @@ CORS_ORIGIN=https://<admin-web>-git-develop-<team>.vercel.app,https://<client-we
 # LINE 알림의 신청 페이지 링크에 쓰인다 → client-web 개발 주소
 APP_BASE_URL=https://<client-web>-git-develop-<team>.vercel.app
 
-# 이 API 의 공개 base URL (글로벌 prefix /api 포함)
+# 이 API 의 공개 base URL (글로벌 prefix /api 포함).
+# J-WIN 미디어 업로드에서만 쓰이며 운영에는 아직 설정돼 있지 않다 — 없으면 그
+# 경로만 500 이 나고 다른 업로드는 영향이 없다. 넣어 두면 기능을 켤 때 그냥 돈다.
 API_PUBLIC_BASE_URL=https://<railway-dev-domain>/api
 
 # LINE 로그인 — 운영 채널과 같은 값

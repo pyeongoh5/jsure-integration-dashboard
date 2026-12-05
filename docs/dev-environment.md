@@ -10,7 +10,7 @@
 | API | Railway (dev 서비스) | `develop` |
 | DB | Neon 개발 DB | 기존 것 그대로 |
 | 파일 업로드 | Cloudflare R2 (개발 전용 버킷) | — |
-| LINE | 개발용 채널 (로그인·메시징) | — |
+| LINE | 로그인은 운영 채널 공유, 발송은 차단 | — |
 
 Vercel 은 브랜치마다 **고정 URL** 을 발급한다 (`<project>-git-develop-<team>.vercel.app`).
 배포할 때마다 바뀌는 난수 URL 과 달라서 CORS·LINE 콜백에 한 번만 등록하면 된다.
@@ -29,18 +29,34 @@ presigned GET 으로 내려가며(`r2.service.ts` `publicUrl()` → null fallbac
 
 받아 적을 값: `R2_ACCOUNT_ID`, 액세스 키 쌍
 
-## 2. LINE Developers — 개발용 채널
+## 2. LINE Login — 운영 채널에 개발 콜백 추가
 
-운영 채널을 그대로 쓰면 개발 테스트 메시지가 실제 인플루언서에게 발송된다.
-개발 DB 가 운영 복제본이라 위험이 크므로 반드시 분리한다.
+로그인은 운영 채널을 그대로 쓰고, **메시지 발송만 끈다**. 개발 채널을 따로 만들지
+않아도 되고 `NODE_ENV` 를 건드리지 않아 운영과 런타임이 같다.
 
-1. **LINE Login 채널** 생성 → Callback URL 에 다음을 등록
-   `https://<railway-dev-domain>/api/influencer-auth/line/callback`
-2. **Messaging API 채널** 생성 → 채널 액세스 토큰 발급
-   (API 가 push 만 하고 webhook 을 받지 않으므로 Webhook URL 설정은 필요 없다)
-3. 두 채널의 ID·Secret·토큰을 받아 적는다
+발송이 막히는 근거는 `line-messaging.service.ts` `resolveToken()` 이다 —
+`LINE_MESSAGING_*` 3개가 모두 비면 토큰을 만들 수 없어 "LINE messaging token not
+configured; skipping push" 로그만 남기고 건너뛴다. 보낼 토큰 자체가 없으므로
+환경 스위치를 잘못 켜도 발송되지 않는다.
 
-> 3번(Railway)에서 도메인이 정해지므로, 콜백 URL 등록은 Railway 생성 뒤에 해도 된다.
+LINE Developers → 운영 Login 채널 → **LINE Login 탭 → Callback URL** 에
+아래 한 줄을 **추가**한다.
+
+```
+https://<railway-dev-domain>/api/influencer-auth/line/callback
+```
+
+> Callback URL 은 줄바꿈으로 여러 개를 받는 허용 목록이다. 기존 운영 주소를
+> 덮어쓰면 LINE 이 운영의 redirect_uri 를 거절해(400) 실제 인플루언서가 로그인할
+> 수 없게 된다. 반드시 **새 줄로 추가**하고, 저장 후 운영 로그인이 여전히 되는지
+> 확인한다. 덮어썼더라도 기존 주소를 다시 추가하면 즉시 복구된다.
+
+채널이 Developing 상태라면 Roles 탭에 Tester 로 등록된 계정만 로그인된다 —
+개발 서버에는 오히려 안전장치다. Published 로 바꾸는 것은 되돌릴 수 없으니 하지 않는다.
+
+LINE 알림 흐름(문구·발송 타이밍)은 개발에서 확인할 수 없다. 필요해지면 그때
+Messaging 채널만 따로 만들어 `LINE_MESSAGING_*` 를 채우면 되고, 다른 설정은
+건드릴 필요가 없다.
 
 ## 3. Railway — API dev 서비스
 
@@ -75,12 +91,13 @@ APP_BASE_URL=https://<client-web>-git-develop-<team>.vercel.app
 # 이 API 의 공개 base URL (글로벌 prefix /api 포함)
 API_PUBLIC_BASE_URL=https://<railway-dev-domain>/api
 
-# LINE — 2번에서 만든 개발용 채널 값
+# LINE 로그인 — 운영 채널과 같은 값
 LINE_LOGIN_CHANNEL_ID=
 LINE_LOGIN_CHANNEL_SECRET=
 LINE_LOGIN_CALLBACK_URL=https://<railway-dev-domain>/api/influencer-auth/line/callback
 LINE_LOGIN_POST_LOGIN_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app
 LINE_LOGIN_SIGNUP_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app/signup
+# LINE 발송 — 셋 다 비워 둔다. 토큰이 없어 push 를 건너뛴다.
 LINE_MESSAGING_CHANNEL_ID=
 LINE_MESSAGING_CHANNEL_SECRET=
 LINE_MESSAGING_CHANNEL_ACCESS_TOKEN=
@@ -102,12 +119,9 @@ MAIL_FROM=J-SURE <dev@aposapo.com>
 
 ### LINE 발송 스위치 주의
 
-`linePushAllowed()` 는 `NODE_ENV=production` 이면 **무조건 발송한다**.
-위 설정대로면 개발 서버도 발송하는 상태이며, 개발용 채널이라 안전한 것이지
-꺼져 있는 게 아니다. 운영 채널 토큰을 실수로 넣으면 즉시 실제 유저에게 나간다.
-
-발송 자체를 막고 싶으면 `NODE_ENV=development` + `LINE_PUSH_ENABLED` 미설정으로 둔다
-(이 경우 리마인더 크론은 로그만 남기고 건너뛴다).
+`linePushAllowed()` 는 `NODE_ENV=production` 이면 발송을 허용한다. 개발 서버의
+발송을 막는 것은 이 스위치가 아니라 **`LINE_MESSAGING_*` 가 비어 있다는 사실**이다.
+운영 메시징 토큰을 실수로 넣으면 그 즉시 실제 인플루언서에게 발송된다.
 
 ### 마이그레이션
 

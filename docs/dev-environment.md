@@ -9,7 +9,7 @@
 | client-web | Vercel (Preview) | `develop` |
 | API | Railway (dev 서비스) | `develop` |
 | DB | Neon 개발 DB | 기존 것 그대로 |
-| 파일 업로드 | Cloudflare R2 (개발 전용 버킷) | — |
+| 파일 업로드 | Cloudflare R2 (운영 버킷 공유) | — |
 | LINE | 로그인은 운영 채널 공유, 발송은 차단 | — |
 
 Vercel 은 브랜치마다 **고정 URL** 을 발급한다 (`<project>-git-develop-<team>.vercel.app`).
@@ -18,16 +18,22 @@ Vercel 은 브랜치마다 **고정 URL** 을 발급한다 (`<project>-git-devel
 
 ---
 
-## 1. Cloudflare R2 — 개발 전용 버킷
+## 1. Cloudflare R2 — 운영 버킷을 그대로 쓴다
 
-1. 버킷 2개 생성: `jsure-uploads-dev` (공개 자산), `jsure-private-dev` (제출물·인사이트)
-2. API 토큰은 운영과 같은 것을 써도 되고, 버킷 단위로 분리해도 된다
+개발 DB 는 운영 복제본이라 objectKey 가 운영 버킷 기준이다. 개발 전용 버킷을 쓰면
+객체가 없어 이미지가 전부 깨지므로, 운영 버킷을 공유한다.
 
-퍼블릭 도메인은 설정하지 않는다. `R2_PUBLIC_BASE_URL` 이 비면 공개 자산도
-presigned GET 으로 내려가며(`r2.service.ts` `publicUrl()` → null fallback),
-운영도 현재 이 상태다 — 개발에만 다른 경로를 두면 "개발에선 됐는데" 가 생긴다.
+안전한 근거는 두 가지다.
 
-받아 적을 값: `R2_ACCOUNT_ID`, 액세스 키 쌍
+- 업로드 키가 전부 `randomUUID()` 기반(`campaigns/<uuid>.png`)이라 기존 객체를
+  덮어쓸 수 없다
+- `r2.service.ts` 의 `deleteObject()` 는 **호출하는 곳이 없다**. 첨부 삭제는 DB 행만
+  지우고 객체는 남긴다
+
+즉 개발에서 운영 버킷에 생기는 일은 새 객체가 추가되는 것뿐이다. 이 전제가 깨지는
+변경(삭제 호출 추가, 키를 결정적으로 생성)을 넣는다면 그때 버킷을 분리해야 한다.
+
+받아 적을 값: 운영 서비스의 `R2_*` 전부 (버킷명 포함)
 
 ## 2. LINE Login — 운영 채널에 개발 콜백 추가
 
@@ -104,12 +110,12 @@ LINE_MESSAGING_CHANNEL_ID=
 LINE_MESSAGING_CHANNEL_SECRET=
 LINE_MESSAGING_CHANNEL_ACCESS_TOKEN=
 
-# R2 — 1번에서 만든 개발 전용 버킷
+# R2 — 운영과 동일 (1번 참고)
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
-R2_BUCKET=jsure-uploads-dev
-R2_PRIVATE_BUCKET=jsure-private-dev
+R2_BUCKET=jsure-uploads
+R2_PRIVATE_BUCKET=jsure-private
 R2_ENDPOINT=
 # 퍼블릭 도메인은 운영에도 없다. 비워 두면 공개 자산도 presigned GET 으로 내려간다.
 R2_PUBLIC_BASE_URL=

@@ -25,6 +25,7 @@ const SNS_ROW_CLASS: Record<CampaignSubType, string | undefined> = {
   QOO10: undefined,
   LIPS: undefined,
   ATCOSME: undefined,
+  SURVEY: undefined,
 };
 
 const SNS_ICON: Record<CampaignSubType, string> = {
@@ -35,9 +36,14 @@ const SNS_ICON: Record<CampaignSubType, string> = {
   QOO10: "fa-solid fa-bag-shopping",
   LIPS: "fa-solid fa-heart",
   ATCOSME: "fa-solid fa-star",
+  SURVEY: "fa-solid fa-clipboard-list",
 };
 
-const SNS_LABEL = SUB_TYPE_LABEL;
+/** 모집 행 표시명. 앙케이트는 채널이 아니라 캠페인 종류라 번역된 이름을 쓴다. */
+const SNS_LABEL: Record<CampaignSubType, string> = {
+  ...SUB_TYPE_LABEL,
+  SURVEY: t("campaign.category.survey"), // new
+};
 
 const FAKE_PURCHASE_SUB_TYPES: readonly CampaignSubType[] = ["QOO10"];
 

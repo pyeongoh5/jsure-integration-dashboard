@@ -12,6 +12,7 @@ import { ScrollTable, SnsProfileLink } from "@/components/composites";
 import { FilterChipBar, MultiSelectFilterChip } from "@/components/composites/FilterChip";
 import { CATEGORY_FILTER_OPTIONS, useSubmissionDetail } from "@/domains/application";
 import { campaignManagerLabel } from "@/domains/team";
+import { subTypeLabel } from "@/domains/campaign";
 import { Button } from "@/components/ui";
 import { getStoredLanguage, useT } from "@/lib/i18n";
 import {
@@ -23,16 +24,6 @@ import {
 } from "@/domains/report";
 import { buildSurveyColumns } from "./surveyColumns";
 import styles from "./Reports.module.css";
-
-const SNS_LABEL: Record<CampaignReportParticipant["subType"], string> = {
-  INSTAGRAM: "Instagram",
-  YOUTUBE: "YouTube",
-  TIKTOK: "TikTok",
-  X: "X",
-  QOO10: "Qoo10",
-  LIPS: "LIPS",
-  ATCOSME: "@cosme",
-};
 
 type ColumnDef = {
   key: CampaignReportSortKey;
@@ -973,7 +964,7 @@ function formatSns(
   participant: CampaignReportParticipant,
   translateLabel: Translator,
 ): string {
-  const snsLabel = SNS_LABEL[participant.subType];
+  const snsLabel = subTypeLabel(participant.subType, translateLabel);
   return participant.option
     ? `${snsLabel}(${subTypeOptionLabel(participant.option, translateLabel)})`
     : snsLabel;

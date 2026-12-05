@@ -24,6 +24,7 @@ export { useCampaignAudience } from "./useCampaignAudience";
 export { useAdminUserOptions } from "./useAdminUserOptions";
 export type { CampaignFormSource } from "./useCampaignFormInitial";
 export { initialManagerIds } from "./initialManagerIds";
+export { subTypeLabel } from "./subTypeLabel";
 
 // types
 export type * from "./types";

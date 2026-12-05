@@ -64,6 +64,7 @@ enum CampaignSubType {
   QOO10
   LIPS
   ATCOSME
+  SURVEY
 }
 
 /// 응모하지 않은 채 자발적으로 함께 공유한 플랫폼. OTHER 는 사용자가 이름을 직접 적는다.
@@ -175,6 +176,8 @@ model Campaign {
   hiddenAt           DateTime?
   /// 논리 삭제 시각. 응모·정산 이력을 보존하기 위해 물리 삭제하지 않는다.
   deletedAt          DateTime?
+  /// 수령 확인일로부터 제출까지 허용 일수. SNS·단순리뷰는 게시(투고) 기한,
+  /// 앙케이트 캠페인에서는 앙케이트 작성 기한으로 해석한다.
   postingPeriodDays  Int       @default(14)
   /// SNS 전용. 제출물 검토 완료 후 인사이트(연결된 앙케이트 포함) 제출까지의 일수.
   /// 0 이면 검토 완료 즉시 제출 단계로 넘어간다.
@@ -751,6 +754,7 @@ enum CampaignCategory {
   SNS
   FAKE_PURCHASE
   SIMPLE_REVIEW
+  SURVEY
 }
 
 enum LineTriggerKey {
@@ -807,6 +811,21 @@ enum LineTriggerKey {
   SIMPLE_REVIEW_REJECTION_REMINDER
   SIMPLE_REVIEW_SETTLEMENT_COMPLETED
   SIMPLE_REVIEW_CAMPAIGN_COMPLETED
+  SURVEY_APPLICATION_APPLIED
+  SURVEY_APPLICATION_APPROVED
+  SURVEY_APPLICATION_REJECTED
+  SURVEY_APPLICATION_SHIPPED
+  SURVEY_APPLICATION_SHIPPED_TRACKING_PENDING
+  SURVEY_APPLICATION_TRACKING_REGISTERED
+  SURVEY_APPLICATION_DELIVERED
+  SURVEY_APPLICATION_DELIVERY_REMINDER
+  SURVEY_APPLICATION_RECEIPT_CONFIRMED
+  SURVEY_SUBMITTED
+  SURVEY_DEADLINE_REMINDER
+  SURVEY_FINAL_DEADLINE_REMINDER
+  SURVEY_OVERDUE_REMINDER
+  SURVEY_SETTLEMENT_COMPLETED
+  SURVEY_CAMPAIGN_COMPLETED
   COMMON_WITHDRAWAL_APPROVED
   COMMON_WITHDRAWAL_REJECTED
 }
@@ -837,6 +856,7 @@ enum LineTemplateCategory {
   SNS
   FAKE_PURCHASE
   SIMPLE_REVIEW
+  SURVEY
   COMMON
 }
 

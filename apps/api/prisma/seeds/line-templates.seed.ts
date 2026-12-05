@@ -428,6 +428,45 @@ const SR_SEED_ROWS: SeedRowSimpleReview[] = [
   { triggerKey: "SIMPLE_REVIEW_CAMPAIGN_COMPLETED", enabled: false, body: "" },
 ];
 
+type SurveyTriggerKey =
+  | "SURVEY_APPLICATION_APPLIED"
+  | "SURVEY_APPLICATION_APPROVED"
+  | "SURVEY_APPLICATION_REJECTED"
+  | "SURVEY_APPLICATION_SHIPPED"
+  | "SURVEY_APPLICATION_SHIPPED_TRACKING_PENDING"
+  | "SURVEY_APPLICATION_TRACKING_REGISTERED"
+  | "SURVEY_APPLICATION_DELIVERED"
+  | "SURVEY_APPLICATION_DELIVERY_REMINDER"
+  | "SURVEY_APPLICATION_RECEIPT_CONFIRMED"
+  | "SURVEY_SUBMITTED"
+  | "SURVEY_DEADLINE_REMINDER"
+  | "SURVEY_FINAL_DEADLINE_REMINDER"
+  | "SURVEY_OVERDUE_REMINDER"
+  | "SURVEY_SETTLEMENT_COMPLETED"
+  | "SURVEY_CAMPAIGN_COMPLETED";
+
+/**
+ * 앙케이트 캠페인 템플릿. 단순 리뷰와 같이 행만 만들어 두고 본문은 어드민에서 작성한다
+ — 비어 있는 동안에는 발송이 SKIPPED_NO_TEMPLATE 으로 남는다.
+ */
+const SURVEY_SEED_ROWS: { triggerKey: SurveyTriggerKey; enabled: boolean; body: string }[] = [
+  { triggerKey: "SURVEY_APPLICATION_APPLIED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_APPROVED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_REJECTED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_SHIPPED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_SHIPPED_TRACKING_PENDING", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_TRACKING_REGISTERED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_DELIVERED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_DELIVERY_REMINDER", enabled: false, body: "" },
+  { triggerKey: "SURVEY_APPLICATION_RECEIPT_CONFIRMED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_SUBMITTED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_DEADLINE_REMINDER", enabled: false, body: "" },
+  { triggerKey: "SURVEY_FINAL_DEADLINE_REMINDER", enabled: false, body: "" },
+  { triggerKey: "SURVEY_OVERDUE_REMINDER", enabled: false, body: "" },
+  { triggerKey: "SURVEY_SETTLEMENT_COMPLETED", enabled: false, body: "" },
+  { triggerKey: "SURVEY_CAMPAIGN_COMPLETED", enabled: false, body: "" },
+];
+
 async function main(): Promise<void> {
   for (const row of SEED_ROWS) {
     await prisma.lineMessageTemplate.upsert({
@@ -473,6 +512,23 @@ async function main(): Promise<void> {
       },
       create: {
         category: "SIMPLE_REVIEW",
+        triggerKey: row.triggerKey,
+        enabled: row.enabled,
+        body: row.body,
+      },
+      update: {},
+    });
+  }
+  for (const row of SURVEY_SEED_ROWS) {
+    await prisma.lineMessageTemplate.upsert({
+      where: {
+        category_triggerKey: {
+          category: "SURVEY",
+          triggerKey: row.triggerKey,
+        },
+      },
+      create: {
+        category: "SURVEY",
         triggerKey: row.triggerKey,
         enabled: row.enabled,
         body: row.body,

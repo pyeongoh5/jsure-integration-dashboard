@@ -3,7 +3,6 @@ import type { AdminTranslationKey } from "@i18n/admin";
 import {
   isEnabledSnsType,
   QOO10_REVIEW_CHANNEL_LABEL,
-  SUB_TYPE_LABEL,
   subTypesForCategory,
   type CampaignCategory,
   type CampaignSubType,
@@ -13,6 +12,7 @@ import {
 } from "@jsure/shared";
 import { useT } from "@/lib/i18n";
 import { INSTAGRAM_POST_TYPE_LABEL, type CampaignFormRecruit, type CampaignFormRecruitSubType } from "../types";
+import { subTypeLabel } from "../subTypeLabel";
 import styles from "./CampaignForm.module.css";
 
 const INSTAGRAM_POST_TYPE_OPTIONS: readonly InstagramPostType[] = ["FEED", "REELS"];
@@ -64,6 +64,10 @@ const SUB_TYPE_META: Record<CampaignSubType, SubTypeMeta> = {
     followerLabel: "domains.campaign.followerLabel.follower",
     icon: "fa-solid fa-star",
   },
+  SURVEY: {
+    followerLabel: "domains.campaign.followerLabel.follower",
+    icon: "fa-solid fa-clipboard-list",
+  },
 };
 
 type ItemError = Partial<
@@ -100,6 +104,14 @@ function optionCountSum(options: RecruitOptionRow[]): number {
   );
 }
 
+/** 서브타입 선택이 없는 카테고리의 고정 축. 선택 UI 없이 1행을 항상 유지한다. */
+const FIXED_SUB_TYPE_BY_CATEGORY: Partial<
+  Record<CampaignCategory, CampaignFormRecruitSubType>
+> = {
+  FAKE_PURCHASE: "QOO10",
+  SURVEY: "SURVEY",
+};
+
 type Props = {
   category: CampaignCategory;
   rewardType: RewardType;
@@ -129,6 +141,21 @@ function createRecruit(
       options: [],
       insightRequired: true,
       isRequired: false,
+      productPriceJpy: null,
+      productUrl: null,
+    };
+  }
+  if (category === "SURVEY") {
+    // 앙케이트는 축이 하나뿐이라 선택 개념이 없다 — 항상 필수 응모.
+    return {
+      subType,
+      minFollowers: 0,
+      recruitCount: 1,
+      rewardJpy: null,
+      subTypeOptions: [],
+      options: [],
+      insightRequired: false,
+      isRequired: true,
       productPriceJpy: null,
       productUrl: null,
     };
@@ -181,14 +208,16 @@ export function RecruitList({
   const indexOf = (subType: CampaignFormRecruitSubType): number =>
     value.findIndex((recruit) => recruit.subType === subType);
 
-  // 가구매 카테고리는 QOO10 recruit 을 항상 유지한다.
-  const isFakePurchase = category === "FAKE_PURCHASE";
-  const hasQoo10Recruit = value.some((recruit) => recruit.subType === "QOO10");
+  // 축이 하나뿐인 카테고리(가구매 QOO10 · 앙케이트 SURVEY)는 그 행을 항상 유지한다.
+  const fixedSubType = FIXED_SUB_TYPE_BY_CATEGORY[category];
+  const hasFixedRecruit = value.some(
+    (recruit) => recruit.subType === fixedSubType,
+  );
   useEffect(() => {
-    if (isFakePurchase && !hasQoo10Recruit) {
-      onChange([createRecruit(category, "QOO10")]);
+    if (fixedSubType && !hasFixedRecruit) {
+      onChange([createRecruit(category, fixedSubType)]);
     }
-  }, [isFakePurchase, hasQoo10Recruit, category, onChange]);
+  }, [fixedSubType, hasFixedRecruit, category, onChange]);
 
   const toggle = (subType: CampaignFormRecruitSubType) => {
     const index = indexOf(subType);
@@ -403,19 +432,19 @@ export function RecruitList({
         const row = selected ? value[index] : null;
         const errors = selected ? errorByIndex?.[index] : undefined;
         const meta = SUB_TYPE_META[subType];
-        const isQoo10 = isFakePurchase && subType === "QOO10";
+        const isFixedRow = subType === fixedSubType;
         return (
           <div
             key={subType}
-            className={`${styles.snsRow}${selected || isQoo10 ? ` ${styles.snsRowOn}` : ""}`}
+            className={`${styles.snsRow}${selected || isFixedRow ? ` ${styles.snsRowOn}` : ""}`}
           >
-            {isQoo10 ? (
+            {isFixedRow ? (
               <div className={styles.snsToggle}>
                 <i
                   className={`${meta.icon} ${styles.snsIcon} ${meta.iconClass ?? ""}`}
                   aria-hidden="true"
                 />
-                <span className={styles.snsToggleLabel}>{SUB_TYPE_LABEL[subType]}</span>
+                <span className={styles.snsToggleLabel}>{subTypeLabel(subType, t)}</span>
               </div>
             ) : (
               <label className={styles.snsToggle}>
@@ -429,7 +458,7 @@ export function RecruitList({
                   className={`${meta.icon} ${styles.snsIcon} ${meta.iconClass ?? ""}`}
                   aria-hidden="true"
                 />
-                <span className={styles.snsToggleLabel}>{SUB_TYPE_LABEL[subType]}</span>
+                <span className={styles.snsToggleLabel}>{subTypeLabel(subType, t)}</span>
               </label>
             )}
             {selected && row ? (
@@ -441,6 +470,36 @@ export function RecruitList({
                     {renderRewardField(index, row, errors)}
                   </div>
                 ) : null
+              ) : category === "SURVEY" ? (
+                // 앙케이트는 참여 채널이 SNS 계정과 무관해 팔로워 조건을 둘 수 없다.
+                <div className={styles.snsFields}>
+                  <div className={styles.snsField}>
+                    <label className={styles.subLabel}>
+                      {t("domains.campaign.recruitList.recruitCountLabel")}
+                    </label>
+                    <div className={styles.snsCountRow}>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        className={styles.input}
+                        value={Number.isFinite(row.recruitCount) ? String(row.recruitCount) : ""}
+                        disabled={disabled}
+                        onChange={(event) =>
+                          updateAt(index, {
+                            recruitCount: parseIntegerInput(event.target.value),
+                          })
+                        }
+                      />
+                      <span className={styles.snsSuffix}>
+                        {t("domains.campaign.recruitList.personSuffix")}
+                      </span>
+                    </div>
+                    {errors?.recruitCount && (
+                      <div className={styles.error}>{errors.recruitCount}</div>
+                    )}
+                  </div>
+                  {renderRewardField(index, row, errors)}
+                </div>
               ) : category === "SNS" ? (
                 <div className={styles.snsFields}>
                   <div className={styles.snsField}>

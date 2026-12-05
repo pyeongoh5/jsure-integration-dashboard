@@ -20,7 +20,12 @@ export type { CampaignSubType };
  */
 export const DEFAULT_INSIGHT_PERIOD_DAYS = 7;
 
-export const CampaignCategorySchema = z.enum(["SNS", "FAKE_PURCHASE", "SIMPLE_REVIEW"]);
+export const CampaignCategorySchema = z.enum([
+  "SNS",
+  "FAKE_PURCHASE",
+  "SIMPLE_REVIEW",
+  "SURVEY",
+]);
 export type CampaignCategory = z.infer<typeof CampaignCategorySchema>;
 
 /**
@@ -43,6 +48,8 @@ export type CampaignPublishState = z.infer<typeof CampaignPublishStateSchema>;
 const SNS_SUB_TYPE_VALUES = ["INSTAGRAM", "TIKTOK", "X", "YOUTUBE"] as const;
 const FAKE_PURCHASE_SUB_TYPE_VALUES = ["QOO10"] as const;
 const SIMPLE_REVIEW_SUB_TYPE_VALUES = ["LIPS", "ATCOSME"] as const;
+/** 앙케이트 캠페인은 채널 개념이 없다 — 모집 1행을 담기 위한 전용 축. */
+const SURVEY_SUB_TYPE_VALUES = ["SURVEY"] as const;
 
 const DateOnly = z
   .string()
@@ -240,6 +247,7 @@ const FAKE_PURCHASE_SUB_TYPE_SET = new Set<CampaignSubType>(
 const SIMPLE_REVIEW_SUB_TYPE_SET = new Set<CampaignSubType>(
   SIMPLE_REVIEW_SUB_TYPE_VALUES,
 );
+const SURVEY_SUB_TYPE_SET = new Set<CampaignSubType>(SURVEY_SUB_TYPE_VALUES);
 const ENABLED_SNS_SUB_TYPE_SET = new Set<CampaignSubType>(
   EnabledSnsTypeSchema.options,
 );
@@ -554,6 +562,44 @@ function refineRecruitsByCategory(
           message: "https URL 을 입력하세요",
         });
       }
+    } else if (category === "SURVEY") {
+      if (!SURVEY_SUB_TYPE_SET.has(recruit.subType)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["recruits", index, "subType"],
+          message: "앙케이트 캠페인에서 사용할 수 없는 서브타입입니다",
+        });
+        return;
+      }
+      // 앙케이트는 채널 선택이 없으므로 모집 1행이 곧 필수 응모다.
+      if (!recruit.isRequired) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["recruits", index, "isRequired"],
+          message: "앙케이트 캠페인의 모집은 필수 응모여야 합니다",
+        });
+      }
+      if (recruit.subTypeOptions.length > 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["recruits", index, "subTypeOptions"],
+          message: "앙케이트 캠페인에서는 옵션을 지정할 수 없습니다",
+        });
+      }
+      if (recruit.productPriceJpy !== null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["recruits", index, "productPriceJpy"],
+          message: "앙케이트 캠페인에서는 상품 가격을 지정할 수 없습니다",
+        });
+      }
+      if (recruit.productUrl !== null) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["recruits", index, "productUrl"],
+          message: "앙케이트 캠페인에서는 상품 URL을 지정할 수 없습니다",
+        });
+      }
     } else {
       // SIMPLE_REVIEW
       if (!SIMPLE_REVIEW_SUB_TYPE_SET.has(recruit.subType)) {
@@ -595,6 +641,15 @@ function refineRecruitsByCategory(
       }
     }
   });
+
+  // 앙케이트는 모집 축이 하나뿐이라 행도 하나여야 한다.
+  if (category === "SURVEY" && recruits.length > 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["recruits"],
+      message: "앙케이트 캠페인의 모집은 1개입니다",
+    });
+  }
 
   // 단순 리뷰는 캠페인 단위 모집 인원 하나 — 전 서브타입 recruitCount 가 동일해야 한다.
   if (category === "SIMPLE_REVIEW" && recruits.length > 1) {
@@ -722,6 +777,14 @@ export const CampaignFormSchema = z
         path: ["excludedCampaignIds"],
         message:
           "같은 캠페인을 공개 대상과 참여 제외에 동시에 지정할 수 없습니다",
+      });
+    }
+    // 앙케이트 캠페인은 설문이 참여 종료 조건이라 연결이 없으면 성립하지 않는다.
+    if (form.category === "SURVEY" && !form.surveyId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["surveyId"],
+        message: "앙케이트 캠페인은 앙케이트를 연결해야 합니다",
       });
     }
     refineRecruitsByCategory(form.category, form.recruits, ctx);

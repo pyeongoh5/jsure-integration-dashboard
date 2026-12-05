@@ -5,6 +5,7 @@ export const CATEGORY_LABEL_JA: Record<CampaignCategory, string> = {
   SNS: "SNS",
   FAKE_PURCHASE: "買取レビュー",
   SIMPLE_REVIEW: "単純レビュー",
+  SURVEY: "アンケート",
 };
 
 export const SUB_TYPE_LABEL: Record<CampaignSubType, string> = {
@@ -15,6 +16,7 @@ export const SUB_TYPE_LABEL: Record<CampaignSubType, string> = {
   QOO10: "Qoo10",
   LIPS: "LIPS",
   ATCOSME: "@cosme",
+  SURVEY: "アンケート",
 };
 
 /**
@@ -64,11 +66,14 @@ export function pickRepresentativeSnsAccount<Account extends { snsType: string }
 export const SNS_SUB_TYPES = ["INSTAGRAM", "TIKTOK", "X", "YOUTUBE"] as const;
 export const FAKE_PURCHASE_SUB_TYPES = ["QOO10"] as const satisfies readonly CampaignSubType[];
 export const SIMPLE_REVIEW_SUB_TYPES = ["LIPS", "ATCOSME"] as const satisfies readonly CampaignSubType[];
+/** 앙케이트 캠페인은 채널이 없다 — 모집 1행을 담는 전용 축 하나뿐. */
+export const SURVEY_SUB_TYPES = ["SURVEY"] as const satisfies readonly CampaignSubType[];
 
 export function subTypesForCategory(
   category: CampaignCategory,
 ): readonly CampaignSubType[] {
   if (category === "FAKE_PURCHASE") return FAKE_PURCHASE_SUB_TYPES;
   if (category === "SIMPLE_REVIEW") return SIMPLE_REVIEW_SUB_TYPES;
+  if (category === "SURVEY") return SURVEY_SUB_TYPES;
   return SNS_SUB_TYPES;
 }

@@ -5,6 +5,7 @@ import {
   CampaignFormSchema,
   DEFAULT_INSIGHT_PERIOD_DAYS,
   type CampaignAudienceInput,
+  type CampaignCategory,
   type CampaignForm as Values,
   type CampaignResponse,
 } from "@jsure/shared";
@@ -23,6 +24,7 @@ import { RichTextEditor } from "@/components/composites/RichTextEditor/RichTextE
 import { Button } from "@/components/ui";
 import { serializeRichTextHtml } from "@/lib/richTextImages";
 import { useT } from "@/lib/i18n";
+import type { AdminTranslationKey } from "@i18n/admin";
 import styles from "./CampaignForm.module.css";
 
 const CAMPAIGN_IMAGE_ENDPOINT = "/uploads/admin/campaign-image/presign";
@@ -32,6 +34,20 @@ type DeadlineMode = "DAYS" | "RANGE";
 
 /** apps/api 의 DEFAULT_POSTING_PERIOD_DAYS 와 같은 값. */
 const DEFAULT_POSTING_PERIOD_DAYS = 14;
+
+const RECRUITS_SECTION_TITLE_KEY: Record<CampaignCategory, AdminTranslationKey> = {
+  SNS: "domains.campaign.form.sectionRecruitsSns",
+  FAKE_PURCHASE: "domains.campaign.form.sectionRecruitsFake",
+  SIMPLE_REVIEW: "domains.campaign.form.sectionRecruitsSimpleReview",
+  SURVEY: "domains.campaign.form.sectionRecruitsSurvey",
+};
+
+const RECRUITS_SECTION_HINT_KEY: Record<CampaignCategory, AdminTranslationKey> = {
+  SNS: "domains.campaign.form.recruitsHintSns",
+  FAKE_PURCHASE: "domains.campaign.form.recruitsHintFake",
+  SIMPLE_REVIEW: "domains.campaign.form.recruitsHintSimpleReview",
+  SURVEY: "domains.campaign.form.recruitsHintSurvey",
+};
 
 export const EMPTY_CAMPAIGN_FORM: Values = {
   category: "SNS",
@@ -204,6 +220,7 @@ export function CampaignForm({
     setThumbnailDraft({ kind: "removed" });
   }
 
+  const isSurveyCampaign = methods.watch("category") === "SURVEY";
   const submitting = methods.formState.isSubmitting;
   // 임시저장 버튼 활성 조건 — 제목 1자 이상.
   const draftTitle = methods.watch("title");
@@ -321,6 +338,18 @@ export function CampaignForm({
             options,
             productPriceJpy: null,
             productUrl: null,
+          };
+        }
+        if (values.category === "SURVEY") {
+          return {
+            ...recruit,
+            rewardJpy,
+            isRequired: true, // 앙케이트는 모집 축이 하나 — 항상 필수 응모
+            options: [],
+            productPriceJpy: null,
+            productUrl: null,
+            insightRequired: false,
+            subTypeOptions: [],
           };
         }
         if (values.category === "SIMPLE_REVIEW") {
@@ -500,6 +529,29 @@ export function CampaignForm({
                         />
                         {t("domains.application.category.simpleReview")}
                       </label>
+                      <label className={styles.radioOption}>
+                        <input
+                          type="radio"
+                          name="cf-category"
+                          value="SURVEY"
+                          checked={field.value === "SURVEY"}
+                          disabled={isEditMode || submitting}
+                          onChange={() => {
+                            field.onChange("SURVEY");
+                            methods.setValue("recruits", [], {
+                              shouldValidate: false,
+                              shouldDirty: true,
+                            });
+                            // 앙케이트 기한은 일수 기준만 쓴다 — 고정 게시 기간을 비운다.
+                            selectDeadlineMode("DAYS");
+                            methods.setValue("rewardType", "UNIFIED", {
+                              shouldValidate: false,
+                              shouldDirty: true,
+                            });
+                          }}
+                        />
+                        {t("domains.application.category.survey")}
+                      </label>
                     </div>
                     {isEditMode && (
                       <p className={styles.hint}>{t("domains.campaign.form.categoryLockedHint")}</p>
@@ -546,6 +598,8 @@ export function CampaignForm({
             )}
           </div>
 
+          {/* 앙케이트는 모집 축이 하나라 보수 체계가 늘 단일이다 — 선택지를 보이지 않는다. */}
+          {!isSurveyCampaign && (
           <div className={styles.field}>
             <label className={styles.label}>{t("domains.campaign.form.rewardTypeLabel")}</label>
             <Controller
@@ -611,6 +665,7 @@ export function CampaignForm({
               <div className={styles.error}>{rootError("rewardType")}</div>
             )}
           </div>
+          )}
 
           {methods.watch("rewardType") === "UNIFIED" && (
             <div className={styles.field}>
@@ -677,23 +732,29 @@ export function CampaignForm({
 
           <div className={styles.field}>
             <label className={styles.label}>
-              {t("domains.campaign.form.deadlineModeLabel")}
+              {t(
+                isSurveyCampaign
+                  ? "domains.campaign.form.surveyDeadlineLabel"
+                  : "domains.campaign.form.deadlineModeLabel",
+              )}
             </label>
             <div
               className={`${styles.optionCard} ${
                 deadlineMode === "DAYS" ? styles.optionCardOn : ""
               }`}
             >
-              <label className={styles.checkToggle}>
-                <input
-                  type="radio"
-                  name="cf-deadline-mode"
-                  checked={deadlineMode === "DAYS"}
-                  onChange={() => selectDeadlineMode("DAYS")}
-                  disabled={submitting}
-                />
-                <span>{t("domains.campaign.form.deadlineModeDaysLabel")}</span>
-              </label>
+              {!isSurveyCampaign && (
+                <label className={styles.checkToggle}>
+                  <input
+                    type="radio"
+                    name="cf-deadline-mode"
+                    checked={deadlineMode === "DAYS"}
+                    onChange={() => selectDeadlineMode("DAYS")}
+                    disabled={submitting}
+                  />
+                  <span>{t("domains.campaign.form.deadlineModeDaysLabel")}</span>
+                </label>
+              )}
               {deadlineMode === "DAYS" && (
                 <>
                   <Controller
@@ -714,7 +775,11 @@ export function CampaignForm({
                     )}
                   />
                   <div className={styles.hint}>
-                    {t("domains.campaign.form.deadlineModeDaysHint")}
+                    {t(
+                      isSurveyCampaign
+                        ? "domains.campaign.form.surveyDeadlineHint"
+                        : "domains.campaign.form.deadlineModeDaysHint",
+                    )}
                   </div>
                   {rootError("postingPeriodDays") && (
                     <div className={styles.error}>{rootError("postingPeriodDays")}</div>
@@ -722,6 +787,8 @@ export function CampaignForm({
                 </>
               )}
             </div>
+            {/* 앙케이트 기한은 수령 확인 기준 일수로만 잡는다 — 고정 기간은 쓰지 않는다. */}
+            {!isSurveyCampaign && (
             <div
               className={`${styles.optionCard} ${
                 deadlineMode === "RANGE" ? styles.optionCardOn : ""
@@ -785,6 +852,7 @@ export function CampaignForm({
                 </>
               )}
             </div>
+            )}
           </div>
 
           {methods.watch("category") === "SNS" && (
@@ -893,18 +961,10 @@ export function CampaignForm({
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>
-            {methods.watch("category") === "FAKE_PURCHASE"
-              ? t("domains.campaign.form.sectionRecruitsFake")
-              : methods.watch("category") === "SIMPLE_REVIEW"
-                ? t("domains.campaign.form.sectionRecruitsSimpleReview")
-                : t("domains.campaign.form.sectionRecruitsSns")}
+            {t(RECRUITS_SECTION_TITLE_KEY[methods.watch("category")])}
           </h2>
           <p className={styles.subLabel}>
-            {methods.watch("category") === "FAKE_PURCHASE"
-              ? t("domains.campaign.form.recruitsHintFake")
-              : methods.watch("category") === "SIMPLE_REVIEW"
-                ? t("domains.campaign.form.recruitsHintSimpleReview")
-                : t("domains.campaign.form.recruitsHintSns")}
+            {t(RECRUITS_SECTION_HINT_KEY[methods.watch("category")])}
           </p>
           {methods.watch("rewardType") === "PER_SUBTYPE" && (
             <div className={styles.field}>

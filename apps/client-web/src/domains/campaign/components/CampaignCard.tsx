@@ -43,6 +43,7 @@ const SNS_ICON: Record<CampaignSubType, string> = {
   QOO10: "fa-solid fa-bag-shopping",
   LIPS: "fa-solid fa-heart",
   ATCOSME: "fa-solid fa-star",
+  SURVEY: "fa-solid fa-clipboard-list",
 };
 
 const SNS_FOLLOWER_LABEL: Record<CampaignSubType, string> = {
@@ -53,6 +54,7 @@ const SNS_FOLLOWER_LABEL: Record<CampaignSubType, string> = {
   QOO10: t("campaign.card.followerLabel"),
   LIPS: t("campaign.card.followerLabel"),
   ATCOSME: t("campaign.card.followerLabel"),
+  SURVEY: t("campaign.card.followerLabel"),
 };
 
 const INSTAGRAM_POST_TYPE_LABEL: Record<"FEED" | "REELS", string> = {
@@ -108,6 +110,10 @@ const MARQUEE_SPEED_PX_PER_SEC = 15;
 const MARQUEE_PAUSE_MS = 1500;
 
 function condText(r: CampaignRecruit): string {
+  // 앙케이트는 채널이 아니라 캠페인 종류 — 팔로워 조건 문구가 없다.
+  if (r.subType === "SURVEY") {
+    return t("campaign.category.survey"); // new
+  }
   if (r.subType === "QOO10") {
     return SUB_TYPE_LABEL[r.subType];
   }

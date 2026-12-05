@@ -39,6 +39,9 @@ import {
   restoreCancelBlockedReason,
 } from "./restore-cancel";
 import { shipTriggerKey } from "./ship-trigger";
+
+/** 배송 단계를 갖는 카테고리 — 발송·배송완료 조작이 열린다. 가구매는 배송이 없다. */
+const SHIPPING_CATEGORIES: CampaignCategory[] = ["SNS", "SIMPLE_REVIEW", "SURVEY"];
 import {
   buildInsightChanges,
   buildInsightUpdateData,
@@ -67,6 +70,7 @@ import { LineDispatcherService } from "../line-templates/line-dispatcher.service
 import {
   DISPATCH_APPLICATION_INCLUDE,
   campaignCompletedTriggerKeyFor,
+  categoryTriggerKey,
 } from "../line-templates/trigger-meta";
 import { R2Service } from "../r2/r2.service";
 import {
@@ -161,6 +165,7 @@ const SUB_TYPE_LABEL: Record<CampaignSubType, string> = {
   QOO10: "Qoo10",
   LIPS: "LIPS",
   ATCOSME: "@cosme",
+  SURVEY: "アンケート",
 };
 
 const APPLICATION_INCLUDE = {
@@ -299,12 +304,10 @@ export class AdminApplicationsService {
       applicationId: id,
       campaignId: existing.campaignId,
     });
-    const approveTriggerKey =
-      existing.campaign.category === "FAKE_PURCHASE"
-        ? "FAKE_PURCHASE_APPLICATION_APPROVED"
-        : existing.campaign.category === "SIMPLE_REVIEW"
-          ? "SIMPLE_REVIEW_APPLICATION_APPROVED"
-          : "SNS_APPLICATION_APPROVED";
+    const approveTriggerKey = categoryTriggerKey(
+      existing.campaign.category,
+      "APPLICATION_APPROVED",
+    );
     void this.dispatcher.dispatch(approveTriggerKey, { application: existing });
     return this.fetch(id);
   }
@@ -346,12 +349,10 @@ export class AdminApplicationsService {
       campaignId: existing.campaignId,
       metadata: { reason: reason.trim() },
     });
-    const rejectTriggerKey =
-      existing.campaign.category === "FAKE_PURCHASE"
-        ? "FAKE_PURCHASE_APPLICATION_REJECTED"
-        : existing.campaign.category === "SIMPLE_REVIEW"
-          ? "SIMPLE_REVIEW_APPLICATION_REJECTED"
-          : "SNS_APPLICATION_REJECTED";
+    const rejectTriggerKey = categoryTriggerKey(
+      existing.campaign.category,
+      "APPLICATION_REJECTED",
+    );
     void this.dispatcher.dispatch(rejectTriggerKey, { application: existing });
 
     return this.fetch(id);
@@ -407,7 +408,7 @@ export class AdminApplicationsService {
       },
     });
     if (!existing) throw new NotFoundException("Application not found");
-    if (existing.campaign.category !== "SNS" && existing.campaign.category !== "SIMPLE_REVIEW") {
+    if (!SHIPPING_CATEGORIES.includes(existing.campaign.category)) {
       throw new BadRequestException("이 카테고리 캠페인에서는 발송 조작을 사용할 수 없습니다");
     }
     // APPROVED = 배송 시작, SHIPPED = 사후 송장 등록(선발송으로 번호 없이 나간 건).
@@ -448,7 +449,7 @@ export class AdminApplicationsService {
     });
 
     const triggerKey = shipTriggerKey({
-      category: existing.campaign.category === "SIMPLE_REVIEW" ? "SIMPLE_REVIEW" : "SNS",
+      category: existing.campaign.category,
       isLateTrackingEntry,
       hadTrackingNumber: Boolean(existing.trackingNumber?.trim()),
       hasTrackingNumber: Boolean(number),
@@ -473,7 +474,7 @@ export class AdminApplicationsService {
       },
     });
     if (!existing) throw new NotFoundException("Application not found");
-    if (existing.campaign.category !== "SNS" && existing.campaign.category !== "SIMPLE_REVIEW") {
+    if (!SHIPPING_CATEGORIES.includes(existing.campaign.category)) {
       throw new BadRequestException("이 카테고리 캠페인에서는 배송 조작을 사용할 수 없습니다");
     }
     if (existing.status !== "SHIPPED") {
@@ -494,10 +495,10 @@ export class AdminApplicationsService {
       applicationId: id,
       campaignId: existing.campaignId,
     });
-    const deliveredTriggerKey =
-      existing.campaign.category === "SIMPLE_REVIEW"
-        ? "SIMPLE_REVIEW_APPLICATION_DELIVERED"
-        : "SNS_APPLICATION_DELIVERED";
+    const deliveredTriggerKey = categoryTriggerKey(
+      existing.campaign.category,
+      "APPLICATION_DELIVERED",
+    );
     void this.dispatcher.dispatch(deliveredTriggerKey, { application: delivered });
     return this.fetch(id);
   }
@@ -1438,12 +1439,10 @@ export class AdminApplicationsService {
     for (const target of targets) {
       const category = target.application.campaign.category;
       if (target.amountJpy > 0) {
-        const settlementTriggerKey =
-          category === "FAKE_PURCHASE"
-            ? "FAKE_PURCHASE_SETTLEMENT_COMPLETED"
-            : category === "SIMPLE_REVIEW"
-              ? "SIMPLE_REVIEW_SETTLEMENT_COMPLETED"
-              : "SNS_SETTLEMENT_COMPLETED";
+        const settlementTriggerKey = categoryTriggerKey(
+          category,
+          "SETTLEMENT_COMPLETED",
+        );
         void this.dispatcher.dispatch(settlementTriggerKey, {
           application: target.application as never,
           settlement: target,

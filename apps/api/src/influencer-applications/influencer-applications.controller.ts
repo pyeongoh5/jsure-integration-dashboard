@@ -17,12 +17,14 @@ import {
   SubmitSubmissionRequestSchema,
   SubmitReviewRequestSchema,
   SubmitSimpleReviewRequestSchema,
+  SubmitSurveyRequestSchema,
   type CreateApplicationRequest,
   type SubmitInsightsRequest,
   type SubmitOrderRequest,
   type SubmitSubmissionRequest,
   type SubmitReviewRequest,
   type SubmitSimpleReviewRequest,
+  type SubmitSurveyRequest,
 } from "@jsure/shared";
 import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { InfluencerJwtAuthGuard } from "../influencer-auth/guards/influencer-jwt-auth.guard";
@@ -114,6 +116,18 @@ export class InfluencerApplicationsController {
       dto.reviews,
       dto.screenshots,
     );
+  }
+
+  /** 앙케이트 캠페인의 앙케이트 제출 — 제출이 곧 참여 완료다. */
+  @Post(":id/survey")
+  @HttpCode(200)
+  submitSurvey(
+    @Request() req: { user: AuthenticatedInfluencer },
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(SubmitSurveyRequestSchema))
+    dto: SubmitSurveyRequest,
+  ) {
+    return this.svc.submitSurvey(req.user.id, id, dto.surveyAnswers);
   }
 
   @Post(":id/confirm-receipt")

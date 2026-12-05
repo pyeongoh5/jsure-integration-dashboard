@@ -711,6 +711,82 @@ export const TRIGGER_META: Record<CampaignLineTriggerKey, TriggerMetaEntry> = {
     category: "SIMPLE_REVIEW",
     variables: withBase(),
   },
+  // 앙케이트: 검수 단계가 없어 제출물 승인·반려 트리거가 없고, postingDeadline 은
+  // 게시 기한이 아니라 앙케이트 작성 기한(수령 확인 + postingPeriodDays)을 가리킨다.
+  SURVEY_APPLICATION_APPLIED: {
+    category: "SURVEY",
+    variables: withBase(),
+  },
+  SURVEY_APPLICATION_APPROVED: {
+    category: "SURVEY",
+    variables: withBase(postingDeadline),
+  },
+  SURVEY_APPLICATION_REJECTED: {
+    category: "SURVEY",
+    variables: withBase(rejectReason),
+  },
+  SURVEY_APPLICATION_SHIPPED: {
+    category: "SURVEY",
+    variables: withBase(trackingCarrier, trackingNumber, applicationShippedDate),
+  },
+  SURVEY_APPLICATION_SHIPPED_TRACKING_PENDING: {
+    category: "SURVEY",
+    variables: withBase(applicationShippedDate),
+  },
+  SURVEY_APPLICATION_TRACKING_REGISTERED: {
+    category: "SURVEY",
+    variables: withBase(trackingCarrier, trackingNumber, applicationShippedDate),
+  },
+  SURVEY_APPLICATION_DELIVERED: {
+    category: "SURVEY",
+    variables: withBase(
+      trackingCarrier,
+      trackingNumber,
+      applicationShippedDate,
+      applicationDeliveredDate,
+    ),
+  },
+  SURVEY_APPLICATION_DELIVERY_REMINDER: {
+    category: "SURVEY",
+    variables: withBase(
+      trackingCarrier,
+      trackingNumber,
+      applicationShippedDate,
+      applicationDeliveredDate,
+    ),
+  },
+  SURVEY_APPLICATION_RECEIPT_CONFIRMED: {
+    category: "SURVEY",
+    variables: withBase(
+      applicationDeliveredDate,
+      applicationReceivedDate,
+      postingDeadline,
+    ),
+  },
+  SURVEY_SUBMITTED: {
+    category: "SURVEY",
+    variables: withBase(),
+  },
+  SURVEY_DEADLINE_REMINDER: {
+    category: "SURVEY",
+    variables: withBase(remainingDays, postingDeadline),
+  },
+  SURVEY_FINAL_DEADLINE_REMINDER: {
+    category: "SURVEY",
+    variables: withBase(remainingDays, postingDeadline),
+  },
+  SURVEY_OVERDUE_REMINDER: {
+    category: "SURVEY",
+    variables: withBase(postingDeadline),
+  },
+  SURVEY_SETTLEMENT_COMPLETED: {
+    category: "SURVEY",
+    variables: withBase(rewardJpy),
+  },
+  SURVEY_CAMPAIGN_COMPLETED: {
+    category: "SURVEY",
+    variables: withBase(),
+  },
 };
 
 const commonInfluencerName: CommonTriggerVariableWithResolver = {
@@ -767,6 +843,18 @@ export function triggerCategory(triggerKey: LineTriggerKey): LineTemplateCategor
 }
 
 /**
+ * 카테고리 공통 단계(응모·승인·발송·수령확인·정산 등)의 트리거 키.
+ * 키 이름이 `<카테고리>_<접미사>` 규칙을 따르므로 접두사만 갈아끼운다.
+ * 그 카테고리에 존재하는 접미사만 넘기는 것은 호출부 책임이다.
+ */
+export function categoryTriggerKey(
+  category: CampaignCategory,
+  suffix: string,
+): LineTriggerKey {
+  return `${category}_${suffix}` as LineTriggerKey;
+}
+
+/**
  * 카테고리별 "무보수 캠페인 종료 안내" 트리거 키.
  * 가구매는 상품 환급이 항상 있어 무보수가 불가능하므로 해당 트리거가 없다(null).
  */
@@ -774,8 +862,7 @@ export function campaignCompletedTriggerKeyFor(
   category: CampaignCategory,
 ): LineTriggerKey | null {
   if (category === "FAKE_PURCHASE") return null;
-  if (category === "SIMPLE_REVIEW") return "SIMPLE_REVIEW_CAMPAIGN_COMPLETED";
-  return "SNS_CAMPAIGN_COMPLETED";
+  return categoryTriggerKey(category, "CAMPAIGN_COMPLETED");
 }
 
 export function listTriggersForCategory(

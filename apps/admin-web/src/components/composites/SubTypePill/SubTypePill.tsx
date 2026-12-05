@@ -1,4 +1,6 @@
-import { SUB_TYPE_LABEL, type CampaignSubType } from "@jsure/shared";
+import type { CampaignSubType } from "@jsure/shared";
+import { subTypeLabel } from "@/domains/campaign";
+import { useT } from "@/lib/i18n";
 import styles from "./SubTypePill.module.css";
 
 const PILL_CLASS: Partial<Record<CampaignSubType, string>> = {
@@ -12,7 +14,8 @@ type Props = {
 };
 
 export function SubTypePill({ subType }: Props) {
-  const label = SUB_TYPE_LABEL[subType];
+  const t = useT();
+  const label = subTypeLabel(subType, t);
   const cls = PILL_CLASS[subType] ?? "";
   return (
     <span

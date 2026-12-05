@@ -2,6 +2,12 @@
   display: inline-flex;
   height: 26px;
   padding: 0 10px;
+  /* 브랜드 색이 없는 서브타입도 읽히도록 중립 배경을 기본값으로 둔다 —
+     색 표에 누락되면 흰 글자만 남아 보이지 않았다. */
+  background: #64748b;
+  /* 한국어처럼 길이가 늘어나는 라벨이 좁은 셀에서 줄바꿈되면
+     고정 높이(26px) 안에서 글자가 잘린다. */
+  white-space: nowrap;
   border-radius: 8px;
   align-items: center;
   justify-content: center;

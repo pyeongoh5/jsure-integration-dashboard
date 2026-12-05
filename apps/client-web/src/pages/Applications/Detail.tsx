@@ -18,6 +18,7 @@ import {
   ReceiptConfirmDialog,
   ReviewSubmitForm,
   SimpleReviewSubmitForm,
+  SurveySubmitForm,
   StageBadge,
   cancelApplication,
   confirmReceipt,
@@ -27,6 +28,7 @@ import {
   submitSubmission,
   submitReview,
   submitSimpleReview,
+  submitSurvey,
   toUploadedAttachments,
   useApplication,
   applicationSubTypeTags,
@@ -106,6 +108,10 @@ export function ApplicationDetail() {
       screenshots: AttachmentUploadInput[];
       reviewUrls: Partial<Record<"LIPS" | "ATCOSME", string>>;
     }) => submitReview(id, screenshots, reviewUrls),
+    onSuccess: () => invalidate(),
+  });
+  const survey = useMutation({
+    mutationFn: (surveyAnswers: SurveyAnswers) => submitSurvey(id, surveyAnswers),
     onSuccess: () => invalidate(),
   });
   const simpleReview = useMutation({
@@ -376,6 +382,18 @@ export function ApplicationDetail() {
             insightDueAt={data.insightDueAt}
             survey={data.survey}
             surveyAnswers={data.surveyAnswers}
+          />
+        )}
+
+        {stage === "AWAITING_SURVEY" && data.survey && (
+          <SurveySubmitForm
+            survey={data.survey}
+            initialAnswers={data.surveyAnswers ?? {}}
+            deadlineAt={data.postingDeadlineAt}
+            onSubmit={async (answers) => {
+              await survey.mutateAsync(answers);
+            }}
+            submitting={survey.isPending}
           />
         )}
 

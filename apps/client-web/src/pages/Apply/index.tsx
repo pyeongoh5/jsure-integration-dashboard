@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
   ApplicationProductOption,
   InstagramPostType,
+  CampaignCategory,
   CampaignSubType,
 } from "@jsure/shared";
 import {
@@ -82,6 +83,13 @@ function confirmLabel(
 
 const FAKE_PURCHASE_SUB_TYPES: readonly CampaignSubType[] = ["QOO10"];
 
+/** 팔로워 자격 판정을 하지 않는 카테고리 — 참여 채널이 SNS 계정과 무관하다. */
+const NO_FOLLOWER_CONDITION_CATEGORIES: readonly CampaignCategory[] = [
+  "FAKE_PURCHASE",
+  "SIMPLE_REVIEW",
+  "SURVEY",
+];
+
 function isFakePurchaseSubType(subType: CampaignSubType): boolean {
   return FAKE_PURCHASE_SUB_TYPES.includes(subType);
 }
@@ -94,6 +102,7 @@ const SNS_LABEL: Record<CampaignSubType, string> = {
   QOO10: "Qoo10",
   LIPS: "LIPS",
   ATCOSME: "@cosme",
+  SURVEY: t("campaign.category.survey"), // new
 };
 
 const SNS_FOLLOWER_LABEL: Record<CampaignSubType, string> = {
@@ -104,6 +113,7 @@ const SNS_FOLLOWER_LABEL: Record<CampaignSubType, string> = {
   QOO10: t("pages.apply.snsFollower"),
   LIPS: t("pages.apply.snsFollower"),
   ATCOSME: t("pages.apply.snsFollower"),
+  SURVEY: t("pages.apply.snsFollower"),
 };
 
 const INSTAGRAM_POST_TYPE_LABEL: Record<InstagramPostType, string> = {
@@ -129,11 +139,13 @@ export function Apply() {
 
   const isFakePurchaseCampaign = campaign.data?.category === "FAKE_PURCHASE";
   const isSimpleReviewCampaign = campaign.data?.category === "SIMPLE_REVIEW";
+  // 앙케이트는 채널 개념이 없어 선택 UI 없이 모집 1행이 자동 선택된다.
+  const isSurveyCampaign = campaign.data?.category === "SURVEY";
   let activeConfirmKeys: readonly ConfirmKey[];
 
   if (isFakePurchaseCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_FAKE_PURCHASE;
-  } else if (isSimpleReviewCampaign) {
+  } else if (isSimpleReviewCampaign || isSurveyCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_SIMPLE_REVIEW;
   } else {
     activeConfirmKeys = CONFIRM_KEYS_SNS;
@@ -171,8 +183,8 @@ export function Apply() {
 
   const qualifying = useMemo(() => {
     if (!campaign.data) return [];
-    // 가구매/단순리뷰는 팔로워 자격 조건이 없어 me 응답과 무관하게 전원 자격.
-    if (campaign.data.category === "FAKE_PURCHASE" || campaign.data.category === "SIMPLE_REVIEW") {
+    // 가구매/단순리뷰/앙케이트는 팔로워 자격 조건이 없어 me 응답과 무관하게 전원 자격.
+    if (NO_FOLLOWER_CONDITION_CATEGORIES.includes(campaign.data.category)) {
       return campaign.data.recruits.map((r) => r.subType);
     }
     if (!me.data) return [];
@@ -328,7 +340,7 @@ export function Apply() {
           </div>
         </div>
 
-        {isFakePurchaseCampaign ? (
+        {isFakePurchaseCampaign && (
           <section className={styles.sec}>
             <h3>{t("pages.apply.fakePurchaseSectionTitle")}</h3>
             {campaign.data.recruits.map((r) => (
@@ -338,8 +350,9 @@ export function Apply() {
               </div>
             ))}
           </section>
-        ) : (
-          // SIMPLE_REVIEW 도 SNS 처럼 서브타입 선택 UI 노출
+        )}
+        {/* SIMPLE_REVIEW 도 SNS 처럼 서브타입 선택 UI 노출. 앙케이트는 선택할 채널이 없다. */}
+        {!isFakePurchaseCampaign && !isSurveyCampaign && (
           <section className={styles.sec}>
             <h3>{t("pages.apply.snsSectionTitle")}</h3>
             {requiredNotQualified.length > 0 ? ( // 필수 서브타입 자격 미달이 우선

@@ -38,6 +38,7 @@ export const ApplicationDisplayStageSchema = z.enum([
   "AWAITING_REVIEW",
   "REVIEW_PENDING",
   "REVIEW_REJECTED",
+  "AWAITING_SURVEY",
 ]);
 export type ApplicationDisplayStage = z.infer<
   typeof ApplicationDisplayStageSchema
@@ -215,6 +216,12 @@ export const SubmitInsightsRequestSchema = z.object({
   surveyAnswers: SurveyAnswersSchema.optional(),
 });
 export type SubmitInsightsRequest = z.infer<typeof SubmitInsightsRequestSchema>;
+
+/** 앙케이트 캠페인의 앙케이트 제출. 제출이 곧 참여 완료다. */
+export const SubmitSurveyRequestSchema = z.object({
+  surveyAnswers: SurveyAnswersSchema,
+});
+export type SubmitSurveyRequest = z.infer<typeof SubmitSurveyRequestSchema>;
 
 export const SubmitOrderRequestSchema = z.object({
   orderNumber: z.string().min(1, "注文番号を入力してください").max(200),

@@ -13,7 +13,7 @@ import type {
 } from "@jsure/shared";
 import type { HandleBySubType } from "@/domains/influencer/handleBySubType";
 
-export type Media = "ig" | "yt" | "tt" | "x" | "qoo10" | "lips" | "atcosme";
+export type Media = "ig" | "yt" | "tt" | "x" | "qoo10" | "lips" | "atcosme" | "survey";
 
 // reviewStatus + 인사이트 제출 여부 + 정산 상태를 통합한 단일 상태값.
 /**
@@ -113,6 +113,7 @@ export const MEDIA_META: Record<
   qoo10: { label: "Qoo10", icon: "fa-solid fa-bag-shopping" },
   lips: { label: "LIPS", icon: "fa-solid fa-heart" },
   atcosme: { label: "@cosme", icon: "fa-solid fa-star" },
+  survey: { label: "アンケート", icon: "fa-solid fa-clipboard-list" },
 };
 
 export const SNS_TO_MEDIA: Record<CampaignSubType, Media> = {
@@ -123,6 +124,7 @@ export const SNS_TO_MEDIA: Record<CampaignSubType, Media> = {
   QOO10: "qoo10",
   LIPS: "lips",
   ATCOSME: "atcosme",
+  SURVEY: "survey",
 };
 
 // 값은 i18n 키 — 표시 시점에 컴포넌트에서 t(...) 로 번역한다.

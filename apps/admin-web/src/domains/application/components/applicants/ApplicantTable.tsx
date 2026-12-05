@@ -72,7 +72,8 @@ function renderActions(applicant: Applicant, handlers: ActionHandlers, t: Transl
       ]}
     />
   );
-  const hasShipping = applicant.category === "SNS" || applicant.category === "SIMPLE_REVIEW";
+  // 배송 단계를 갖는 카테고리 — 가구매만 발송·배송 조작이 없다.
+  const hasShipping = applicant.category !== "FAKE_PURCHASE";
 
   switch (applicant.status) {
     case "APPLIED":
@@ -336,8 +337,7 @@ export function ApplicantTable({
                 <td width="100">{renderCategory(applicant, t)}</td>
                 <td>
                   <div className={styles.mediaList}>
-                    {applicant.category === "FAKE_PURCHASE" ||
-                    applicant.category === "SIMPLE_REVIEW" ? (
+                    {applicant.category !== "SNS" ? (
                       <span className={shared.mediaItem}>
                         {applicant.subTypes.map((subType) => (
                           <SubTypePill key={subType} subType={subType} />

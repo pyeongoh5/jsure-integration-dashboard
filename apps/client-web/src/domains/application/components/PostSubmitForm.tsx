@@ -43,6 +43,7 @@ const PLACEHOLDER_BY_SNS: Record<CampaignSubType, string> = {
   YOUTUBE: "https://www.youtube.com/watch?v=...",
   QOO10: "https://...",
   LIPS: "https://lipscosme.com/...",
+  SURVEY: "https://...",
   ATCOSME: "https://www.cosme.net/...",
 };
 

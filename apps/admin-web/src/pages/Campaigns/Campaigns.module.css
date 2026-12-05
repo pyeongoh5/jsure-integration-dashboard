@@ -261,6 +261,11 @@
   color: #9d174d;
 }
 
+.cardCategorySurvey {
+  background: #e0f2fe;
+  color: #075985;
+}
+
 /* Card content slot */
 .cardThumb {
   display: flex;

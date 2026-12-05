@@ -46,7 +46,10 @@ import {
 } from "../settlements/ensure-settlement";
 import { LineMessagingService } from "../influencer-auth/line-messaging.service";
 import { LineDispatcherService } from "../line-templates/line-dispatcher.service";
-import { DISPATCH_APPLICATION_INCLUDE } from "../line-templates/trigger-meta";
+import {
+  categoryTriggerKey,
+  DISPATCH_APPLICATION_INCLUDE,
+} from "../line-templates/trigger-meta";
 import { AuditService } from "../audit/audit.service";
 import {
   parseApplicationProductOptions,
@@ -59,6 +62,12 @@ import { parseSurveyQuestions } from "../common/survey-questions";
 const CANCEL_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
 const SNS_SUB_TYPES: CampaignSubType[] = ["INSTAGRAM", "TIKTOK", "X", "YOUTUBE"];
+/** 배송이 있어 수령 확인 단계를 거치는 카테고리. */
+const RECEIPT_CONFIRM_CATEGORIES: CampaignCategory[] = [
+  "SNS",
+  "SIMPLE_REVIEW",
+  "SURVEY",
+];
 
 type PostRow = {
   id: string;
@@ -578,6 +587,9 @@ export class InfluencerApplicationsService {
 
     if (campaign.category === "FAKE_PURCHASE") {
       subTypes = ["QOO10"];
+    } else if (campaign.category === "SURVEY") {
+      // 앙케이트는 채널 선택이 없다 — 요청이 무엇을 보냈든 전용 축 하나로 고정한다.
+      subTypes = ["SURVEY"];
     } else if (campaign.category === "SIMPLE_REVIEW") {
       const recruitSubTypes = campaign.recruits.map((recruit) => recruit.subType);
       const invalidSubTypes = subTypes.filter(
@@ -827,12 +839,10 @@ export class InfluencerApplicationsService {
       where: { id: row.id },
       include: DISPATCH_APPLICATION_INCLUDE,
     });
-    const triggerKey =
-      campaign.category === "FAKE_PURCHASE"
-        ? "FAKE_PURCHASE_APPLICATION_APPLIED"
-        : campaign.category === "SIMPLE_REVIEW"
-          ? "SIMPLE_REVIEW_APPLICATION_APPLIED"
-          : "SNS_APPLICATION_APPLIED";
+    const triggerKey = categoryTriggerKey(
+      campaign.category,
+      "APPLICATION_APPLIED",
+    );
     void this.dispatcher.dispatch(triggerKey, { application: created });
     return this.resolveResponse(row);
   }
@@ -869,7 +879,7 @@ export class InfluencerApplicationsService {
     applicationId: string,
   ): Promise<InfluencerApplication> {
     const app = await this.assertOwnedWithCampaign(influencerId, applicationId);
-    if (app.campaign.category !== "SNS" && app.campaign.category !== "SIMPLE_REVIEW") {
+    if (!RECEIPT_CONFIRM_CATEGORIES.includes(app.campaign.category)) {
       throw new BadRequestException({
         code: "CATEGORY_MISMATCH",
         message: "이 카테고리 캠페인에서는 사용할 수 없습니다",
@@ -896,10 +906,10 @@ export class InfluencerApplicationsService {
       where: { id: applicationId },
       include: DISPATCH_APPLICATION_INCLUDE,
     });
-    const receiptTriggerKey =
-      app.campaign.category === "SIMPLE_REVIEW"
-        ? "SIMPLE_REVIEW_APPLICATION_RECEIPT_CONFIRMED"
-        : "SNS_APPLICATION_RECEIPT_CONFIRMED";
+    const receiptTriggerKey = categoryTriggerKey(
+      app.campaign.category,
+      "APPLICATION_RECEIPT_CONFIRMED",
+    );
     void this.dispatcher.dispatch(receiptTriggerKey, {
       application: refreshed,
     });
@@ -1561,6 +1571,112 @@ export class InfluencerApplicationsService {
   }
 
   /**
+   * 앙케이트(SURVEY) 캠페인의 앙케이트 제출. 검수 단계가 없으므로 제출이 곧 참여 완료다.
+   * 작성 기한은 수령 확인 + campaign.postingPeriodDays 이며, 지나면 제출만 막힌다
+   * (상태는 그대로 두고 운영자가 판단한다).
+   */
+  async submitSurvey(
+    influencerId: string,
+    applicationId: string,
+    surveyAnswers: SurveyAnswers,
+  ): Promise<InfluencerApplication> {
+    const app = await this.assertOwnedWithCampaign(influencerId, applicationId);
+    if (app.campaign.category !== "SURVEY") {
+      throw new BadRequestException({
+        code: "CATEGORY_MISMATCH",
+        message: "앙케이트 캠페인에서만 사용할 수 있습니다",
+      });
+    }
+    if (app.status !== "SHIPPED" && app.status !== "DELIVERED") {
+      throw new BadRequestException({
+        code: "INVALID_TRANSITION",
+        message: "현재 상태에서는 앙케이트를 제출할 수 없습니다",
+      });
+    }
+    if (!app.receivedAt) {
+      throw new BadRequestException({
+        code: "INVALID_TRANSITION",
+        message: "수령 확인 후에만 앙케이트를 제출할 수 있습니다",
+      });
+    }
+    const deadline = resolvePostingDeadline({
+      publishEndAt: app.campaign.publishEndAt,
+      anchorAt: app.receivedAt,
+      postingPeriodDays: app.campaign.postingPeriodDays,
+    });
+    if (deadline && deadline.getTime() < Date.now()) {
+      throw new BadRequestException({
+        code: "SURVEY_DEADLINE_PASSED",
+        message: "앙케이트 작성 기한이 지났습니다",
+      });
+    }
+
+    const validatedSurvey = await this.validateSurveyAnswers(
+      app.campaign.surveyId,
+      surveyAnswers,
+    );
+    if (!validatedSurvey) {
+      throw new BadRequestException({
+        code: "SURVEY_NOT_LINKED",
+        message: "이 캠페인에는 앙케이트가 연결되어 있지 않습니다",
+      });
+    }
+
+    // 검수가 없으니 제출과 동시에 승인된 제출물로 간주한다 — 정산 생성 조건
+    // (제출물 APPROVED)을 그대로 재사용하기 위한 상태다.
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.builderSurveyResponse.upsert({
+        where: { applicationId },
+        create: {
+          applicationId,
+          surveyId: validatedSurvey.surveyId,
+          questionsSnapshot: validatedSurvey.questions,
+          answers: validatedSurvey.answers,
+        },
+        update: {
+          surveyId: validatedSurvey.surveyId,
+          questionsSnapshot: validatedSurvey.questions,
+          answers: validatedSurvey.answers,
+        },
+      });
+      await tx.campaignApplication.update({
+        where: { id: applicationId },
+        data: {
+          status: "COMPLETED",
+          reviewSubmittedAt: now,
+          completedAt: now,
+          submissionReviewStatus: "APPROVED",
+          submissionReviewedAt: now,
+        },
+      });
+    });
+
+    const { autoCompleted, createdSettlementId } =
+      await ensureSettlementForApplication(this.prisma, applicationId);
+    if (createdSettlementId) {
+      await this.audit.record({
+        action: autoCompleted
+          ? "SETTLEMENT_AUTO_COMPLETE"
+          : "SETTLEMENT_CREATE",
+        origin: "SYSTEM",
+        applicationId,
+        settlementId: createdSettlementId,
+        metadata: { triggeredBy: "SURVEY_SUBMITTED" },
+      });
+    }
+
+    const refreshed = await this.prisma.campaignApplication.findUniqueOrThrow({
+      where: { id: applicationId },
+      include: DISPATCH_APPLICATION_INCLUDE,
+    });
+    void this.dispatcher.dispatch("SURVEY_SUBMITTED", {
+      application: refreshed,
+    });
+    return this.getForInfluencer(influencerId, applicationId);
+  }
+
+  /**
    * 캠페인에 연결된 앙케이트 응답을 검증한다. 설문 미연결 캠페인은 surveyAnswers 를
    * 조용히 무시한다 — 운영자가 방금 설문을 뗀 타이밍에 제출이 들어올 수 있다.
    *
@@ -1641,6 +1757,7 @@ export class InfluencerApplicationsService {
             category: true,
             publishStartAt: true,
             publishEndAt: true,
+            postingPeriodDays: true,
             surveyId: true,
           },
         },

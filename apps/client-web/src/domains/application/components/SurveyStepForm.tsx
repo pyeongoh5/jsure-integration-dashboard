@@ -93,8 +93,8 @@ function issueMessage(kind: SurveyAnswerIssue["kind"]): string {
 interface Props {
   survey: Survey;
   initialAnswers: SurveyAnswers;
-  /** 이전 단계로 — 현재 입력값을 넘겨 저장한다(검증 없음). */
-  onBack: (currentAnswers: SurveyAnswers) => void;
+  /** 이전 단계로 — 현재 입력값을 넘겨 저장한다(검증 없음). 단독 제출(앙케이트 캠페인)이면 생략. */
+  onBack?: (currentAnswers: SurveyAnswers) => void;
   /** 검증 통과 시 — 지표와 함께 최종 제출. */
   onSubmit: (answers: SurveyAnswers) => void | Promise<void>;
   submitting: boolean;
@@ -243,14 +243,16 @@ export function SurveyStepForm({
         );
       })}
       <div className={insightFormStyles.stepNav}>
-        <PrimaryButton
-          type="button"
-          variant="ghost"
-          onClick={() => onBack(answers)}
-          disabled={submitting}
-        >
-          {t("application.insightForm.prevStep")}
-        </PrimaryButton>
+        {onBack && (
+          <PrimaryButton
+            type="button"
+            variant="ghost"
+            onClick={() => onBack(answers)}
+            disabled={submitting}
+          >
+            {t("application.insightForm.prevStep")}
+          </PrimaryButton>
+        )}
         <PrimaryButton type="submit" disabled={submitting}>
           {submitting
             ? t("application.insightForm.submitting")

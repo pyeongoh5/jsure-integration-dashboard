@@ -34,6 +34,7 @@ const CATEGORY_CLASS: Record<CampaignCategory, string | undefined> = {
   SNS: styles.cardCategorySns,
   FAKE_PURCHASE: styles.cardCategoryFake,
   SIMPLE_REVIEW: styles.cardCategorySimpleReview,
+  SURVEY: styles.cardCategorySurvey,
 };
 
 export function CampaignCardTitle({ status, category, dday, isRestricted, managers }: Props) {

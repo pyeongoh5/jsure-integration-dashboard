@@ -21,10 +21,13 @@ Vercel 은 브랜치마다 **고정 URL** 을 발급한다 (`<project>-git-devel
 ## 1. Cloudflare R2 — 개발 전용 버킷
 
 1. 버킷 2개 생성: `jsure-uploads-dev` (공개 자산), `jsure-private-dev` (제출물·인사이트)
-2. `jsure-uploads-dev` 에 공개 접근용 도메인(r2.dev 또는 커스텀 도메인) 연결
-3. API 토큰은 운영과 같은 것을 써도 되고, 버킷 단위로 분리해도 된다
+2. API 토큰은 운영과 같은 것을 써도 되고, 버킷 단위로 분리해도 된다
 
-받아 적을 값: 공개 버킷의 퍼블릭 도메인 → `R2_PUBLIC_BASE_URL`
+퍼블릭 도메인은 설정하지 않는다. `R2_PUBLIC_BASE_URL` 이 비면 공개 자산도
+presigned GET 으로 내려가며(`r2.service.ts` `publicUrl()` → null fallback),
+운영도 현재 이 상태다 — 개발에만 다른 경로를 두면 "개발에선 됐는데" 가 생긴다.
+
+받아 적을 값: `R2_ACCOUNT_ID`, 액세스 키 쌍
 
 ## 2. LINE Developers — 개발용 채널
 
@@ -87,8 +90,9 @@ R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
 R2_BUCKET=jsure-uploads-dev
 R2_PRIVATE_BUCKET=jsure-private-dev
-R2_PUBLIC_BASE_URL=
 R2_ENDPOINT=
+# 퍼블릭 도메인은 운영에도 없다. 비워 두면 공개 자산도 presigned GET 으로 내려간다.
+R2_PUBLIC_BASE_URL=
 
 # 메일 — 비우면 발송하지 않고 본문을 서버 로그에 남긴다. 개발은 비워 두길 권한다.
 RESEND_API_KEY=

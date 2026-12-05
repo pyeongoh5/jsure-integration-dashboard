@@ -103,8 +103,10 @@ API_PUBLIC_BASE_URL=https://<railway-dev-domain>/api
 LINE_LOGIN_CHANNEL_ID=
 LINE_LOGIN_CHANNEL_SECRET=
 LINE_LOGIN_CALLBACK_URL=https://<railway-dev-domain>/api/influencer-auth/line/callback
-LINE_LOGIN_POST_LOGIN_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app
-LINE_LOGIN_SIGNUP_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app/signup
+# 로그인·가입 모두 client-web 의 /auth/line-return 이 받는다 (LineReturn.tsx 가
+# signup_token / line_access_token 쿼리를 보고 갈라진다). 운영값에서 호스트만 바꾼다.
+LINE_LOGIN_POST_LOGIN_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app/auth/line-return
+LINE_LOGIN_SIGNUP_REDIRECT=https://<client-web>-git-develop-<team>.vercel.app/auth/line-return
 # LINE 발송 — 셋 다 비워 둔다. 토큰이 없어 push 를 건너뛴다.
 LINE_MESSAGING_CHANNEL_ID=
 LINE_MESSAGING_CHANNEL_SECRET=

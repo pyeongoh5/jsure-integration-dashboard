@@ -5,6 +5,7 @@ import {
   X_POSTABLE_FORMATS,
 } from '@jsure/jwin-shared';
 import { config } from '../config';
+import { fetchWithTimeout, MEDIA_TIMEOUT_MS } from './http';
 
 /**
  * X API v2 클라이언트 (종량제 pay-per-use 앱 기준)
@@ -92,7 +93,7 @@ async function tokenRequest(body: URLSearchParams): Promise<TokenSet> {
   const basic = Buffer.from(`${config().X_CLIENT_ID}:${config().X_CLIENT_SECRET}`).toString(
     'base64',
   );
-  const res = await fetch(TOKEN_URL, {
+  const res = await fetchWithTimeout(TOKEN_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -144,7 +145,7 @@ async function xFetch<T>(
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetchWithTimeout(`${API}${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -255,7 +256,7 @@ export async function uploadMediaFromUrl(
   brandAccessToken: string,
   mediaUrl: string,
 ): Promise<string> {
-  const source = await fetch(mediaUrl);
+  const source = await fetchWithTimeout(mediaUrl, {}, MEDIA_TIMEOUT_MS);
   if (!source.ok) throw new XApiError(source.status, null, `media fetch failed: ${mediaUrl}`);
   const bytes = Buffer.from(await source.arrayBuffer());
 
@@ -289,7 +290,7 @@ export async function uploadMediaFromUrl(
     const form = new FormData();
     form.set('segment_index', String(segmentIndex));
     form.set('media', new Blob([Uint8Array.from(chunk)]));
-    const appendRes = await fetch(`${API}/media/upload/${mediaId}/append`, {
+    const appendRes = await fetchWithTimeout(`${API}/media/upload/${mediaId}/append`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${brandAccessToken}` },
       body: form,

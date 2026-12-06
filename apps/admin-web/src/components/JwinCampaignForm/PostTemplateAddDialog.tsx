@@ -104,6 +104,7 @@ export function PostTemplateAddDialog({
   return (
     <Dialog
       open={open}
+      closeOnBackdrop={false}
       onClose={handleClose}
       title={t("jwin.postTemplate.add")}
       footer={

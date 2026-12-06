@@ -16,6 +16,7 @@ import {
   type AdminWinnerFilter,
 } from '@jsure/jwin-shared';
 import { config } from '../config';
+import { materializeTodayPosts } from '../services/scheduler';
 import { decrypt, encrypt } from '../lib/crypto';
 import { AdminIdentity, getAdminIdentity } from '../lib/auth';
 import {
@@ -436,6 +437,8 @@ export async function adminRoutes(app: FastifyInstance) {
       where: { campaignId: campaign.id, status: 'SETUP' },
       data: { status: 'ACTIVE' },
     });
+    // 00:05 크론을 기다리면 그날은 게시가 없다 — 활성화 직후 당일 행을 만든다.
+    await materializeTodayPosts().catch(() => {});
     await audit(admin, 'campaign.activate', campaign.id, {
       brandCampaignIds: campaign.brands.map((brandCampaign) => brandCampaign.id),
     });
@@ -638,6 +641,10 @@ export async function adminRoutes(app: FastifyInstance) {
       data: parsed.data,
       include: { brandAccount: true, campaign: true },
     });
+    // ACTIVE 로 올라온 직후에는 당일 게시 행이 없다 — 00:05 크론까지 기다리지 않는다.
+    if (parsed.data.status === 'ACTIVE' && current.status !== 'ACTIVE') {
+      await materializeTodayPosts().catch(() => {});
+    }
     await audit(admin, 'brandCampaign.update', brandCampaign.id, parsed.data);
     return toBrandCampaignDetail(
       brandCampaign,

@@ -104,6 +104,7 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
   return (
     <Dialog
       open={template !== null}
+      closeOnBackdrop={false}
       onClose={onClose}
       title={t("jwin.postTemplate.editTitle")}
       footer={

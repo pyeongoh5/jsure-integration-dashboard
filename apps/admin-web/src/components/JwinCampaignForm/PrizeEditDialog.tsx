@@ -121,6 +121,7 @@ export function PrizeEditDialog({ prize, onClose, onEdit, onAppendCodes }: Props
   return (
     <Dialog
       open={prize !== null}
+      closeOnBackdrop={false}
       onClose={onClose}
       title={t("jwin.prize.editTitle")}
       footer={

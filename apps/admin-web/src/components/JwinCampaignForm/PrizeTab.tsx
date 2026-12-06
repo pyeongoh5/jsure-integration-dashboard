@@ -94,7 +94,7 @@ export function PrizeTab({
             max={MAX_WIN_PROBABILITY * 100}
             value={winProbabilityPercent}
             onChange={onWinProbabilityChange}
-            placeholder="0.5"
+            placeholder="10"
           />
           {/* 디바운스 자동 저장 — 입력을 멈추면 저장되고 상태만 표시한다 */}
           {winProbabilitySaving && (

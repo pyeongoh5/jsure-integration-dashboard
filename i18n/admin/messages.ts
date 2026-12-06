@@ -261,9 +261,9 @@ export const adminMessages = {
       },
       winProbability: { ko: "당첨확률 (%)", en: "Win probability (%)", ja: "当選確率 (%)" },
       winProbabilityHint: {
-        ko: "퍼센트(%) 단위로 입력합니다 — 예: 0.5 입력 = 0.5% = 응모 200회당 1회. 응모 1회당 기준 확률이며, 경품 소진이 계획보다 느리면 자동으로 상향 보정됩니다.",
-        en: "Enter as a percentage — e.g. 0.5 means 0.5%, about 1 win per 200 entries. Base probability per entry; raised automatically when prizes run behind schedule.",
-        ja: "パーセント(%)で入力します — 例: 0.5 入力 = 0.5% = 応募200回に1回。応募1回あたりの基準確率で、景品の消化が計画より遅れると自動で引き上げられます。",
+        ko: "백분율로 입력합니다. 10 을 넣으면 10%(응모 10회당 1회), 1 은 1%(100회당 1회)입니다. 0 이상 50 이하. 응모 1회당 기준 확률이며, 경품 소진이 계획보다 느리면 자동으로 상향 보정됩니다.",
+        en: "Enter a percentage. 10 means 10% (about 1 win per 10 entries), 1 means 1% (1 per 100). Between 0 and 50. Base probability per entry; raised automatically when prizes run behind schedule.",
+        ja: "百分率で入力します。10 と入れると 10%(応募10回に1回)、1 は 1%(100回に1回)です。0以上50以下。応募1回あたりの基準確率で、景品の消化が計画より遅れると自動で引き上げられます。",
       },
       winProbabilityPreview: {
         ko: "{percent}% = 응모 약 {per}회당 1회 당첨",

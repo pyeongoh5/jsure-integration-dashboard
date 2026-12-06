@@ -73,6 +73,45 @@ const EMPTY_CODE_STATUS_COUNTS: AdminPrize['codeStatusCounts'] = {
   revoked: 0,
 };
 
+/** BrandCampaign 자식 행을 지울 때 쓰는 필터 — 시즌 삭제는 중첩, 참여 삭제는 직접 지정한다. */
+type BrandCampaignScope =
+  | { campaignId: string }
+  | { campaign: { campaignId: string } };
+
+/**
+ * BrandCampaign 을 직접 참조하는 모델 목록. 스키마의 `BrandCampaign @relation` 보유
+ * 모델과 일치해야 하며, 어긋나면 brandCampaignChildDeletes.test.ts 가 잡는다.
+ */
+export const BRAND_CAMPAIGN_CHILD_MODELS = [
+  'entry',
+  'campaignPost',
+  'prize',
+  'postTemplate',
+  'brandMetricSnapshot',
+] as const;
+
+/**
+ * BrandCampaign 하위 데이터 삭제 작업. 손자(prizeCode·winner)부터 지운다.
+ *
+ * 시즌 삭제와 참여 삭제가 같은 목록을 복사해 쓰다가 한쪽에만 모델이 추가되면
+ * FK RESTRICT 위반으로 삭제가 막힌다 — 실제로 BrandMetricSnapshot 이 두 경로
+ * 모두에서 누락돼 있었다. 목록을 여기 하나만 둔다.
+ */
+export function brandCampaignChildDeletes(
+  prisma: ReturnType<typeof getPrisma>,
+  scope: BrandCampaignScope,
+) {
+  return [
+    prisma.prizeCode.deleteMany({ where: { prize: scope } }),
+    prisma.winner.deleteMany({ where: { entry: scope } }),
+    prisma.entry.deleteMany({ where: scope }),
+    prisma.campaignPost.deleteMany({ where: scope }),
+    prisma.prize.deleteMany({ where: scope }),
+    prisma.postTemplate.deleteMany({ where: scope }),
+    prisma.brandMetricSnapshot.deleteMany({ where: scope }),
+  ];
+}
+
 export async function adminRoutes(app: FastifyInstance) {
   const prisma = getPrisma();
 
@@ -444,14 +483,10 @@ export async function adminRoutes(app: FastifyInstance) {
     });
     if (!campaign) return reply.code(404).send({ error: '캠페인을 찾을 수 없습니다' });
 
-    const where = { campaign: { campaignId: campaign.id } };
     await prisma.$transaction([
-      prisma.prizeCode.deleteMany({ where: { prize: where } }),
-      prisma.winner.deleteMany({ where: { entry: where } }),
-      prisma.entry.deleteMany({ where }),
-      prisma.campaignPost.deleteMany({ where }),
-      prisma.prize.deleteMany({ where }),
-      prisma.postTemplate.deleteMany({ where }),
+      ...brandCampaignChildDeletes(prisma, {
+        campaign: { campaignId: campaign.id },
+      }),
       prisma.brandCampaign.deleteMany({ where: { campaignId: campaign.id } }),
       prisma.campaign.delete({ where: { id: campaign.id } }),
     ]);
@@ -672,12 +707,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!brandCampaign) return reply.code(404).send({ error: '참여를 찾을 수 없습니다' });
 
     await prisma.$transaction([
-      prisma.prizeCode.deleteMany({ where: { prize: { campaignId } } }),
-      prisma.winner.deleteMany({ where: { entry: { campaignId } } }),
-      prisma.entry.deleteMany({ where: { campaignId } }),
-      prisma.campaignPost.deleteMany({ where: { campaignId } }),
-      prisma.prize.deleteMany({ where: { campaignId } }),
-      prisma.postTemplate.deleteMany({ where: { campaignId } }),
+      ...brandCampaignChildDeletes(prisma, { campaignId }),
       prisma.brandCampaign.delete({ where: { id: campaignId } }),
     ]);
     await audit(admin, 'brandCampaign.delete', campaignId, {

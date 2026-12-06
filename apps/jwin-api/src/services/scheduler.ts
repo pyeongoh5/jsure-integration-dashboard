@@ -15,6 +15,7 @@ import { collectBaseline, collectDailyMetrics } from './metrics';
  *  2) 매분: 게시 시각이 지난 SCHEDULED 포스트를 실제 게시 (최대 3회 재시도, 미디어 첨부 F-2.3)
  *  3) 5분마다: DM 발송 실패 재시도
  *  4) 10분마다: OAuthState 청소
+ *  5) 매시 30분: 브랜드 토큰 점검 — 재연동 필요를 게시 시각 전에 드러낸다
  *
  * D-2 개정: 검증 홀드/슬롯 회수 없음 — 미검증 당첨은 그대로 미이행 종료.
  *
@@ -39,9 +40,13 @@ export function startScheduler(): void {
   });
   cron.schedule('*/5 * * * *', () => void retryFailedDms().catch(logError('dm-retry')));
   cron.schedule('*/10 * * * *', () => void cleanupOAuthStates().catch(logError('oauth-cleanup')));
+  // 매시 30분 — 게시(매분)와 같은 분에 토큰 갱신이 겹치지 않도록 정각을 피한다.
+  cron.schedule('30 * * * *', () => void checkBrandTokens().catch(logError('token-check')));
 
   // 프로세스 기동 시에도 즉시 한 번 (재배포로 크론을 놓친 경우 대비)
   void materializeTodayPosts().catch(logError('materialize'));
+  // 배포 직후 어드민 화면이 맞는 연동 상태를 보여주도록 한 번 점검한다.
+  void checkBrandTokens().catch(logError('token-check'));
 }
 
 const logError = (job: string) => (error: unknown) =>
@@ -241,6 +246,26 @@ export async function publishDuePosts(): Promise<void> {
         },
       });
     }
+  }
+}
+
+/**
+ * 브랜드 토큰 주기 점검.
+ *
+ * 토큰이 죽었는지는 써 봐야 안다 — 게시가 하루 1회라, 그때까지 어드민 화면은
+ * "연동됨"으로 남아 운영자가 모른 채 지나간다. 갱신을 미리 돌려 실패를 드러낸다.
+ *
+ * getBrandAccessToken 은 만료가 임박하지 않으면 갱신하지 않으므로, 대부분의 점검은
+ * 호출 없이 끝난다. 실패 기록(refreshFailedAt)도 그 함수가 맡는다.
+ */
+export async function checkBrandTokens(): Promise<void> {
+  const prisma = getPrisma();
+  const accounts = await prisma.brandXAccount.findMany({
+    where: { encryptedRefreshToken: { not: null } },
+  });
+  for (const account of accounts) {
+    // 한 계정의 실패가 나머지 점검을 막지 않는다 — 기록은 이미 끝난 상태다.
+    await getBrandAccessToken(account).catch(() => {});
   }
 }
 

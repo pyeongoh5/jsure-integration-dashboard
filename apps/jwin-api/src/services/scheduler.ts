@@ -229,6 +229,8 @@ export async function publishDuePosts(): Promise<void> {
       // 첫 게시 직후 팔로워 기준점 수집 — 실패해도 게시 흐름에는 영향 없음
       collectBaseline(campaign.id).catch(logError('metrics-baseline'));
     } catch (error) {
+      // lastError 는 어드민 화면에서만 보인다 — 배포 로그에도 남겨야 원인 추적이 된다.
+      logError('publish')(error);
       const attempts = post.attempts + 1;
       await prisma.campaignPost.update({
         where: { id: post.id },

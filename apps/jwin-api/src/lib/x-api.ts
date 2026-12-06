@@ -46,13 +46,41 @@ export interface TokenSet {
   scopes: string;
 }
 
+/** 응답 본문에 섞여 올 수 있는 비밀값 — 로그·DB 에 남기지 않는다. */
+const SENSITIVE_BODY_KEYS = ['access_token', 'refresh_token', 'client_secret'];
+
+/**
+ * 에러 본문 요약. X 가 돌려준 이유(invalid_grant 등)가 여기 담긴다 —
+ * 이게 없으면 "token exchange failed" 같은 고정 문구만 남아 원인을 못 가린다.
+ */
+function summarizeBody(body: unknown): string {
+  if (body === null || body === undefined) return '';
+  try {
+    if (typeof body === 'object') {
+      const masked: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+      for (const key of SENSITIVE_BODY_KEYS) {
+        if (key in masked) masked[key] = '<redacted>';
+      }
+      return JSON.stringify(masked).slice(0, 300);
+    }
+    return String(body).slice(0, 300);
+  } catch {
+    return '';
+  }
+}
+
 export class XApiError extends Error {
   constructor(
     public status: number,
     public body: unknown,
     message?: string,
   ) {
-    super(message ?? `X API error ${status}`);
+    // 상태코드와 응답 본문을 message 에 녹인다. 호출부가 error.message 만 저장·로깅해도
+    // 원인이 남도록 — 실제로 campaign_posts.lastError 에 고정 문구만 남아 있었다.
+    const summary = summarizeBody(body);
+    super(
+      [message ?? 'X API error', `(${status})`, summary].filter(Boolean).join(' ').trim(),
+    );
   }
   get isAuthError() {
     return this.status === 401 || this.status === 403;

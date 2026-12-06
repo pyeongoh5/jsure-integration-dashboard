@@ -6,6 +6,7 @@ import {
 } from '@jsure/jwin-shared';
 import { config } from '../config';
 import { XApiError } from './x-api';
+import { fetchWithTimeout, MEDIA_TIMEOUT_MS } from './http';
 
 /**
  * X Ads API — 캐러셀 카드 생성 (docs/jwin/CAROUSEL_CARD.md).
@@ -117,7 +118,7 @@ export function carouselFingerprint(slides: CarouselSlide[]): string {
 
 /** R2 공개 URL 의 이미지를 광고 계정 미디어 라이브러리에 올리고 media_key 를 반환. */
 async function uploadToMediaLibrary(credentials: AdsCredentials, imageUrl: string): Promise<string> {
-  const source = await fetch(imageUrl);
+  const source = await fetchWithTimeout(imageUrl, {}, MEDIA_TIMEOUT_MS);
   if (!source.ok) {
     throw new XApiError(source.status, null, `card media fetch failed: ${imageUrl}`);
   }
@@ -137,11 +138,15 @@ async function uploadToMediaLibrary(credentials: AdsCredentials, imageUrl: strin
   const uploadUrl = `${UPLOAD_API}?media_category=TWEET_IMAGE`;
   const form = new FormData();
   form.append('media', new Blob([bytes], { type: MEDIA_FORMAT_CONTENT_TYPES[format] }));
-  const uploaded = await fetch(uploadUrl, {
-    method: 'POST',
-    headers: { Authorization: oauth1Header(credentials, 'POST', uploadUrl) },
-    body: form,
-  });
+  const uploaded = await fetchWithTimeout(
+    uploadUrl,
+    {
+      method: 'POST',
+      headers: { Authorization: oauth1Header(credentials, 'POST', uploadUrl) },
+      body: form,
+    },
+    MEDIA_TIMEOUT_MS,
+  );
   const uploadedBody = (await uploaded.json().catch(() => null)) as { media_key?: string } | null;
   if (!uploaded.ok || !uploadedBody?.media_key) {
     throw new XApiError(
@@ -152,7 +157,7 @@ async function uploadToMediaLibrary(credentials: AdsCredentials, imageUrl: strin
   }
 
   const libraryUrl = `${ADS_API}/accounts/${credentials.accountId}/media_library?media_key=${uploadedBody.media_key}`;
-  const registered = await fetch(libraryUrl, {
+  const registered = await fetchWithTimeout(libraryUrl, {
     method: 'POST',
     headers: { Authorization: oauth1Header(credentials, 'POST', libraryUrl) },
   });
@@ -190,7 +195,7 @@ export async function buildCarouselCard(input: {
   }
 
   const cardsUrl = `${ADS_API}/accounts/${credentials.accountId}/cards`;
-  const created = await fetch(cardsUrl, {
+  const created = await fetchWithTimeout(cardsUrl, {
     method: 'POST',
     headers: {
       Authorization: oauth1Header(credentials, 'POST', cardsUrl),

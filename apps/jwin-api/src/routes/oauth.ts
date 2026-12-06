@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { getPrisma, Prisma } from '@jsure/jwin-db';
+import { dateJst } from '@jsure/jwin-shared';
 import { config } from '../config';
 import { encrypt } from '../lib/crypto';
 import { setUserSession } from '../lib/auth';
@@ -17,6 +18,23 @@ import {
  *  - 브랜드: 어드민이 발급한 링크를 브랜드 담당자가 열어 승인 → 토큰을 캠페인에 귀속
  *  - 유저: LP에서 응모 전 로그인 → 세션 쿠키 + 검증용 토큰 저장
  */
+/**
+ * 재연결한 브랜드의 오늘자 실패 게시를 다시 예약한다.
+ *
+ * 게시 실패의 대부분은 토큰 만료라, 재연결이 곧 복구다. 그런데 FAILED 는
+ * 재시도 대상이 아니라 운영자가 DB 를 직접 건드려야 했다.
+ */
+async function retryTodayFailedPosts(brandAccountId: string): Promise<void> {
+  await getPrisma().campaignPost.updateMany({
+    where: {
+      status: 'FAILED',
+      dateJst: dateJst(),
+      campaign: { brandAccountId },
+    },
+    data: { status: 'SCHEDULED', attempts: 0, lastError: null },
+  });
+}
+
 export async function oauthRoutes(app: FastifyInstance) {
   const prisma = getPrisma();
   const brandRedirect = `${config().API_BASE_URL}/oauth/brand/callback`;
@@ -96,6 +114,10 @@ export async function oauthRoutes(app: FastifyInstance) {
         }
         throw updateError;
       }
+      // 토큰이 죽어 실패했던 그날 게시를 되살린다. 재연결만 하면 1분 안에 다시
+      // 나가야 한다 — 전에는 attempts 3 을 소진한 FAILED 로 끝나 그날은 영영 빠졌다.
+      await retryTodayFailedPosts(saved.accountId).catch(() => {});
+
       return reply.redirect(`${config().WEB_BASE_URL}/connect/done?account=${me.data.username}`);
     },
   );

@@ -11,6 +11,20 @@ import { refreshTokens, XApiError } from './x-api';
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
+/**
+ * 토큰 갱신 실패가 재연동을 요구하는가.
+ *
+ * 4xx 는 X 가 요청 자체를 거절한 것이라 다시 시도해도 같다 — 재연동 전까지 영구 실패다.
+ * 5xx·타임아웃·네트워크 오류는 일시적이므로 재연동 대상이 아니다.
+ *
+ * 401/403 만 보던 때는 가장 흔한 실패를 놓쳤다. OAuth2 토큰 엔드포인트는 만료·회전된
+ * refresh token 을 RFC 6749 대로 400 invalid_grant 로 돌려주는데, 그게 기록되지 않아
+ * 브랜드 계정 배지가 "연동됨"으로 남은 채 게시만 조용히 실패했다.
+ */
+export function requiresReconnect(error: unknown): boolean {
+  return error instanceof XApiError && error.status >= 400 && error.status < 500;
+}
+
 export async function getBrandAccessToken(account: BrandXAccount): Promise<string> {
   if (!account.encryptedAccessToken || !account.encryptedRefreshToken || !account.accessTokenExpiresAt) {
     throw new Error('브랜드 계정이 연동되지 않았습니다');
@@ -35,7 +49,7 @@ export async function getBrandAccessToken(account: BrandXAccount): Promise<strin
     });
     return next.accessToken;
   } catch (e) {
-    if (e instanceof XApiError && e.isAuthError) {
+    if (requiresReconnect(e)) {
       await prisma.brandXAccount.update({
         where: { id: account.id },
         data: { refreshFailedAt: new Date(), refreshFailCount: { increment: 1 } },

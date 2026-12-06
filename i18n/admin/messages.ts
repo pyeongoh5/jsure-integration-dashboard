@@ -917,10 +917,10 @@ export const adminMessages = {
           en: "This post has already been published. Editing does not change tweets already sent — it applies from the next post onward.",
           ja: "すでに投稿に使用された内容です。修正しても投稿済みのツイートは変わらず、次回の投稿から反映されます。",
         },
-        materializeTime: {
-          ko: "게시 여부는 매일 00:05 JST 시점에 판정합니다. 시작을 그날 낮으로 잡으면 그날은 게시되지 않습니다.",
-          en: "Each day's post is decided at 00:05 JST. If the start is set to midday, that day is skipped.",
-          ja: "投稿の可否は毎日00:05 JST時点で判定します。開始をその日の日中にすると、その日は投稿されません。",
+        period: {
+          ko: "이 소재는 캠페인 기간 내내 매일 게시됩니다. 소재는 참여당 1개이며 기간은 따로 지정하지 않습니다.",
+          en: "This creative is posted every day for the whole campaign period. One creative per participation; no separate period to set.",
+          ja: "この素材はキャンペーン期間中、毎日投稿されます。素材は参加ごとに1件で、期間は個別に指定しません。",
         },
         cardTitle: {
           ko: "입력하면 캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",

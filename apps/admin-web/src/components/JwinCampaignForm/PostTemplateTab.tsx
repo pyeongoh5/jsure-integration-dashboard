@@ -9,7 +9,6 @@ import type {
 } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
 import { formatCoverageGaps, postTemplateCoverage } from "./postTemplateCoverage";
-import { utcIsoToJstLocal } from "./jwinDateTime";
 import { PostTemplateAddDialog } from "./PostTemplateAddDialog";
 import { PostTemplateEditDialog } from "./PostTemplateEditDialog";
 import styles from "./JwinCampaignTabs.module.css";
@@ -23,13 +22,6 @@ type Props = {
   onEdit: (templateId: string, body: AdminPostTemplatePatch) => Promise<string | null>;
   onDelete: (templateId: string) => Promise<string | null>;
 };
-
-/** UTC ISO → "9/1 00:00" (JST, 언어 중립) */
-function shortJst(iso: string): string {
-  const [date = "", time = ""] = utcIsoToJstLocal(iso).split("T");
-  const [, month, day] = date.split("-");
-  return `${Number(month)}/${Number(day)} ${time}`;
-}
 
 export function PostTemplateTab({
   detail,
@@ -63,9 +55,12 @@ export function PostTemplateTab({
     <div className={styles.tab}>
       <div className={styles.tabHeader}>
         <h2 className={styles.tabTitle}>{t("jwin.postTemplate.title")}</h2>
-        <Button variant="primary" size="md" onClick={() => setAddOpen(true)}>
-          {t("jwin.postTemplate.add")}
-        </Button>
+        {/* 소재는 참여당 1개 — 이미 있으면 수정해서 쓴다. */}
+        {templates.length === 0 && (
+          <Button variant="primary" size="md" onClick={() => setAddOpen(true)}>
+            {t("jwin.postTemplate.add")}
+          </Button>
+        )}
       </div>
 
       {!loading && coverage.gaps.length > 0 && (
@@ -89,7 +84,6 @@ export function PostTemplateTab({
               <tr>
                 <th>{t("jwin.postTemplate.columns.label")}</th>
                 <th>{t("jwin.postTemplate.columns.body")}</th>
-                <th>{t("jwin.postTemplate.columns.period")}</th>
                 <th>{t("jwin.postTemplate.columns.media")}</th>
                 <th className={styles.actionsHead}>{t("jwin.campaign.columns.actions")}</th>
               </tr>
@@ -100,9 +94,6 @@ export function PostTemplateTab({
                   <td>{template.label}</td>
                   <td>
                     <div className={styles.bodyPreview}>{template.bodyText}</div>
-                  </td>
-                  <td>
-                    {shortJst(template.activeFrom)} ~ {shortJst(template.activeTo)}
                   </td>
                   <td>
                     {template.mediaUrls.length > 0
@@ -147,8 +138,6 @@ export function PostTemplateTab({
       <PostTemplateAddDialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        defaultActiveFrom={utcIsoToJstLocal(detail.campaign.startsAt)}
-        defaultActiveTo={utcIsoToJstLocal(detail.campaign.endsAt)}
         onAdd={onAdd}
       />
     </div>

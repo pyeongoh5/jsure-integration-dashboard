@@ -4,7 +4,6 @@ import type { AdminPostTemplate, AdminPostTemplatePatch } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
 import { JwinMediaListUpload } from "./JwinMediaListUpload";
 import { checkCarouselRatios } from "./carouselRatio";
-import { jstLocalToUtcIso, utcIsoToJstLocal } from "./jwinDateTime";
 import styles from "./JwinCampaignTabs.module.css";
 
 const BODY_MAX_LENGTH = 500;
@@ -27,8 +26,6 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
   const [bodyText, setBodyText] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
   const [cardTitle, setCardTitle] = useState("");
-  const [activeFrom, setActiveFrom] = useState("");
-  const [activeTo, setActiveTo] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,8 +35,6 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
     setBodyText(template.bodyText);
     setMediaUrls(template.mediaUrls);
     setCardTitle(template.cardTitle ?? "");
-    setActiveFrom(utcIsoToJstLocal(template.activeFrom));
-    setActiveTo(utcIsoToJstLocal(template.activeTo));
     setSaving(false);
     setError(null);
   }, [template]);
@@ -50,8 +45,6 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
     if (bodyText.length > BODY_MAX_LENGTH) {
       return t("jwin.postTemplate.error.bodyTooLong", { max: BODY_MAX_LENGTH });
     }
-    if (!activeFrom || !activeTo) return t("jwin.postTemplate.error.periodRequired");
-    if (activeTo <= activeFrom) return t("jwin.postTemplate.error.periodOrder");
     if (cardTitle.trim() && mediaUrls.length < 1) {
       return t("jwin.postTemplate.error.cardNeedsImage");
     }
@@ -83,8 +76,6 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
       bodyText,
       mediaUrls,
       cardTitle: cardTitle.trim() || null,
-      activeFrom: jstLocalToUtcIso(activeFrom),
-      activeTo: jstLocalToUtcIso(activeTo),
     });
     setSaving(false);
     if (failure) {
@@ -153,17 +144,7 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
           <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.cardTitle")}</span>
         </div>
 
-        <div className={styles.row2}>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.postTemplate.field.activeFrom")}</span>
-            <Input type="datetime-local" value={activeFrom} onChange={setActiveFrom} />
-          </div>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.postTemplate.field.activeTo")}</span>
-            <Input type="datetime-local" value={activeTo} onChange={setActiveTo} />
-          </div>
-        </div>
-        <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.materializeTime")}</span>
+        <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.period")}</span>
 
         {error && <span className={styles.errorText}>{error}</span>}
       </div>

@@ -345,6 +345,7 @@ export const AdminPostTemplateSchema = z.object({
   mediaUrls: z.array(z.string()).default([]),
   /** 캐러셀 카드 헤드라인. 값이 있고 미디어 2장 이상이면 카드로 게시된다 (CAROUSEL_CARD.md) */
   cardTitle: z.string().nullable().default(null),
+  /** 유효 기간. 입력받지 않고 시즌 기간이 그대로 들어간다 — 시즌 기간이 바뀌면 함께 갱신된다. */
   activeFrom: z.string(),
   activeTo: z.string(),
   /** 이미 게시에 사용됨 → 삭제 불가 */
@@ -368,7 +369,7 @@ export const AdminPrizeCreateSchema = z.object({
 });
 export type AdminPrizeCreate = z.infer<typeof AdminPrizeCreateSchema>;
 
-/** POST /admin/post-templates (요청) — 날짜는 ISO 문자열 (F-1.2) */
+/** POST /admin/post-templates (요청). 유효 기간은 서버가 시즌 기간으로 채운다. */
 export const AdminPostTemplateCreateSchema = z
   .object({
     campaignId: z.string(),
@@ -377,13 +378,6 @@ export const AdminPostTemplateCreateSchema = z
     mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
     /** 캐러셀 카드 헤드라인 — 지정하면 미디어 첨부 대신 카드로 게시 (이미지 2장 이상 필요) */
     cardTitle: z.string().min(1).max(CARD_TITLE_MAX).optional(),
-    activeFrom: z.string(),
-    activeTo: z.string(),
-  })
-  // 역전 구간은 어떤 날에도 선택되지 않아 조용히 게시가 빠진다
-  .refine((value) => new Date(value.activeTo) > new Date(value.activeFrom), {
-    message: '유효 종료는 유효 시작 이후여야 합니다',
-    path: ['activeTo'],
   })
   // 카드는 슬라이드 2~6장만 성립 — 1장이면 게시 시점에 조용히 실패하므로 등록에서 막는다
   .refine((value) => !value.cardTitle || value.mediaUrls.length >= 2, {
@@ -404,12 +398,6 @@ export const AdminPostTemplatePatchSchema = z
     mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
     /** 전체 교체 시맨틱 — null 이면 카드 사용 해제 */
     cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
-    activeFrom: z.string(),
-    activeTo: z.string(),
-  })
-  .refine((value) => new Date(value.activeTo) > new Date(value.activeFrom), {
-    message: '유효 종료는 유효 시작 이후여야 합니다',
-    path: ['activeTo'],
   })
   .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
     message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',

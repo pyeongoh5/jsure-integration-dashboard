@@ -4,7 +4,6 @@ import type { AdminPostTemplateCreate } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
 import { JwinMediaListUpload } from "./JwinMediaListUpload";
 import { checkCarouselRatios } from "./carouselRatio";
-import { jstLocalToUtcIso } from "./jwinDateTime";
 import styles from "./JwinCampaignTabs.module.css";
 
 const BODY_MAX_LENGTH = 500;
@@ -13,17 +12,12 @@ const CARD_TITLE_MAX_LENGTH = 70;
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** 다이얼로그를 열 때 기본값으로 채울 JST datetime-local 문자열 */
-  defaultActiveFrom: string;
-  defaultActiveTo: string;
   onAdd: (body: Omit<AdminPostTemplateCreate, "campaignId">) => Promise<string | null>;
 };
 
 export function PostTemplateAddDialog({
   open,
   onClose,
-  defaultActiveFrom,
-  defaultActiveTo,
   onAdd,
 }: Props) {
   const t = useT();
@@ -31,8 +25,6 @@ export function PostTemplateAddDialog({
   const [bodyText, setBodyText] = useState("");
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
   const [cardTitle, setCardTitle] = useState("");
-  const [activeFrom, setActiveFrom] = useState(defaultActiveFrom);
-  const [activeTo, setActiveTo] = useState(defaultActiveTo);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +33,6 @@ export function PostTemplateAddDialog({
     setBodyText("");
     setMediaUrls([]);
     setCardTitle("");
-    setActiveFrom(defaultActiveFrom);
-    setActiveTo(defaultActiveTo);
     setSaving(false);
     setError(null);
     onClose();
@@ -54,8 +44,6 @@ export function PostTemplateAddDialog({
     if (bodyText.length > BODY_MAX_LENGTH) {
       return t("jwin.postTemplate.error.bodyTooLong", { max: BODY_MAX_LENGTH });
     }
-    if (!activeFrom || !activeTo) return t("jwin.postTemplate.error.periodRequired");
-    if (activeTo <= activeFrom) return t("jwin.postTemplate.error.periodOrder");
     if (cardTitle.trim() && mediaUrls.length < 1) {
       return t("jwin.postTemplate.error.cardNeedsImage");
     }
@@ -86,8 +74,6 @@ export function PostTemplateAddDialog({
       bodyText,
       mediaUrls,
       cardTitle: cardTitle.trim() || undefined,
-      activeFrom: jstLocalToUtcIso(activeFrom),
-      activeTo: jstLocalToUtcIso(activeTo),
     });
     setSaving(false);
     if (failure) {
@@ -162,17 +148,7 @@ export function PostTemplateAddDialog({
           <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.cardTitle")}</span>
         </div>
 
-        <div className={styles.row2}>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.postTemplate.field.activeFrom")}</span>
-            <Input type="datetime-local" value={activeFrom} onChange={setActiveFrom} />
-          </div>
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.postTemplate.field.activeTo")}</span>
-            <Input type="datetime-local" value={activeTo} onChange={setActiveTo} />
-          </div>
-        </div>
-        <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.materializeTime")}</span>
+        <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.period")}</span>
 
         {error && <span className={styles.errorText}>{error}</span>}
       </div>

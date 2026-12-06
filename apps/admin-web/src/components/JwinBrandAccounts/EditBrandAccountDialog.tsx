@@ -56,6 +56,7 @@ export function EditBrandAccountDialog({ account, onClose, onEdit }: Props) {
   return (
     <Dialog
       open={account !== null}
+      closeOnBackdrop={false}
       onClose={onClose}
       title={t("jwin.account.editTitle")}
       footer={

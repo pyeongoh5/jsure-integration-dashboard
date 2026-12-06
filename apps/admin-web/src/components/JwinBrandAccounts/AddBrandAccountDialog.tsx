@@ -61,6 +61,7 @@ export function AddBrandAccountDialog({ open, onClose, onCreate }: Props) {
   return (
     <Dialog
       open={open}
+      closeOnBackdrop={false}
       onClose={handleClose}
       title={created ? t("jwin.account.linkTitle") : t("jwin.account.add")}
       footer={

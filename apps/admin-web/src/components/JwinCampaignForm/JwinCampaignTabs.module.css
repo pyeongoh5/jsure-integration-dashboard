@@ -442,3 +442,15 @@
   font-weight: 700;
   color: var(--c-text);
 }
+
+/* 필수 입력 표시 — 제출 전에 어느 칸이 필수인지 보이게 한다. */
+.requiredMark {
+  margin-left: 2px;
+  color: #dc2626;
+}
+
+/* 입력란 바로 아래 붙는 에러. 모달 하단 한 줄만으로는 어느 칸이 문제인지 알 수 없었다. */
+.fieldError {
+  font-size: 12px;
+  color: #dc2626;
+}

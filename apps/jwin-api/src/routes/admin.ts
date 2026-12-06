@@ -16,6 +16,7 @@ import {
   type AdminWinnerFilter,
 } from '@jsure/jwin-shared';
 import { config } from '../config';
+import { materializeTodayPosts } from '../services/scheduler';
 import { decrypt, encrypt } from '../lib/crypto';
 import { AdminIdentity, getAdminIdentity } from '../lib/auth';
 import {
@@ -378,6 +379,14 @@ export async function adminRoutes(app: FastifyInstance) {
       data: parsed.data,
       include: { brands: { include: BRAND_CAMPAIGN_LIST_INCLUDE } },
     });
+    // 소재 유효 기간은 시즌 기간을 따른다 — 기간이 바뀌면 함께 민다.
+    // 어긋나면 그 날짜의 소재가 없는 것으로 판정돼 게시가 통째로 빠진다.
+    if (parsed.data.startsAt !== undefined || parsed.data.endsAt !== undefined) {
+      await prisma.postTemplate.updateMany({
+        where: { campaign: { campaignId: campaign.id } },
+        data: { activeFrom: startsAt, activeTo: endsAt },
+      });
+    }
     await audit(admin, 'campaign.update', campaign.id, parsed.data);
     return toCampaignDetail(campaign, campaign.brands.map(toBrandCampaignListItem));
   });
@@ -436,11 +445,40 @@ export async function adminRoutes(app: FastifyInstance) {
       where: { campaignId: campaign.id, status: 'SETUP' },
       data: { status: 'ACTIVE' },
     });
+    // 00:05 크론을 기다리면 그날은 게시가 없다 — 활성화 직후 당일 행을 만든다.
+    await materializeTodayPosts().catch(() => {});
     await audit(admin, 'campaign.activate', campaign.id, {
       brandCampaignIds: campaign.brands.map((brandCampaign) => brandCampaign.id),
     });
     return { activated: campaign.brands.length, blockers: [] };
   });
+
+  /**
+   * 시즌의 게시 실패 목록 — 목록 화면의 "게시 실패 N건" 경고를 누르면 띄우는 상세.
+   * 건수만으로는 재연동이 필요한지 X 장애였는지 가릴 수 없어 사유를 함께 돌려준다.
+   */
+  app.get<{ Params: { id: string } }>(
+    '/admin/campaigns/:id/failed-posts',
+    async (req, reply) => {
+      if (!requireAdmin(req, reply)) return;
+      const posts = await prisma.campaignPost.findMany({
+        where: { status: 'FAILED', campaign: { campaignId: req.params.id } },
+        orderBy: [{ dateJst: 'desc' }, { scheduledAt: 'desc' }],
+        include: { campaign: { include: { brandAccount: { select: { label: true } } } } },
+      });
+      return {
+        failedPosts: posts.map((post) => ({
+          id: post.id,
+          brandCampaignId: post.campaignId,
+          brandName: post.campaign.brandAccount?.label ?? '',
+          dateJst: post.dateJst,
+          scheduledAt: post.scheduledAt.toISOString(),
+          attempts: post.attempts,
+          lastError: post.lastError,
+        })),
+      };
+    },
+  );
 
   /** 시즌 삭제 영향도 — 참여 브랜드들의 데이터를 합산한다. */
   app.get<{ Params: { id: string } }>(
@@ -638,6 +676,10 @@ export async function adminRoutes(app: FastifyInstance) {
       data: parsed.data,
       include: { brandAccount: true, campaign: true },
     });
+    // ACTIVE 로 올라온 직후에는 당일 게시 행이 없다 — 00:05 크론까지 기다리지 않는다.
+    if (parsed.data.status === 'ACTIVE' && current.status !== 'ACTIVE') {
+      await materializeTodayPosts().catch(() => {});
+    }
     await audit(admin, 'brandCampaign.update', brandCampaign.id, parsed.data);
     return toBrandCampaignDetail(
       brandCampaign,
@@ -726,13 +768,6 @@ export async function adminRoutes(app: FastifyInstance) {
       mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
       // 캐러셀 카드 헤드라인 — 값이 있으면 미디어 첨부 대신 카드로 게시. 생략 시 null(카드 안 씀)
       cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
-      activeFrom: z.coerce.date(),
-      activeTo: z.coerce.date(),
-    })
-    // 역전 구간은 어떤 날에도 선택되지 않아 조용히 게시가 빠진다
-    .refine((value) => value.activeTo > value.activeFrom, {
-      message: '유효 종료는 유효 시작 이후여야 합니다',
-      path: ['activeTo'],
     })
     // 카드는 이미지가 있어야 성립 — 1장이면 두 슬라이드(응모·규약)에 재사용한다
     .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
@@ -748,12 +783,6 @@ export async function adminRoutes(app: FastifyInstance) {
       mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
       // 전체 교체 시맨틱 — 생략하면 카드 사용 해제(null)
       cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
-      activeFrom: z.coerce.date(),
-      activeTo: z.coerce.date(),
-    })
-    .refine((value) => value.activeTo > value.activeFrom, {
-      message: '유효 종료는 유효 시작 이후여야 합니다',
-      path: ['activeTo'],
     })
     .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
       message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',
@@ -766,24 +795,33 @@ export async function adminRoutes(app: FastifyInstance) {
     const parsed = templateSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
 
-    // 기간이 겹치면 스케줄러(materializeTodayPosts)가 배열 순서대로 첫 매치 하나만
-    // 골라 나머지는 조용히 게시되지 않는다. 어느 쪽이 뽑힐지 보장이 없으므로
-    // 등록 시점에 막는다. 경계가 닿는 것(A 종료 = B 시작)도 겹침으로 본다.
-    const overlapping = await prisma.postTemplate.findFirst({
-      where: {
-        campaignId: parsed.data.campaignId,
-        activeFrom: { lte: parsed.data.activeTo },
-        activeTo: { gte: parsed.data.activeFrom },
-      },
-      orderBy: { activeFrom: 'asc' },
+    // 소재는 참여당 1개다. 여러 개를 두면 어느 것이 뽑힐지 보장이 없어 게시가
+    // 조용히 빠진다 — 기간으로 나누던 구조를 걷어내고 개수로 막는다.
+    const existing = await prisma.postTemplate.findFirst({
+      where: { campaignId: parsed.data.campaignId },
     });
-    if (overlapping) {
+    if (existing) {
       return reply
         .code(400)
-        .send({ error: `유효 기간이 기존 포스트(${overlapping.label})와 겹칩니다` });
+        .send({ error: `이미 포스트 소재(${existing.label})가 있습니다. 수정해서 쓰세요` });
     }
 
-    const template = await prisma.postTemplate.create({ data: parsed.data });
+    // 유효 기간은 입력받지 않는다 — 시즌 기간을 그대로 따른다.
+    const brandCampaign = await prisma.brandCampaign.findUnique({
+      where: { id: parsed.data.campaignId },
+      include: { campaign: { select: { startsAt: true, endsAt: true } } },
+    });
+    if (!brandCampaign) {
+      return reply.code(404).send({ error: '참여를 찾을 수 없습니다' });
+    }
+
+    const template = await prisma.postTemplate.create({
+      data: {
+        ...parsed.data,
+        activeFrom: brandCampaign.campaign.startsAt,
+        activeTo: brandCampaign.campaign.endsAt,
+      },
+    });
     await audit(admin, 'template.create', template.id);
     return template;
   });
@@ -934,7 +972,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
   /**
    * 포스트 정정. 이미 게시에 사용된 포스트도 고칠 수 있다 — 나간 트윗은 그대로고
-   * 앞으로의 게시에만 반영된다. 기간은 등록 때와 같은 겹침 규칙을 적용한다(자기 자신 제외).
+   * 앞으로의 게시에만 반영된다. 유효 기간은 시즌을 따르므로 여기서 건드리지 않는다.
    */
   app.patch<{ Params: { id: string } }>('/admin/post-templates/:id', async (req, reply) => {
     const admin = requireAdmin(req, reply);
@@ -947,21 +985,6 @@ export async function adminRoutes(app: FastifyInstance) {
       select: { id: true, campaignId: true },
     });
     if (!current) return reply.code(404).send({ error: '포스트를 찾을 수 없습니다' });
-
-    const overlapping = await prisma.postTemplate.findFirst({
-      where: {
-        campaignId: current.campaignId,
-        id: { not: current.id },
-        activeFrom: { lte: parsed.data.activeTo },
-        activeTo: { gte: parsed.data.activeFrom },
-      },
-      orderBy: { activeFrom: 'asc' },
-    });
-    if (overlapping) {
-      return reply
-        .code(400)
-        .send({ error: `유효 기간이 기존 포스트(${overlapping.label})와 겹칩니다` });
-    }
 
     const template = await prisma.postTemplate.update({
       where: { id: current.id },

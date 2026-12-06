@@ -112,37 +112,29 @@ describe('AdminBrandAccount 계약', () => {
   });
 });
 
-describe('소재 유효기간', () => {
+describe('소재 등록', () => {
   const base = {
     campaignId: 'camp-1',
     label: '1주차',
     bodyText: '본문 {{LP_URL}}',
   };
 
-  it('종료가 시작 이후면 통과한다', () => {
-    const result = AdminPostTemplateCreateSchema.safeParse({
-      ...base,
-      activeFrom: '2026-09-01T00:00:00.000Z',
-      activeTo: '2026-09-05T00:00:00.000Z',
-    });
+  // 유효 기간은 입력받지 않는다 — 서버가 시즌 기간으로 채운다. 소재는 참여당 1개다.
+  it('기간 없이 통과한다', () => {
+    const result = AdminPostTemplateCreateSchema.safeParse(base);
     expect(result.success).toBe(true);
   });
 
-  it('종료가 시작보다 앞서면 거부한다 — 역전 구간은 어떤 날에도 선택되지 않는다', () => {
-    const result = AdminPostTemplateCreateSchema.safeParse({
-      ...base,
-      activeFrom: '2026-09-05T00:00:00.000Z',
-      activeTo: '2026-09-01T00:00:00.000Z',
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it('종료와 시작이 같아도 거부한다', () => {
-    const result = AdminPostTemplateCreateSchema.safeParse({
-      ...base,
-      activeFrom: '2026-09-01T00:00:00.000Z',
-      activeTo: '2026-09-01T00:00:00.000Z',
-    });
-    expect(result.success).toBe(false);
+  it('카드 헤드라인이 있으면 이미지가 2장 이상이어야 한다', () => {
+    expect(
+      AdminPostTemplateCreateSchema.safeParse({ ...base, cardTitle: '応募する' }).success,
+    ).toBe(false);
+    expect(
+      AdminPostTemplateCreateSchema.safeParse({
+        ...base,
+        cardTitle: '応募する',
+        mediaUrls: ['https://cdn.example.com/a.png', 'https://cdn.example.com/b.png'],
+      }).success,
+    ).toBe(true);
   });
 });

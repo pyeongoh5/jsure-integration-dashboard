@@ -80,6 +80,26 @@ export const adminMessages = {
     },
   },
   jwin: {
+    failedPosts: {
+      title: { ko: "게시 실패 상세", en: "Failed post details", ja: "投稿失敗の詳細" },
+      hint: {
+        ko: "재시도 3회를 모두 소진해 게시가 확정 실패한 건입니다. 사유가 토큰 관련이면 브랜드 계정을 재연동하세요.",
+        en: "Posts that used up all three retries. If the reason involves tokens, reconnect the brand account.",
+        ja: "3回の再試行をすべて使い切り、投稿が失敗で確定した件です。理由がトークン関連ならブランドアカウントを再連携してください。",
+      },
+      empty: { ko: "실패한 게시가 없습니다.", en: "No failed posts.", ja: "失敗した投稿はありません。" },
+      loadFailed: {
+        ko: "실패 목록을 불러오지 못했습니다.",
+        en: "Could not load the failure list.",
+        ja: "失敗一覧を読み込めませんでした。",
+      },
+      columns: {
+        brand: { ko: "브랜드", en: "Brand", ja: "ブランド" },
+        scheduledAt: { ko: "게시 예정 (JST)", en: "Scheduled (JST)", ja: "投稿予定 (JST)" },
+        attempts: { ko: "시도", en: "Attempts", ja: "試行" },
+        reason: { ko: "실패 사유", en: "Reason", ja: "失敗理由" },
+      },
+    },
     common: {
       loading: { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" },
       cancel: { ko: "취소", en: "Cancel", ja: "キャンセル" },
@@ -261,9 +281,9 @@ export const adminMessages = {
       },
       winProbability: { ko: "당첨확률 (%)", en: "Win probability (%)", ja: "当選確率 (%)" },
       winProbabilityHint: {
-        ko: "퍼센트(%) 단위로 입력합니다 — 예: 0.5 입력 = 0.5% = 응모 200회당 1회. 응모 1회당 기준 확률이며, 경품 소진이 계획보다 느리면 자동으로 상향 보정됩니다.",
-        en: "Enter as a percentage — e.g. 0.5 means 0.5%, about 1 win per 200 entries. Base probability per entry; raised automatically when prizes run behind schedule.",
-        ja: "パーセント(%)で入力します — 例: 0.5 入力 = 0.5% = 応募200回に1回。応募1回あたりの基準確率で、景品の消化が計画より遅れると自動で引き上げられます。",
+        ko: "백분율로 입력합니다. 10 을 넣으면 10%(응모 10회당 1회), 1 은 1%(100회당 1회)입니다. 0 이상 50 이하. 응모 1회당 기준 확률이며, 경품 소진이 계획보다 느리면 자동으로 상향 보정됩니다.",
+        en: "Enter a percentage. 10 means 10% (about 1 win per 10 entries), 1 means 1% (1 per 100). Between 0 and 50. Base probability per entry; raised automatically when prizes run behind schedule.",
+        ja: "百分率で入力します。10 と入れると 10%(応募10回に1回)、1 は 1%(100回に1回)です。0以上50以下。応募1回あたりの基準確率で、景品の消化が計画より遅れると自動で引き上げられます。",
       },
       winProbabilityPreview: {
         ko: "{percent}% = 응모 약 {per}회당 1회 당첨",
@@ -917,10 +937,10 @@ export const adminMessages = {
           en: "This post has already been published. Editing does not change tweets already sent — it applies from the next post onward.",
           ja: "すでに投稿に使用された内容です。修正しても投稿済みのツイートは変わらず、次回の投稿から反映されます。",
         },
-        materializeTime: {
-          ko: "게시 여부는 매일 00:05 JST 시점에 판정합니다. 시작을 그날 낮으로 잡으면 그날은 게시되지 않습니다.",
-          en: "Each day's post is decided at 00:05 JST. If the start is set to midday, that day is skipped.",
-          ja: "投稿の可否は毎日00:05 JST時点で判定します。開始をその日の日中にすると、その日は投稿されません。",
+        period: {
+          ko: "이 소재는 캠페인 기간 내내 매일 게시됩니다. 소재는 참여당 1개이며 기간은 따로 지정하지 않습니다.",
+          en: "This creative is posted every day for the whole campaign period. One creative per participation; no separate period to set.",
+          ja: "この素材はキャンペーン期間中、毎日投稿されます。素材は参加ごとに1件で、期間は個別に指定しません。",
         },
         cardTitle: {
           ko: "입력하면 캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",

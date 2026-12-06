@@ -9,6 +9,7 @@ import {
   type AdminPrizePatch,
 } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
+import { JwinFieldLabel } from "./JwinFieldLabel";
 import { summarizeCodeInput } from "./jwinCodeInput";
 import styles from "./JwinCampaignTabs.module.css";
 
@@ -38,6 +39,8 @@ export function PrizeEditDialog({ prize, onClose, onEdit, onAppendCodes }: Props
   const [totalQty, setTotalQty] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 이름 칸 전용 에러 — 모달 하단 한 줄만으로는 어느 칸인지 알 수 없었다. */
+  const [nameError, setNameError] = useState<string | null>(null);
   const [codesText, setCodesText] = useState("");
   const [codes, setCodes] = useState<AdminPrizeCode[]>([]);
   const [codesError, setCodesError] = useState<string | null>(null);
@@ -80,9 +83,10 @@ export function PrizeEditDialog({ prize, onClose, onEdit, onAppendCodes }: Props
     if (!prize) return;
     const quantity = Number(totalQty);
     if (!name.trim()) {
-      setError(t("jwin.prize.error.nameRequired"));
+      setNameError(t("jwin.prize.error.nameRequired"));
       return;
     }
+    setNameError(null);
     const body: AdminPrizePatch = { name: name.trim() };
     // CODE 경품은 수량을 보내지 않는다 — 서버가 거부한다
     if (prize.type !== "CODE") body.totalQty = quantity;
@@ -121,6 +125,7 @@ export function PrizeEditDialog({ prize, onClose, onEdit, onAppendCodes }: Props
   return (
     <Dialog
       open={prize !== null}
+      closeOnBackdrop={false}
       onClose={onClose}
       title={t("jwin.prize.editTitle")}
       footer={
@@ -136,11 +141,12 @@ export function PrizeEditDialog({ prize, onClose, onEdit, onAppendCodes }: Props
     >
       <div className={styles.dialogBody}>
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t("jwin.prize.field.name")}</span>
+          <JwinFieldLabel required>{t("jwin.prize.field.name")}</JwinFieldLabel>
           <Input value={name} onChange={setName} />
+          {nameError && <span className={styles.fieldError}>{nameError}</span>}
         </div>
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t("jwin.prize.field.quantity")}</span>
+          <JwinFieldLabel required>{t("jwin.prize.field.quantity")}</JwinFieldLabel>
           <Input
             type="number"
             min={1}

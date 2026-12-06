@@ -2,8 +2,11 @@ import { useState } from "react";
 import { Button, Dialog, Input, Textarea } from "@/components/ui";
 import type { AdminPrizeCreate } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
+import { JwinFieldLabel } from "./JwinFieldLabel";
 import { summarizeCodeInput } from "./jwinCodeInput";
 import styles from "./JwinCampaignTabs.module.css";
+
+type FieldErrors = Partial<Record<"name" | "totalQty" | "codesText", string>>;
 
 type Props = {
   open: boolean;
@@ -22,6 +25,8 @@ export function PrizeAddDialog({ open, onClose, onAdd }: Props) {
   const [totalQty, setTotalQty] = useState("");
   const [codesText, setCodesText] = useState("");
   const [saving, setSaving] = useState(false);
+  /** 필드별 에러. 어느 칸이 문제인지 그 자리에서 보여준다. */
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
 
   const codeSummary = summarizeCodeInput(codesText);
@@ -34,31 +39,34 @@ export function PrizeAddDialog({ open, onClose, onAdd }: Props) {
     setTotalQty("");
     setCodesText("");
     setSaving(false);
+    setErrors({});
     setError(null);
     onClose();
   };
 
-  const validationError = (): string | null => {
-    if (!name.trim()) return t("jwin.prize.error.nameRequired");
+  const validate = (): FieldErrors => {
+    const next: FieldErrors = {};
+    if (!name.trim()) next.name = t("jwin.prize.error.nameRequired");
     if (type !== "CODE") {
       if (!Number.isInteger(quantity) || quantity <= 0) {
-        return t("jwin.prize.error.quantityInvalid");
+        next.totalQty = t("jwin.prize.error.quantityInvalid");
       }
-      return null;
+      return next;
     }
     if (codeSummary.duplicates.length > 0) {
-      return t("jwin.prize.error.duplicateCodes", {
+      next.codesText = t("jwin.prize.error.duplicateCodes", {
         codes: codeSummary.duplicates.slice(0, 3).join(", "),
       });
+    } else if (codeSummary.count === 0) {
+      next.codesText = t("jwin.prize.error.codesRequired");
     }
-    if (codeSummary.count === 0) return t("jwin.prize.error.codesRequired");
-    return null;
+    return next;
   };
 
   const handleSubmit = async () => {
-    const invalid = validationError();
-    if (invalid) {
-      setError(invalid);
+    const invalid = validate();
+    if (Object.keys(invalid).length > 0) {
+      setErrors(invalid);
       return;
     }
     setSaving(true);
@@ -120,27 +128,30 @@ export function PrizeAddDialog({ open, onClose, onAdd }: Props) {
         </div>
 
         <div className={styles.field}>
-          <span className={styles.fieldLabel}>{t("jwin.prize.field.name")}</span>
+          <JwinFieldLabel required>{t("jwin.prize.field.name")}</JwinFieldLabel>
           <Input value={name} onChange={setName} placeholder={t("jwin.prize.placeholder.name")} />
+          {errors.name && <span className={styles.fieldError}>{errors.name}</span>}
         </div>
 
         {type === "PHYSICAL" && (
           <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.prize.field.quantity")}</span>
+            <JwinFieldLabel required>{t("jwin.prize.field.quantity")}</JwinFieldLabel>
             <Input type="number" min={1} value={totalQty} onChange={setTotalQty} placeholder="10" />
+            {errors.totalQty && <span className={styles.fieldError}>{errors.totalQty}</span>}
             <span className={styles.fieldHint}>{t("jwin.prize.hint.quantityShare")}</span>
           </div>
         )}
 
         {type === "CODE" && (
           <div className={styles.field}>
-            <span className={styles.fieldLabel}>{t("jwin.prize.field.codes")}</span>
+            <JwinFieldLabel required>{t("jwin.prize.field.codes")}</JwinFieldLabel>
             <Textarea
               value={codesText}
               onChange={setCodesText}
               rows={8}
               placeholder={t("jwin.prize.placeholder.codes")}
             />
+            {errors.codesText && <span className={styles.fieldError}>{errors.codesText}</span>}
             <span className={styles.fieldHint}>
               {t("jwin.prize.hint.codeCountAuto", { count: codeSummary.count })}
             </span>

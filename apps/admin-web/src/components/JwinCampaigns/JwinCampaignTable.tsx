@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { ScrollTable } from "@/components/composites";
 import { IconButton } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import type { JwinCampaignRow } from "./jwinCampaignTransform";
+import { FailedPostsDialog } from "./FailedPostsDialog";
 import styles from "./JwinCampaignTable.module.css";
 
 type Props = {
@@ -11,6 +13,7 @@ type Props = {
 };
 
 export function JwinCampaignTable({ rows, onRowClick, onDelete }: Props) {
+  const [failedTarget, setFailedTarget] = useState<string | null>(null);
   const t = useT();
 
   if (rows.length === 0) {
@@ -18,7 +21,8 @@ export function JwinCampaignTable({ rows, onRowClick, onDelete }: Props) {
   }
 
   return (
-    <ScrollTable minWidth={880}>
+    <>
+      <ScrollTable minWidth={880}>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -50,12 +54,28 @@ export function JwinCampaignTable({ rows, onRowClick, onDelete }: Props) {
                   <span className={styles.muted}>{t("jwin.common.dash")}</span>
                 ) : (
                   <div className={styles.warnings}>
-                    {row.warnings.map((warning) => (
-                      <span key={warning.kind} className={styles.warning}>
-                        <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
-                        {t(warning.labelKey, warning.labelParams)}
-                      </span>
-                    ))}
+                    {row.warnings.map((warning) =>
+                      // 게시 실패만 상세가 있다 — 누르면 사유를 모달로 보여준다.
+                      warning.kind === "failedPosts" ? (
+                        <button
+                          key={warning.kind}
+                          type="button"
+                          className={styles.warningButton}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setFailedTarget(row.id);
+                          }}
+                        >
+                          <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+                          {t(warning.labelKey, warning.labelParams)}
+                        </button>
+                      ) : (
+                        <span key={warning.kind} className={styles.warning}>
+                          <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
+                          {t(warning.labelKey, warning.labelParams)}
+                        </span>
+                      ),
+                    )}
                   </div>
                 )}
               </td>
@@ -77,6 +97,9 @@ export function JwinCampaignTable({ rows, onRowClick, onDelete }: Props) {
           ))}
         </tbody>
       </table>
-    </ScrollTable>
+      </ScrollTable>
+
+      <FailedPostsDialog campaignId={failedTarget} onClose={() => setFailedTarget(null)} />
+    </>
   );
 }

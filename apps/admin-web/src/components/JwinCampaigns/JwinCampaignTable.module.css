@@ -99,3 +99,42 @@
   background: #f3f4f6;
   color: #6b7280;
 }
+
+/* 게시 실패 상세 모달 — 사유 원문이 길어 줄바꿈을 살린다. */
+.failedPostsHint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.failedPostReason {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #b91c1c;
+}
+
+.errorText {
+  font-size: 13px;
+  color: #dc2626;
+}
+
+/* 클릭 가능한 경고 — 같은 모양을 유지하되 상세 모달을 연다. */
+.warningButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #b45309;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.warningButton:hover {
+  color: #92400e;
+}

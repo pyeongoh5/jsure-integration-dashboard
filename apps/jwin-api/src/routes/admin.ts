@@ -453,6 +453,33 @@ export async function adminRoutes(app: FastifyInstance) {
     return { activated: campaign.brands.length, blockers: [] };
   });
 
+  /**
+   * 시즌의 게시 실패 목록 — 목록 화면의 "게시 실패 N건" 경고를 누르면 띄우는 상세.
+   * 건수만으로는 재연동이 필요한지 X 장애였는지 가릴 수 없어 사유를 함께 돌려준다.
+   */
+  app.get<{ Params: { id: string } }>(
+    '/admin/campaigns/:id/failed-posts',
+    async (req, reply) => {
+      if (!requireAdmin(req, reply)) return;
+      const posts = await prisma.campaignPost.findMany({
+        where: { status: 'FAILED', campaign: { campaignId: req.params.id } },
+        orderBy: [{ dateJst: 'desc' }, { scheduledAt: 'desc' }],
+        include: { campaign: { include: { brandAccount: { select: { label: true } } } } },
+      });
+      return {
+        failedPosts: posts.map((post) => ({
+          id: post.id,
+          brandCampaignId: post.campaignId,
+          brandName: post.campaign.brandAccount?.label ?? '',
+          dateJst: post.dateJst,
+          scheduledAt: post.scheduledAt.toISOString(),
+          attempts: post.attempts,
+          lastError: post.lastError,
+        })),
+      };
+    },
+  );
+
   /** 시즌 삭제 영향도 — 참여 브랜드들의 데이터를 합산한다. */
   app.get<{ Params: { id: string } }>(
     '/admin/campaigns/:id/delete-impact',

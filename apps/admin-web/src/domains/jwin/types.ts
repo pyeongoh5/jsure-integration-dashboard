@@ -2,6 +2,7 @@
 export {
   AdminCampaignListItemSchema,
   AdminCampaignListSchema,
+  AdminFailedPostListSchema,
   AdminCampaignCreateSchema,
   AdminCampaignPatchSchema,
   AdminCampaignDetailSchema,
@@ -45,6 +46,8 @@ export {
 export type {
   AdminCampaignListItem,
   AdminCampaignList,
+  AdminFailedPost,
+  AdminFailedPostList,
   AdminCampaignCreate,
   AdminCampaignPatch,
   AdminCampaignDetail,

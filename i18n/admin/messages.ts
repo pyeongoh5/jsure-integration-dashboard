@@ -80,6 +80,26 @@ export const adminMessages = {
     },
   },
   jwin: {
+    failedPosts: {
+      title: { ko: "게시 실패 상세", en: "Failed post details", ja: "投稿失敗の詳細" },
+      hint: {
+        ko: "재시도 3회를 모두 소진해 게시가 확정 실패한 건입니다. 사유가 토큰 관련이면 브랜드 계정을 재연동하세요.",
+        en: "Posts that used up all three retries. If the reason involves tokens, reconnect the brand account.",
+        ja: "3回の再試行をすべて使い切り、投稿が失敗で確定した件です。理由がトークン関連ならブランドアカウントを再連携してください。",
+      },
+      empty: { ko: "실패한 게시가 없습니다.", en: "No failed posts.", ja: "失敗した投稿はありません。" },
+      loadFailed: {
+        ko: "실패 목록을 불러오지 못했습니다.",
+        en: "Could not load the failure list.",
+        ja: "失敗一覧を読み込めませんでした。",
+      },
+      columns: {
+        brand: { ko: "브랜드", en: "Brand", ja: "ブランド" },
+        scheduledAt: { ko: "게시 예정 (JST)", en: "Scheduled (JST)", ja: "投稿予定 (JST)" },
+        attempts: { ko: "시도", en: "Attempts", ja: "試行" },
+        reason: { ko: "실패 사유", en: "Reason", ja: "失敗理由" },
+      },
+    },
     common: {
       loading: { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" },
       cancel: { ko: "취소", en: "Cancel", ja: "キャンセル" },

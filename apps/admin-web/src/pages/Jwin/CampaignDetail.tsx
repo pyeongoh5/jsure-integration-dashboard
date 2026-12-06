@@ -161,6 +161,7 @@ export function JwinCampaignDetail() {
 
             <JwinBrandCampaignTable
               rows={brands}
+              campaignId={form.detail.id}
               onRowClick={(brandCampaignId) =>
                 navigate(`/jwin/brand-campaigns/${brandCampaignId}`)
               }

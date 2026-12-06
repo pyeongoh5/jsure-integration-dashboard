@@ -1,6 +1,7 @@
 import { jwinApi } from "@/lib/api";
 import {
   AdminCampaignListSchema,
+  AdminFailedPostListSchema,
   AdminCampaignDetailSchema,
   AdminCampaignActivateResponseSchema,
   AdminCampaignDeleteImpactSchema,
@@ -21,6 +22,7 @@ import {
   AdminPrizeSchema,
   AdminWinnerSchema,
   type AdminCampaignList,
+  type AdminFailedPostList,
   type AdminCampaignDetail,
   type AdminCampaignActivateResponse,
   type AdminCampaignDeleteImpact,
@@ -57,6 +59,11 @@ import {
 export async function fetchCampaigns(): Promise<AdminCampaignList> {
   const response = await jwinApi.get(`/admin/campaigns`);
   return AdminCampaignListSchema.parse(response.data);
+}
+
+export async function fetchFailedPosts(campaignId: string): Promise<AdminFailedPostList> {
+  const response = await jwinApi.get(`/admin/campaigns/${campaignId}/failed-posts`);
+  return AdminFailedPostListSchema.parse(response.data);
 }
 
 export async function fetchCampaign(campaignId: string): Promise<AdminCampaignDetail> {

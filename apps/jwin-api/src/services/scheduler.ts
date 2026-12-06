@@ -252,11 +252,15 @@ export async function publishDuePosts(): Promise<void> {
 /**
  * 브랜드 토큰 주기 점검.
  *
- * 토큰이 죽었는지는 써 봐야 안다 — 게시가 하루 1회라, 그때까지 어드민 화면은
- * "연동됨"으로 남아 운영자가 모른 채 지나간다. 갱신을 미리 돌려 실패를 드러낸다.
+ * 토큰이 죽었는지는 갱신을 해 봐야만 안다. "만료 임박일 때만 갱신" 규칙을 그대로
+ * 두면 게시 시각이 되어서야 드러나고, 그때는 이미 그날 게시가 실패한 뒤다 —
+ * 실제로 두 달 전에 만료된 토큰이 "연동됨"으로 남아 있었다.
  *
- * getBrandAccessToken 은 만료가 임박하지 않으면 갱신하지 않으므로, 대부분의 점검은
- * 호출 없이 끝난다. 실패 기록(refreshFailedAt)도 그 함수가 맡는다.
+ * 그래서 만료가 멀어도 갱신을 강제한다. access token 이 항상 1시간 이내로 신선해져
+ * 게시 시점에는 유효하고, refresh token 이 죽으면 최대 1시간 안에 드러난다.
+ * 멀쩡한 토큰도 매시간 회전하지만 X 가 허용하는 정상 동작이다.
+ *
+ * 실패 기록(refreshFailedAt)은 getBrandAccessToken 이 맡는다.
  */
 export async function checkBrandTokens(): Promise<void> {
   const prisma = getPrisma();
@@ -265,7 +269,7 @@ export async function checkBrandTokens(): Promise<void> {
   });
   for (const account of accounts) {
     // 한 계정의 실패가 나머지 점검을 막지 않는다 — 기록은 이미 끝난 상태다.
-    await getBrandAccessToken(account).catch(() => {});
+    await getBrandAccessToken(account, true).catch(() => {});
   }
 }
 

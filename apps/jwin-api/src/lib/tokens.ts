@@ -25,11 +25,21 @@ export function requiresReconnect(error: unknown): boolean {
   return error instanceof XApiError && error.status >= 400 && error.status < 500;
 }
 
-export async function getBrandAccessToken(account: BrandXAccount): Promise<string> {
+/**
+ * @param force 만료가 멀어도 갱신을 시도한다.
+ *
+ * 주기 점검에서 쓴다. refresh token 이 죽었는지는 갱신을 해 봐야만 알 수 있어서,
+ * "만료 임박일 때만 갱신" 규칙을 그대로 두면 게시 시각이 되어서야 드러난다 —
+ * 실제로 두 달간 죽은 토큰이 "연동됨"으로 남아 있었다.
+ */
+export async function getBrandAccessToken(
+  account: BrandXAccount,
+  force = false,
+): Promise<string> {
   if (!account.encryptedAccessToken || !account.encryptedRefreshToken || !account.accessTokenExpiresAt) {
     throw new Error('브랜드 계정이 연동되지 않았습니다');
   }
-  if (account.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
+  if (!force && account.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
     return decrypt(account.encryptedAccessToken);
   }
   const prisma = getPrisma();

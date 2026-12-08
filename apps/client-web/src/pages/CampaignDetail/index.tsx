@@ -16,6 +16,7 @@ import { PageHeader } from "../../components/composites/PageHeader";
 import { PrimaryButton } from "../../components/composites/PrimaryButton";
 import { t } from "@i18n";
 import styles from "./CampaignDetail.module.css";
+import { SNS_ICON } from "@/domains/campaign/snsIcon";
 
 const SNS_ROW_CLASS: Record<CampaignSubType, string | undefined> = {
   INSTAGRAM: styles.snsRowInstagram,
@@ -26,17 +27,6 @@ const SNS_ROW_CLASS: Record<CampaignSubType, string | undefined> = {
   LIPS: undefined,
   ATCOSME: undefined,
   SURVEY: undefined,
-};
-
-const SNS_ICON: Record<CampaignSubType, string> = {
-  INSTAGRAM: "fa-brands fa-instagram",
-  TIKTOK: "fa-brands fa-tiktok",
-  YOUTUBE: "fa-brands fa-youtube",
-  X: "fa-brands fa-x-twitter",
-  QOO10: "fa-solid fa-bag-shopping",
-  LIPS: "fa-solid fa-heart",
-  ATCOSME: "fa-solid fa-star",
-  SURVEY: "fa-solid fa-clipboard-list",
 };
 
 /** 모집 행 표시명. 앙케이트는 채널이 아니라 캠페인 종류라 번역된 이름을 쓴다. */

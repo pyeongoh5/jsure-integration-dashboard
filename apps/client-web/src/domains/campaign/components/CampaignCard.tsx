@@ -8,6 +8,7 @@ import {
 import { t } from "@i18n";
 import { rewardRangeJpy, campaignRecruitClosure } from "../utils";
 import styles from "./CampaignCard.module.css";
+import { SNS_ICON } from "../snsIcon";
 
 function categoryLabel(category: InfluencerCampaignCard["category"]): string {
   switch (category) {
@@ -34,17 +35,6 @@ function snsChipClass(subType: CampaignSubType) {
       return undefined;
   }
 }
-
-const SNS_ICON: Record<CampaignSubType, string> = {
-  INSTAGRAM: "fa-brands fa-instagram",
-  TIKTOK: "fa-brands fa-tiktok",
-  YOUTUBE: "fa-brands fa-youtube",
-  X: "fa-brands fa-x-twitter",
-  QOO10: "fa-solid fa-bag-shopping",
-  LIPS: "fa-solid fa-heart",
-  ATCOSME: "fa-solid fa-star",
-  SURVEY: "fa-solid fa-clipboard-list",
-};
 
 const SNS_FOLLOWER_LABEL: Record<CampaignSubType, string> = {
   INSTAGRAM: t("campaign.card.followerLabel"),

@@ -642,8 +642,8 @@ export const messages = {
       condPrefix: { jp: "応募条件: ", kr: "응모 조건: " },
       followerMinSuffix: { jp: "人以上", kr: "명 이상" },
       noLimit: { jp: "制限なし", kr: "제한 없음" },
-      currentPrefix: { jp: "（現在: ", kr: " (현재: " },
-      currentSuffix: { jp: "人）", kr: "명)" },
+      currentPrefix: { jp: " ・ 現在 ", kr: " · 현재 " }, // new
+      currentSuffix: { jp: "人", kr: "명" }, // new
       notRegistered: { jp: "（アカウント未登録）", kr: " (계정 미등록)" },
       instagramPostTypeTitle: { jp: "Instagram 投稿タイプ", kr: "Instagram 게시 유형" },
       selectPostType: { jp: "投稿タイプを選択してください", kr: "게시 유형을 선택해 주세요" },
@@ -651,6 +651,21 @@ export const messages = {
       selectProductOption: {
         jp: "オプションを選択してください",
         kr: "옵션을 선택해 주세요",
+      }, // new
+      multipleChoice: { jp: "複数選択", kr: "복수 선택" }, // new
+      qualified: { jp: "条件達成", kr: "충족" }, // new
+      campaignLabel: { jp: "応募キャンペーン", kr: "응모 캠페인" }, // new
+      productOptionsDesc: {
+        jp: "受け取りたいオプションを選んでください",
+        kr: "받고 싶은 옵션을 골라주세요",
+      }, // new
+      addressSectionDesc: {
+        jp: "この住所に商品が届きます",
+        kr: "이 주소로 상품이 배송됩니다",
+      }, // new
+      confirmSectionDesc: {
+        jp: "すべて確認のうえ応募してください",
+        kr: "모두 확인한 뒤 응모해 주세요",
       }, // new
       addressTitle: { jp: "お届け先住所", kr: "배송지 주소" },
       confirmAddress: { jp: "この住所で受け取ります", kr: "이 주소로 수령합니다" },

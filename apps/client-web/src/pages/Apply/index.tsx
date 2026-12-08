@@ -19,6 +19,7 @@ import {
   type PublishWindowText,
 } from "@/domains/application";
 import { fetchMe } from "@/domains/auth";
+import { SNS_ICON } from "@/domains/campaign/snsIcon";
 import { t } from "@i18n";
 import { PageHeader } from "../../components/composites/PageHeader";
 import { PrimaryButton } from "../../components/composites/PrimaryButton";
@@ -121,15 +122,64 @@ const INSTAGRAM_POST_TYPE_LABEL: Record<InstagramPostType, string> = {
   REELS: t("pages.apply.instagramReels"),
 };
 
+/** 제품 옵션 토글 — 복수 선택은 추가/해제, 단일 선택은 교체. */
+function toggleProductOptionValue(
+  selected: string[],
+  value: string,
+  multiple: boolean,
+): string[] {
+  if (!multiple) return [value];
+  return selected.includes(value)
+    ? selected.filter((entry) => entry !== value)
+    : [...selected, value];
+}
+
+/** 서브타입별 아이콘 브랜드 색. 해당 없는 서브타입은 기본 회색을 쓴다. */
+function snsIconClass(subType: CampaignSubType): string | undefined {
+  switch (subType) {
+    case "INSTAGRAM":
+      return styles.snsIconInstagram;
+    case "TIKTOK":
+      return styles.snsIconTiktok;
+    case "X":
+      return styles.snsIconX;
+    case "YOUTUBE":
+      return styles.snsIconYoutube;
+    default:
+      return undefined;
+  }
+}
+
+/** 섹션 헤더 — 순번 배지 + 제목 + 보조 설명. (모든 섹션이 필수라 필수 표시는 두지 않는다) */
+function SectionHead({
+  no,
+  title,
+  desc,
+}: {
+  no?: number;
+  title: string;
+  desc?: string;
+}) {
+  return (
+    <div className={styles.secHead}>
+      {no !== undefined && <span className={styles.stepNo}>{no}</span>}
+      <div className={styles.secHeadText}>
+        <h3>{title}</h3>
+        {desc && <p className={styles.secDesc}>{desc}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function Apply() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const [agreed, setAgreed] = useState<Set<string>>(new Set());
   const [selectedSns, setSelectedSns] = useState<Set<CampaignSubType>>(new Set());
   const [instagramPostType, setInstagramPostType] = useState<InstagramPostType | null>(null);
-  // 제품 옵션 선택값 — 옵션명 → 선택한 값.
+  // 제품 옵션 선택값 — 옵션명 → 선택한 값 목록. 단일 선택 그룹은 항상 1개.
   const [productOptionValues, setProductOptionValues] = useState<
-    Record<string, string>
+    Record<string, string[]>
   >({});
   const [error, setError] = useState<string | null>(null);
   const [addressConfirmed, setAddressConfirmed] = useState(false);
@@ -219,16 +269,35 @@ export function Apply() {
   }, [campaign.data]);
   const instagramPostTypeMissing = wantsInstagram && !instagramPostType;
 
-  // 제품 옵션(호수/사이즈 등) — 캠페인이 요구하는 그룹마다 1개씩 고른다.
+  // 제품 옵션(호수/사이즈 등) — 그룹마다 1개, multiple 그룹은 1개 이상 고른다.
+  // 서버 저장 형태가 그룹당 1행이라 복수 선택은 쉼표로 묶어 보낸다.
   const productOptionGroups = campaign.data?.productOptions ?? [];
   const productOptions = useMemo<ApplicationProductOption[]>(() => {
     return productOptionGroups.flatMap((group) => {
-      const value = productOptionValues[group.name];
-      return value ? [{ name: group.name, value }] : [];
+      const values = productOptionValues[group.name] ?? [];
+      if (values.length === 0) return [];
+      // 고른 순서가 아니라 캠페인에 설정된 순서로 묶는다.
+      const ordered = group.values.filter((value) => values.includes(value));
+      return [{ name: group.name, value: ordered.join(", ") }];
     });
   }, [productOptionGroups, productOptionValues]);
   const productOptionMissing =
     productOptions.length !== productOptionGroups.length;
+
+  // 섹션 노출 조건 — 아래 렌더와 순번 계산이 같은 값을 쓰도록 한 번만 정의한다.
+  const showSnsStep = !isFakePurchaseCampaign && !isSurveyCampaign;
+  const showPostTypeStep = wantsInstagram && allowedInstagramPostTypes.length > 0;
+  const showProductOptionStep = productOptionGroups.length > 0;
+  const showAddressStep = !isFakePurchaseCampaign;
+  // 캠페인마다 섹션 구성이 달라서 실제로 보이는 섹션만 세어 1부터 매긴다.
+  const stepKeys = [
+    showSnsStep ? "sns" : null,
+    showPostTypeStep ? "postType" : null,
+    showProductOptionStep ? "productOptions" : null,
+    showAddressStep ? "address" : null,
+    "confirm",
+  ].filter((key): key is string => key !== null);
+  const stepNo = (key: string) => stepKeys.indexOf(key) + 1;
 
   // 옵션 선택은 (subType, option) 배열로 전송 — 보수 계산에도 동일 형태를 사용.
   const selectedOptions = useMemo<{ subType: CampaignSubType; option: string }[]>(() => {
@@ -333,16 +402,26 @@ export function Apply() {
       <PageHeader showBack title={t("pages.apply.title")} />
       <div className={styles.body}>
         <div className={styles.cam}>
-          <div className={styles.camTitle}>{campaign.data.title}</div>
-          {/* 서브타입/옵션 미선택이면 금액 미확정 — "-" 로 표기 */}
-          <div className={styles.camReward}>
-            {rewardJpy === null ? "-" : formatYen(rewardJpy)} {/* new */}
+          {campaign.data.thumbnailUrl && ( // new
+            <img
+              className={styles.camThumb}
+              src={campaign.data.thumbnailUrl}
+              alt=""
+            />
+          )}
+          <div>
+            <div className={styles.camLabel}>{t("pages.apply.campaignLabel")}</div> {/* new */}
+            <div className={styles.camTitle}>{campaign.data.title}</div>
+            {/* 서브타입/옵션 미선택이면 금액 미확정 — "-" 로 표기 */}
+            <div className={styles.camReward}>
+              {rewardJpy === null ? "-" : formatYen(rewardJpy)} {/* new */}
+            </div>
           </div>
         </div>
 
         {isFakePurchaseCampaign && (
           <section className={styles.sec}>
-            <h3>{t("pages.apply.fakePurchaseSectionTitle")}</h3>
+            <SectionHead title={t("pages.apply.fakePurchaseSectionTitle")} /> {/* new */}
             {campaign.data.recruits.map((r) => (
               <div key={r.subType} className={styles.snsCond}>
                 {t("campaign.detail.productPrice")}: ¥
@@ -352,9 +431,12 @@ export function Apply() {
           </section>
         )}
         {/* SIMPLE_REVIEW 도 SNS 처럼 서브타입 선택 UI 노출. 앙케이트는 선택할 채널이 없다. */}
-        {!isFakePurchaseCampaign && !isSurveyCampaign && (
+        {showSnsStep && (
           <section className={styles.sec}>
-            <h3>{t("pages.apply.snsSectionTitle")}</h3>
+            <SectionHead // new
+              no={stepNo("sns")}
+              title={t("pages.apply.snsSectionTitle")}
+            />
             {requiredNotQualified.length > 0 ? ( // 필수 서브타입 자격 미달이 우선
               <p style={{ color: "#ef4444", fontSize: 13 }}>
                 {t("pages.apply.requiredNotQualifiedPrefix")}
@@ -382,13 +464,11 @@ export function Apply() {
                           disabled ? styles.snsItemDisabled : ""
                         } ${isSelected ? styles.snsItemSelected : ""}`}
                       >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          disabled={disabled}
-                          onChange={() => toggleSns(r.subType)}
-                        />
-                        <div className={styles.snsInfo}>
+                        <div className={styles.snsRow}> {/* new */}
+                          <i
+                            className={`${styles.snsIcon} ${snsIconClass(r.subType) ?? ""} ${SNS_ICON[r.subType]}`}
+                            aria-hidden="true"
+                          />
                           <div className={styles.snsName}>
                             {SNS_LABEL[r.subType]}
                             {isExcluded && (
@@ -407,6 +487,14 @@ export function Apply() {
                               </span>
                             )}
                           </div>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={disabled}
+                            onChange={() => toggleSns(r.subType)}
+                          />
+                        </div>
+                        <div className={styles.snsInfo}>
                           {isFakePurchaseSubType(r.subType) ? (
                             <div className={styles.snsCond}>
                               {t("campaign.detail.productPrice")}: ¥
@@ -416,19 +504,32 @@ export function Apply() {
                             <div className={styles.snsCond}>{SNS_LABEL[r.subType]}</div>
                           ) : (
                             <div className={styles.snsCond}>
-                              {t("pages.apply.condPrefix")}
-                              {SNS_FOLLOWER_LABEL[r.subType]}{" "}
-                              {r.minFollowers > 0
-                                ? `${r.minFollowers.toLocaleString("ja-JP")}${t("pages.apply.followerMinSuffix")}`
-                                : t("pages.apply.noLimit")}
-                              {myFollowers !== undefined && (
-                                <>
-                                  {t("pages.apply.currentPrefix")}
-                                  {myFollowers.toLocaleString("ja-JP")}
-                                  {t("pages.apply.currentSuffix")}
-                                </>
+                              {/* new — "팔로워 1,000명 이상 · 현재 12,333명" 형태, 숫자만 강조 */}
+                              <span>
+                                {SNS_FOLLOWER_LABEL[r.subType]}{" "}
+                                {r.minFollowers > 0 ? (
+                                  <>
+                                    <strong>{r.minFollowers.toLocaleString("ja-JP")}</strong>
+                                    {t("pages.apply.followerMinSuffix")}
+                                  </>
+                                ) : (
+                                  t("pages.apply.noLimit")
+                                )}
+                                {myFollowers !== undefined && (
+                                  <>
+                                    {t("pages.apply.currentPrefix")}
+                                    <strong>{myFollowers.toLocaleString("ja-JP")}</strong>
+                                    {t("pages.apply.currentSuffix")}
+                                  </>
+                                )}
+                                {myFollowers === undefined && t("pages.apply.notRegistered")}
+                              </span>
+                              {isQualifying && !isExcluded && (
+                                <span className={styles.snsCondOk}> {/* new */}
+                                  <i className="fa-solid fa-check" aria-hidden="true" />
+                                  {t("pages.apply.qualified")}
+                                </span>
                               )}
-                              {myFollowers === undefined && <>{t("pages.apply.notRegistered")}</>}
                             </div>
                           )}
                         </div>
@@ -441,9 +542,12 @@ export function Apply() {
           </section>
         )}
 
-        {wantsInstagram && allowedInstagramPostTypes.length > 0 && (
+        {showPostTypeStep && (
           <section className={styles.sec}>
-            <h3>{t("pages.apply.instagramPostTypeTitle")}</h3>
+            <SectionHead // new
+              no={stepNo("postType")}
+              title={t("pages.apply.instagramPostTypeTitle")}
+            />
             <ul className={styles.snsPick}>
               {allowedInstagramPostTypes.map((postType) => {
                 const isSelected = instagramPostType === postType;
@@ -457,14 +561,7 @@ export function Apply() {
                         isFull ? styles.snsItemDisabled : ""
                       } ${isSelected ? styles.snsItemSelected : ""}`}
                     >
-                      <input
-                        type="radio"
-                        name="instagram-post-type"
-                        checked={isSelected}
-                        disabled={isFull}
-                        onChange={() => setInstagramPostType(postType)}
-                      />
-                      <div className={styles.snsInfo}>
+                      <div className={styles.snsRow}> {/* new */}
                         <div className={styles.snsName}>
                           {INSTAGRAM_POST_TYPE_LABEL[postType]}
                           {isFull && (
@@ -473,6 +570,13 @@ export function Apply() {
                             </span>
                           )}
                         </div>
+                        <input
+                          type="radio"
+                          name="instagram-post-type"
+                          checked={isSelected}
+                          disabled={isFull}
+                          onChange={() => setInstagramPostType(postType)}
+                        />
                       </div>
                     </label>
                   </li>
@@ -485,43 +589,69 @@ export function Apply() {
           </section>
         )}
 
-        {productOptionGroups.length > 0 && (
+        {showProductOptionStep && (
           <section className={styles.sec}>
-            <h3>{t("pages.apply.productOptionsTitle")}</h3> {/* new */}
-            {productOptionGroups.map((group) => (
-              <div key={group.name}>
-                <div className={styles.snsCond}>{group.name}</div>
-                <ul className={styles.snsPick}>
-                  {group.values.map((value) => {
-                    const isSelected = productOptionValues[group.name] === value;
-                    return (
-                      <li key={value}>
-                        <label
-                          className={`${styles.snsItem} ${
-                            isSelected ? styles.snsItemSelected : ""
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name={`product-option-${group.name}`}
-                            checked={isSelected}
-                            onChange={() =>
-                              setProductOptionValues((prev) => ({
-                                ...prev,
-                                [group.name]: value,
-                              }))
-                            }
-                          />
-                          <div className={styles.snsInfo}>
-                            <div className={styles.snsName}>{value}</div>
-                          </div>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
+            <SectionHead // new
+              no={stepNo("productOptions")}
+              title={t("pages.apply.productOptionsTitle")}
+              desc={t("pages.apply.productOptionsDesc")}
+            />
+            {productOptionGroups.map((group) => {
+              const selected = productOptionValues[group.name] ?? [];
+              return (
+                <div key={group.name} className={styles.optionGroup}> {/* new */}
+                  <div className={styles.optionGroupHead}> {/* new */}
+                    <span className={styles.optionGroupName}>{group.name}</span> {/* new */}
+                    {group.multiple && (
+                      <span className={styles.optionGroupBadge}> {/* new */}
+                        {t("pages.apply.multipleChoice")}
+                      </span>
+                    )}
+                    <span className={styles.optionGroupCount}> {/* new */}
+                      <span
+                        className={
+                          selected.length > 0 ? styles.optionGroupCountOn : ""
+                        }
+                      >
+                        {selected.length}
+                      </span>
+                      {` / ${group.values.length}`}
+                    </span>
+                  </div>
+                  <ul className={styles.optionGrid}>
+                    {group.values.map((value) => {
+                      const isSelected = selected.includes(value);
+                      return (
+                        <li key={value}>
+                          <label
+                            className={`${styles.optionItem} ${
+                              isSelected ? styles.optionItemSelected : ""
+                            }`}
+                          >
+                            <span>{value}</span>
+                            <input
+                              type={group.multiple ? "checkbox" : "radio"}
+                              name={`product-option-${group.name}`}
+                              checked={isSelected}
+                              onChange={() =>
+                                setProductOptionValues((prev) => ({
+                                  ...prev,
+                                  [group.name]: toggleProductOptionValue(
+                                    prev[group.name] ?? [],
+                                    value,
+                                    group.multiple,
+                                  ),
+                                }))
+                              }
+                            />
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
             {productOptionMissing && (
               <p style={{ color: "#ef4444", fontSize: 13 }}>
                 {t("pages.apply.selectProductOption")} {/* new */}
@@ -530,9 +660,13 @@ export function Apply() {
           </section>
         )}
 
-        {!isFakePurchaseCampaign && ( // SNS/단순 리뷰: 배송이 있으므로 주소 확인 노출
+        {showAddressStep && ( // SNS/단순 리뷰: 배송이 있으므로 주소 확인 노출
           <section className={styles.sec}>
-            <h3>{t("pages.apply.addressTitle")}</h3>
+            <SectionHead // new
+              no={stepNo("address")}
+              title={t("pages.apply.addressTitle")}
+              desc={t("pages.apply.addressSectionDesc")}
+            />
             {me.data?.address ? (
               <>
                 <div className={styles.address}>
@@ -579,7 +713,11 @@ export function Apply() {
         )}
 
         <section className={styles.sec}>
-          <h3>{t("pages.apply.confirmSectionTitle")}</h3>
+          <SectionHead // new
+            no={stepNo("confirm")}
+            title={t("pages.apply.confirmSectionTitle")}
+            desc={t("pages.apply.confirmSectionDesc")}
+          />
           {activeConfirmKeys.map((k) => (
             <label key={k} className={styles.chk}>
               <input type="checkbox" checked={agreed.has(k)} onChange={() => toggleAgree(k)} />

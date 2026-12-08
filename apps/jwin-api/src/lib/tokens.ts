@@ -26,23 +26,45 @@ export function requiresReconnect(error: unknown): boolean {
 }
 
 /**
- * @param force 만료가 멀어도 갱신을 시도한다.
+ * 갱신 점유.
  *
- * 주기 점검에서 쓴다. refresh token 이 죽었는지는 갱신을 해 봐야만 알 수 있어서,
- * "만료 임박일 때만 갱신" 규칙을 그대로 두면 게시 시각이 되어서야 드러난다 —
- * 실제로 두 달간 죽은 토큰이 "연동됨"으로 남아 있었다.
+ * X 의 refresh token 은 1회용이고, 이미 쓴 토큰을 또 보내면 X 가 토큰 체인 전체를
+ * 무효화한다(재사용 감지). 재배포로 구·신 컨테이너가 겹친 몇 초 동안 양쪽이 같은
+ * 토큰으로 갱신을 시도해 실제로 토큰이 죽었다 — 그 뒤로는 재연결 외에 복구가 없다.
+ *
+ * updatedAt 을 조건으로 건 조건부 UPDATE 라, 먼저 도착한 쪽만 참을 받는다.
+ * 전용 잠금 컬럼을 두지 않은 것은 갱신이 하루 몇 번뿐이라 경합 자체가 드물기 때문이다.
  */
-export async function getBrandAccessToken(
-  account: BrandXAccount,
-  force = false,
-): Promise<string> {
+async function claimRefresh(account: BrandXAccount): Promise<boolean> {
+  const claimed = await getPrisma().brandXAccount.updateMany({
+    where: { id: account.id, updatedAt: account.updatedAt },
+    // 값은 그대로 두고 updatedAt 만 민다 — 이 UPDATE 자체가 점유 표시다.
+    data: { refreshFailCount: account.refreshFailCount },
+  });
+  return claimed.count === 1;
+}
+
+/**
+ * 브랜드 access token. 만료가 임박했을 때만 갱신한다.
+ *
+ * 갱신 횟수가 곧 사고 확률이다 — 한 번이라도 어긋나면 토큰 체인이 끊어져 재연결이
+ * 필요해진다. 상태를 미리 알겠다고 갱신을 늘렸다가 토큰을 죽인 적이 있어(2026-12-07),
+ * 필요한 순간에만 갱신한다.
+ */
+export async function getBrandAccessToken(account: BrandXAccount): Promise<string> {
   if (!account.encryptedAccessToken || !account.encryptedRefreshToken || !account.accessTokenExpiresAt) {
     throw new Error('브랜드 계정이 연동되지 않았습니다');
   }
-  if (!force && account.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
+  if (account.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
     return decrypt(account.encryptedAccessToken);
   }
   const prisma = getPrisma();
+  if (!(await claimRefresh(account))) {
+    // 다른 쪽이 갱신 중 — 같은 토큰을 또 보내면 체인이 끊어진다. 그 결과를 읽어 쓴다.
+    const fresh = await prisma.brandXAccount.findUnique({ where: { id: account.id } });
+    if (fresh?.encryptedAccessToken) return decrypt(fresh.encryptedAccessToken);
+    throw new Error('브랜드 계정이 연동되지 않았습니다');
+  }
   try {
     const next = await refreshTokens(decrypt(account.encryptedRefreshToken));
     await prisma.brandXAccount.update({

@@ -45,8 +45,6 @@ export function startScheduler(): void {
 
   // 프로세스 기동 시에도 즉시 한 번 (재배포로 크론을 놓친 경우 대비)
   void materializeTodayPosts().catch(logError('materialize'));
-  // 배포 직후 어드민 화면이 맞는 연동 상태를 보여주도록 한 번 점검한다.
-  void checkBrandTokens().catch(logError('token-check'));
 }
 
 const logError = (job: string) => (error: unknown) =>
@@ -252,13 +250,13 @@ export async function publishDuePosts(): Promise<void> {
 /**
  * 브랜드 토큰 주기 점검.
  *
- * 토큰이 죽었는지는 갱신을 해 봐야만 안다. "만료 임박일 때만 갱신" 규칙을 그대로
- * 두면 게시 시각이 되어서야 드러나고, 그때는 이미 그날 게시가 실패한 뒤다 —
- * 실제로 두 달 전에 만료된 토큰이 "연동됨"으로 남아 있었다.
+ * 만료가 임박한 토큰만 갱신한다. 갱신을 강제해 상태를 미리 알아내려 했다가 토큰을
+ * 죽인 적이 있다(2026-12-07) — X 의 refresh token 은 1회용이라 갱신 횟수가 곧
+ * 사고 확률이고, 재배포로 프로세스가 겹친 순간 체인이 끊어졌다.
  *
- * 그래서 만료가 멀어도 갱신을 강제한다. access token 이 항상 1시간 이내로 신선해져
- * 게시 시점에는 유효하고, refresh token 이 죽으면 최대 1시간 안에 드러난다.
- * 멀쩡한 토큰도 매시간 회전하지만 X 가 허용하는 정상 동작이다.
+ * 그래서 이 점검이 하는 일은 "게시 시각 전에 갱신을 끝내 두는 것"이다. 게시 직전에
+ * 처음 갱신하다 실패하면 그날 게시가 통째로 빠지지만, 미리 갱신해 두면 실패가
+ * 어드민 화면(재연동 필요)에 먼저 드러난다.
  *
  * 실패 기록(refreshFailedAt)은 getBrandAccessToken 이 맡는다.
  */
@@ -269,7 +267,7 @@ export async function checkBrandTokens(): Promise<void> {
   });
   for (const account of accounts) {
     // 한 계정의 실패가 나머지 점검을 막지 않는다 — 기록은 이미 끝난 상태다.
-    await getBrandAccessToken(account, true).catch(() => {});
+    await getBrandAccessToken(account).catch(() => {});
   }
 }
 

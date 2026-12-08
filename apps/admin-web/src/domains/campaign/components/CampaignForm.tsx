@@ -14,7 +14,10 @@ import { ReferenceMediaUrlList } from "./ReferenceMediaUrlList";
 import { ExcludedCampaignsPicker } from "./ExcludedCampaignsPicker";
 import { AudienceInfluencerPicker } from "./AudienceInfluencerPicker";
 import { CampaignAudienceList } from "./CampaignAudienceList";
-import { ProductOptionsEditor } from "./ProductOptionsEditor";
+import {
+  ProductOptionsEditor,
+  type ProductOptionItemError,
+} from "./ProductOptionsEditor";
 import { SurveySelectField } from "./SurveySelectField";
 import { TagsInput } from "@/components/composites";
 import { useInfluencerTags } from "@/domains/influencer";
@@ -96,6 +99,7 @@ interface PerItemErrors {
   referenceMediaUrls?: Record<number, string>;
   productDetailUrls?: Record<number, string>;
   recruits?: Record<number, RecruitItemError>;
+  productOptions?: Record<number, ProductOptionItemError>;
 }
 
 type Props = {
@@ -430,12 +434,28 @@ export function CampaignForm({
               [index]: target,
             };
           }
+        } else if (pathHead === "productOptions" && Number.isInteger(index)) {
+          const sub = value as Record<string, { message?: unknown }>;
+          const target: ProductOptionItemError = {};
+          for (const subKey of ["name", "values"] as const) {
+            const message = sub[subKey]?.message;
+            if (typeof message === "string") {
+              target[subKey] = message;
+            }
+          }
+          if (Object.keys(target).length > 0) {
+            items.productOptions = {
+              ...(items.productOptions ?? {}),
+              [index]: target,
+            };
+          }
         }
       }
     };
     flatten(fieldErrors.referenceMediaUrls, "referenceMediaUrls");
     flatten(fieldErrors.productDetailUrls, "productDetailUrls");
     flatten(fieldErrors.recruits, "recruits");
+    flatten(fieldErrors.productOptions, "productOptions");
     setPerItemErrors(items);
 
     // render 후 첫 에러 element 로 스크롤 + 포커스
@@ -1113,6 +1133,7 @@ export function CampaignForm({
                 value={field.value ?? []}
                 onChange={field.onChange}
                 disabled={submitting}
+                errors={perItemErrors.productOptions}
               />
             )}
           />

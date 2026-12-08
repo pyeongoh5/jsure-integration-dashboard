@@ -255,6 +255,13 @@
   align-items: center;
 }
 
+/* 제품 옵션 한 행 — 입력 줄 아래에 에러가 전체 폭으로 깔리도록 세로로 묶는다. */
+.optionRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* 제품 옵션 행의 복수 선택 토글 — 입력칸에 밀려 라벨이 세로로 꺾이지 않게 고정 폭. */
 .optionMultiple {
   flex: 0 0 auto;

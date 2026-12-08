@@ -36,13 +36,22 @@ type ActionHandlers = {
   onForceCancel: (applicant: Applicant) => void;
 };
 
+/**
+ * 상세 다이얼로그를 열 수 있는 카테고리.
+ * 가구매는 주문번호·영수증을, 앙케이트는 응모 이미지를 여기서만 볼 수 있다
+ * (앙케이트는 응모 시 이미지 첨부가 필수라 승인 판단에 직접 쓰인다).
+ */
+const CATEGORIES_WITH_DETAIL: Applicant["category"][] = [
+  "FAKE_PURCHASE",
+  "SURVEY",
+];
+
 function renderActions(applicant: Applicant, handlers: ActionHandlers, t: TranslateFunction) {
-  const detailButton =
-    applicant.category === "FAKE_PURCHASE" ? (
-      <Button variant="secondary" size="sm" onClick={() => handlers.onDetail(applicant)}>
-        {t("domains.application.applicants.actions.detail")}
-      </Button>
-    ) : null;
+  const detailButton = CATEGORIES_WITH_DETAIL.includes(applicant.category) ? (
+    <Button variant="secondary" size="sm" onClick={() => handlers.onDetail(applicant)}>
+      {t("domains.application.applicants.actions.detail")}
+    </Button>
+  ) : null;
   // 메모·이력·참여 취소는 자주 쓰지 않는데 자리를 많이 먹어 단계별 주요 액션을
   // 가린다. 더보기로 접어 액션 칸에는 그 단계에서 실제로 누를 버튼만 남긴다.
   //

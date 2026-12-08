@@ -55,17 +55,20 @@ interface Props {
 }
 
 export function ApplicationStepper({ stage, category }: Props) {
+  // 반려·취소는 진행이 멈춘 상태라 단계를 그리지 않는다. 상태는 헤더 배지와
+  // 하단 안내 문구가 이미 전하므로, 여기까지 표시하면 같은 말이 세 번 나온다.
+  if (stage === "REJECTED" || stage === "CANCELLED") return null;
+
   const current = stageProgressFor(category, stage);
   const total = stageTotalFor(category);
-  const terminal = stage === "REJECTED" || stage === "CANCELLED";
   const steps = STEPS_BY_CATEGORY[category];
 
   return (
     <div className={styles.stepper}>
       {steps.map((label, idx) => {
         const step = idx + 1;
-        const done = !terminal && step < current;
-        const active = !terminal && step === current;
+        const done = step < current;
+        const active = step === current;
         return (
           <div
             key={label}
@@ -76,13 +79,6 @@ export function ApplicationStepper({ stage, category }: Props) {
           </div>
         );
       })}
-      {terminal && (
-        <div className={styles.terminal}>
-          {stage === "REJECTED"
-            ? t("application.stepper.terminalRejected")
-            : t("application.stepper.terminalCancelled")}
-        </div>
-      )}
       <input type="hidden" value={total} />
     </div>
   );

@@ -201,6 +201,10 @@ export const messages = {
       SETTLED: { jp: "キャンペーン終了", kr: "캠페인 종료" },
       REJECTED: { jp: "未選定", kr: "미선정" },
       CANCELLED: { jp: "キャンセル", kr: "취소" },
+      AWAITING_ORDER: { jp: "注文待ち", kr: "주문 대기" },
+      AWAITING_REVIEW: { jp: "レビュー待ち", kr: "리뷰 대기" },
+      REVIEW_REJECTED: { jp: "レビュー差し戻し", kr: "리뷰 반려" },
+      AWAITING_SURVEY: { jp: "アンケート待ち", kr: "앙케이트 대기" },
     },
     dateFormat: {
       monthSuffix: { jp: "月", kr: "월" },
@@ -232,8 +236,6 @@ export const messages = {
       step6: { jp: "確認", kr: "검수" },
       step7: { jp: "精算待ち", kr: "정산 대기" },
       step8: { jp: "キャンペーン終了", kr: "캠페인 종료" },
-      terminalRejected: { jp: "未選定", kr: "미선정" },
-      terminalCancelled: { jp: "キャンセル", kr: "취소" },
       simpleReview: {
         step1: { jp: "応募", kr: "응모" },
         step2: { jp: "承認", kr: "승인" },

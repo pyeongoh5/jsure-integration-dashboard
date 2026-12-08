@@ -20,11 +20,13 @@ export const STAGE_LABEL: Record<ApplicationDisplayStage, string> = {
   SETTLED: t("application.stageLabel.SETTLED"),
   REJECTED: t("application.stageLabel.REJECTED"),
   CANCELLED: t("application.stageLabel.CANCELLED"),
-  AWAITING_ORDER: t("application.stage.awaitingOrder.heading"),
-  AWAITING_REVIEW: t("application.stage.awaitingReview.heading"),
+  // 배지는 상태를 한눈에 읽는 자리라 짧은 라벨만 쓴다. 섹션 제목용 heading
+  // ("리뷰 재제출이 필요합니다")을 그대로 넣으면 제목과 폭을 다퉈 제목이 쪼개진다.
+  AWAITING_ORDER: t("application.stageLabel.AWAITING_ORDER"),
+  AWAITING_REVIEW: t("application.stageLabel.AWAITING_REVIEW"),
   REVIEW_PENDING: t("application.stageLabel.REVIEWING"),
-  REVIEW_REJECTED: t("application.stage.reviewRejected.heading"),
-  AWAITING_SURVEY: t("application.stage.awaitingSurvey.heading"),
+  REVIEW_REJECTED: t("application.stageLabel.REVIEW_REJECTED"),
+  AWAITING_SURVEY: t("application.stageLabel.AWAITING_SURVEY"),
 };
 
 export const STAGE_VARIANT: Record<ApplicationDisplayStage, string> = {

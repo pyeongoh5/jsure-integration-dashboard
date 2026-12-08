@@ -5,7 +5,6 @@
   background: var(--color-bg-subtle);
   border-radius: 10px;
   padding: var(--space-3) var(--space-2);
-  position: relative;
 }
 
 .step {
@@ -41,6 +40,9 @@
 .label {
   font-size: 10px;
   margin-top: var(--space-1);
+  /* 칸이 좁아 두 줄이 되더라도 "캠페인 종/료" 처럼 어절 중간에서 끊기지 않게. */
+  word-break: keep-all;
+  line-height: 1.25;
 }
 
 .stepDone .label,
@@ -49,14 +51,3 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.terminal {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(254, 226, 226, 0.9);
-  color: var(--color-danger-text);
-  font-weight: var(--font-weight-bold);
-  border-radius: 10px;
-}

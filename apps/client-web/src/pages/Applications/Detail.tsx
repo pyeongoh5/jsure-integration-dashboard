@@ -192,13 +192,28 @@ export function ApplicationDetail() {
   });
 
   return (
-    <div>
+    <div className={styles.page}>
       {/* 제목은 바로 아래 본문 블록이 배지·보수와 함께 보여준다 — 헤더에 또 넣지 않는다. */}
       <PageHeader showBack />
       <div className={styles.top}>
-        <div className={styles.headRow}>
-          <div className={styles.title}>{data.campaignTitle}</div>
-          <StageBadge stage={stage} />
+        {/* 응모 폼(Apply)의 캠페인 카드와 같은 모양 — 썸네일로 어떤 안건인지 바로 안다. */}
+        <div className={styles.cam}>
+          {data.campaignThumbnailUrl && (
+            <img
+              className={styles.camThumb}
+              src={data.campaignThumbnailUrl}
+              alt="" // new
+            />
+          )}
+          <div className={styles.camBody}>
+            <div className={styles.headRow}>
+              <div className={styles.title}>{data.campaignTitle}</div>
+              <StageBadge stage={stage} />
+            </div>
+            <div className={styles.reward}>
+              ¥{data.rewardJpy.toLocaleString("ja-JP")}
+            </div>
+          </div>
         </div>
         {/* 어떤 서브타입·옵션(피드/릴스)으로 응모했는지 — 목록 카드와 같은 표기. */}
         <div className={styles.snsTags}>
@@ -208,7 +223,6 @@ export function ApplicationDetail() {
             </span>
           ))}
         </div>
-        <div className={styles.reward}>¥{data.rewardJpy.toLocaleString("ja-JP")}</div>
         {data.productOptions.length > 0 && (
           <div className={styles.msg}>
             {t("pages.applications.detail.productOptions")}:{" "}

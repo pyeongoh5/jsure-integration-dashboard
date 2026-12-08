@@ -35,6 +35,41 @@ Vercel 은 브랜치마다 **고정 URL** 을 발급한다 (`<project>-git-devel
 
 받아 적을 값: 운영 서비스의 `R2_*` 전부 (버킷명 포함)
 
+### 버킷 CORS 에 개발 URL 추가 (빠뜨리면 업로드만 실패한다)
+
+업로드는 브라우저가 presigned URL 로 **R2 에 직접 PUT** 한다. 그래서 API 의
+`CORS_ORIGIN` 과 별개로 **버킷 쪽 CORS** 에도 개발 URL 이 있어야 한다. 빠뜨리면
+`presign` 은 201 로 성공하는데 이어지는 PUT 만 CORS 에러로 죽어, 화면에는
+"アップロード中にエラーが発生しました" 만 뜬다.
+
+Cloudflare 대시보드 → R2 → `jsure-uploads` → **Settings → CORS Policy** 에
+client-web·admin-web 의 개발 고정 URL 을 `AllowedOrigins` 로 추가한다
+(`jsure-private` 도 같은 값으로).
+
+```json
+{
+  "AllowedOrigins": ["https://<client-web>-git-develop-<team>.vercel.app"],
+  "AllowedMethods": ["GET", "PUT", "HEAD"],
+  "AllowedHeaders": ["content-type"],
+  "MaxAgeSeconds": 3600
+}
+```
+
+등록됐는지는 프리플라이트로 바로 확인된다 — `204` + `Access-Control-Allow-Origin`
+이 돌아와야 한다. `403` 이면 아직 목록에 없는 것이다.
+
+```bash
+curl -s -i -X OPTIONS \
+  -H "Origin: https://<client-web>-git-develop-<team>.vercel.app" \
+  -H "Access-Control-Request-Method: PUT" \
+  -H "Access-Control-Request-Headers: content-type" \
+  "https://<account-id>.r2.cloudflarestorage.com/jsure-uploads/probe" \
+  | grep -iE "^HTTP|^access-control"
+```
+
+API 토큰에는 버킷 설정 권한이 없어 `GetBucketCors`/`PutBucketCors` 가 모두
+`AccessDenied` 다. 대시보드에서만 바꿀 수 있다.
+
 ## 2. LINE Login — 운영 채널에 개발 콜백 추가
 
 로그인은 운영 채널을 그대로 쓰고, **메시지 발송만 끈다**. 개발 채널을 따로 만들지

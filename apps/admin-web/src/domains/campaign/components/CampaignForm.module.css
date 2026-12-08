@@ -261,6 +261,18 @@
   align-items: center;
 }
 
+/* 제품 옵션 행의 복수 선택 토글 — 입력칸에 밀려 라벨이 세로로 꺾이지 않게 고정 폭. */
+.optionMultiple {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Checkbox 의 라벨은 자체 폰트 크기를 들고 있어 행 눈높이(13px)에 맞춰 덮는다. */
+.optionMultiple span {
+  font-size: 13px;
+  color: #6b7280;
+}
+
 .subLabel {
   font-size: 12px;
   color: #6b7280;

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CampaignProductOption } from "@jsure/shared";
-import { Button } from "@/components/ui";
+import { Button, Checkbox } from "@/components/ui";
 import { useT } from "@/lib/i18n";
 import styles from "./CampaignForm.module.css";
 
@@ -44,6 +44,11 @@ export function ProductOptionsEditor({
     next[index] = { ...next[index]!, values: parseValues(text) };
     onChange(next);
   };
+  const setMultiple = (index: number, multiple: boolean) => {
+    const next = value.slice();
+    next[index] = { ...next[index]!, multiple };
+    onChange(next);
+  };
   const removeAt = (index: number) => {
     const nextTexts = valueTexts.slice();
     nextTexts.splice(index, 1);
@@ -55,7 +60,7 @@ export function ProductOptionsEditor({
   const add = () => {
     if (value.length >= max) return;
     setValueTexts([...valueTexts, ""]);
-    onChange([...value, { name: "", values: [] }]);
+    onChange([...value, { name: "", values: [], multiple: false }]);
   };
 
   return (
@@ -80,6 +85,13 @@ export function ProductOptionsEditor({
             value={valueTexts[index] ?? group.values.join(", ")}
             disabled={disabled}
             onChange={(event) => setValues(index, event.target.value)}
+          />
+          <Checkbox
+            className={styles.optionMultiple}
+            checked={group.multiple}
+            disabled={disabled}
+            onChange={(checked) => setMultiple(index, checked)}
+            label={t("domains.campaign.productOptions.multiple")}
           />
           <Button
             variant="ghost"

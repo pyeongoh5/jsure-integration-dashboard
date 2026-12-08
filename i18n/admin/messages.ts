@@ -2406,9 +2406,9 @@ export const adminMessages = {
           ja: "商品オプション設定",
         },
         productOptionsHint: {
-          ko: "호수·사이즈처럼 응모 시 선택받을 옵션입니다. 추가하면 인플루언서가 응모할 때 반드시 하나를 골라야 합니다.",
+          ko: "호수·사이즈처럼 응모 시 선택받을 옵션입니다. 추가하면 인플루언서가 응모할 때 반드시 선택해야 합니다.",
           en: "Options the influencer must choose when applying (shade, size, etc.). Adding one makes the selection required.",
-          ja: "号数・サイズなど応募時に選んでもらうオプションです。追加するとインフルエンサーは応募時に必ず1つ選択します。",
+          ja: "号数・サイズなど応募時に選んでもらうオプションです。追加するとインフルエンサーは応募時に必ず選択します。",
         },
         sectionGuideline: { ko: "가이드라인", en: "Guidelines", ja: "ガイドライン" },
         guidelineLabel: {
@@ -2502,10 +2502,11 @@ export const adminMessages = {
           ja: "例: 19号, 21号, 23号",
         },
         valuesHint: {
-          ko: "쉼표(,)로 구분해 입력합니다.",
-          en: "Separate values with commas (,).",
-          ja: "カンマ（,）で区切って入力します。",
+          ko: "쉼표(,)로 구분해 입력합니다. 복수 선택을 켜면 응모자가 값을 여러 개 고를 수 있습니다.",
+          en: "Separate values with commas (,). With multi-select on, applicants can pick several values.",
+          ja: "カンマ（,）で区切って入力します。複数選択をオンにすると応募者が複数の値を選べます。",
         },
+        multiple: { ko: "복수 선택", en: "Multi-select", ja: "複数選択" },
         removeAria: {
           ko: "옵션 {index} 삭제",
           en: "Delete option {index}",

@@ -76,7 +76,8 @@ export const OPTION_SELECTABLE_SUB_TYPES: readonly CampaignSubType[] = [
 ];
 
 /**
- * 제품 옵션 그룹 — 응모 시 인플루언서가 그룹마다 값 1개를 고른다. (호수/사이즈/방문일시 등)
+ * 제품 옵션 그룹 — 응모 시 인플루언서가 그룹마다 값을 고른다. (호수/사이즈/방문일시 등)
+ * multiple 이면 복수 선택, 아니면 1개. 어느 쪽이든 최소 1개는 골라야 한다.
  * 게시물 타입(subTypeOptions)과는 다른 축이며 서브타입과 무관하게 캠페인 단위로 적용된다.
  */
 export const CampaignProductOptionSchema = z.object({
@@ -85,6 +86,8 @@ export const CampaignProductOptionSchema = z.object({
     .array(z.string().trim().min(1).max(50))
     .min(1, "옵션값을 1개 이상 입력해주세요")
     .max(30, "옵션값은 30개까지 입력할 수 있습니다"),
+  /** true 면 응모 시 값을 여러 개 고를 수 있다. 미지정(구 데이터)은 단일 선택. */
+  multiple: z.boolean().default(false),
 });
 export type CampaignProductOption = z.infer<typeof CampaignProductOptionSchema>;
 
@@ -121,7 +124,13 @@ export const CampaignProductOptionsInputSchema = z
  * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
  */
 export const CampaignProductOptionsResponseSchema = z
-  .array(z.object({ name: z.string(), values: z.array(z.string()) }))
+  .array(
+    z.object({
+      name: z.string(),
+      values: z.array(z.string()),
+      multiple: z.boolean().default(false),
+    }),
+  )
   .default([]);
 
 /**

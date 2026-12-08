@@ -47,3 +47,45 @@ h4 {
 p {
   margin: 0;
 }
+
+/*
+ * 선택 컨트롤 — 체크박스/라디오를 앱 전체에서 같은 모양으로 그린다.
+ * OS 기본 모양은 플랫폼마다 달라 카드·목록 안에서 혼자 튀었다.
+ * 체크박스는 둥근 네모 + 흰 체크 표시(인라인 SVG), 라디오는 원형 + 가운데 점 —
+ * 복수 선택과 단일 선택을 모양만으로 구분할 수 있게 둘을 다르게 둔다.
+ */
+:where(input[type="checkbox"], input[type="radio"]) {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-check);
+  background: var(--color-bg);
+  cursor: pointer;
+}
+
+:where(input[type="radio"]) {
+  border-radius: var(--radius-full);
+}
+
+:where(input[type="checkbox"], input[type="radio"]):checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+:where(input[type="checkbox"]):checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+
+:where(input[type="radio"]):checked {
+  box-shadow: inset 0 0 0 4px var(--color-bg);
+}
+
+:where(input[type="checkbox"], input[type="radio"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

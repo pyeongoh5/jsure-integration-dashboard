@@ -48,6 +48,8 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-full: 999px;
+  /* 선택 컨트롤(체크박스) 전용 — md(8px)·sm(4px) 사이의 둥근 네모 */
+  --radius-check: 7px;
 
   /* font */
   --font-size-xs: 11px;

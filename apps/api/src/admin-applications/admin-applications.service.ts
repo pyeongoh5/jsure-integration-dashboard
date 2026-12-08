@@ -23,6 +23,7 @@ import {
   type ApplicantFilter,
   type ApplicationStatus,
   type ApprovedApplicantExportResponse,
+  type AttachmentKind,
   type CampaignCategory,
   type CampaignSubType,
   type CancelReasonCategory,
@@ -1820,7 +1821,7 @@ type SubmissionRow = {
     insightSubmittedAt: Date | null;
     attachments: {
       id: string;
-      kind: "INSIGHT_SCREENSHOT" | "ORDER_RECEIPT" | "REVIEW_SCREENSHOT";
+      kind: AttachmentKind;
       objectKey: string;
       contentType: string;
       sizeBytes: number;

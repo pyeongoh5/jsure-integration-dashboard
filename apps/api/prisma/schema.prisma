@@ -834,6 +834,8 @@ enum AttachmentKind {
   INSIGHT_SCREENSHOT
   ORDER_RECEIPT
   REVIEW_SCREENSHOT
+  /// 응모 시점에 인플루언서가 올린 이미지(앙케이트 캠페인 필수). 어드민 응모자 검토에서 본다.
+  APPLY_IMAGE
 }
 
 enum LineTriggerSubType {

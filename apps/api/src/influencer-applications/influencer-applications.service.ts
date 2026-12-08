@@ -34,7 +34,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import { UploadsService } from "../uploads/uploads.service";
+import { applyImagePrefix, UploadsService } from "../uploads/uploads.service";
 import {
   deriveDisplayStage,
   deadlineFrom,
@@ -524,6 +524,7 @@ export class InfluencerApplicationsService {
     subTypesInput: CampaignSubType[],
     optionsInput: ApplicationOption[],
     productOptionsInput: ApplicationProductOption[],
+    attachmentsInput: AttachmentUploadInput[] = [],
   ): Promise<InfluencerApplication> {
     let subTypes = subTypesInput;
     const now = new Date();
@@ -815,6 +816,19 @@ export class InfluencerApplicationsService {
       });
     }
 
+    // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수다 — 무엇을 올릴지는 캠페인 본문에 적힌다.
+    if (campaign.category === "SURVEY" && attachmentsInput.length < 1) {
+      throw new BadRequestException({
+        code: "APPLY_IMAGE_REQUIRED",
+        message: "응모 이미지를 1장 이상 첨부해주세요",
+      });
+    }
+    // 접두사에 인플루언서 id 가 들어 있어, 남이 올린 객체를 가로채 첨부할 수 없다.
+    await this.uploads.verifyAttachmentUploads(
+      attachmentsInput,
+      applyImagePrefix(influencerId),
+    );
+
     const row = await this.prisma.campaignApplication.create({
       data: {
         campaignId,
@@ -822,6 +836,17 @@ export class InfluencerApplicationsService {
         subTypes,
         status: "APPLIED",
         productOptions,
+        attachments:
+          attachmentsInput.length > 0
+            ? {
+                create: attachmentsInput.map((attachment) => ({
+                  kind: "APPLY_IMAGE" as const,
+                  objectKey: attachment.objectKey,
+                  contentType: attachment.contentType,
+                  sizeBytes: attachment.sizeBytes,
+                })),
+              }
+            : undefined,
         options:
           normalizedOptions.length > 0
             ? {

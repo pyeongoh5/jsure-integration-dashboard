@@ -51,6 +51,18 @@ function extOf(contentType: string): string {
   }
 }
 
+/**
+ * 응모 첨부 이미지의 키 접두사. 응모 생성 시 이 접두사로 소유자를 확인하므로,
+ * 발급과 검증이 같은 규칙을 쓰도록 한곳에서 만든다.
+ */
+export function applyImagePrefix(influencerId: string): string {
+  return `attachments/apply/${influencerId}/`;
+}
+
+function applyImageObjectKey(influencerId: string, ext: string): string {
+  return `${applyImagePrefix(influencerId)}${randomUUID()}.${ext}`;
+}
+
 @Injectable()
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
@@ -144,6 +156,19 @@ export class UploadsService {
     if (body.sizeBytes > UPLOAD_MAX_BYTES) {
       throw new BadRequestException("파일 크기 한도를 초과했습니다");
     }
+
+    // 응모 전 첨부라 검사할 응모가 없다. 키에 인플루언서 id 를 넣어 두면 응모
+    // 생성 시점에 "내가 올린 객체인지" 를 경로만으로 확인할 수 있다.
+    if (body.kind === "APPLY_IMAGE") {
+      return this.buildAttachmentPresign(
+        applyImageObjectKey(influencerId, extOf(body.contentType)),
+        body,
+      );
+    }
+    if (!body.applicationId) {
+      throw new BadRequestException("응모를 찾을 수 없습니다");
+    }
+
     const application = await this.prisma.campaignApplication.findUnique({
       where: { id: body.applicationId },
       select: {
@@ -177,9 +202,17 @@ export class UploadsService {
       );
     }
 
-    const objectKey =
+    return this.buildAttachmentPresign(
       `attachments/${body.applicationId}/${body.kind}/` +
-      `${randomUUID()}.${extOf(body.contentType)}`;
+        `${randomUUID()}.${extOf(body.contentType)}`,
+      body,
+    );
+  }
+
+  private async buildAttachmentPresign(
+    objectKey: string,
+    body: { contentType: string; sizeBytes: number },
+  ): Promise<InfluencerAttachmentPresignResponse> {
     const uploadUrl = await this.r2.presignPut(
       {
         objectKey,

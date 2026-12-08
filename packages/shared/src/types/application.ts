@@ -117,6 +117,9 @@ export const AttachmentUploadInputSchema = z.object({
 });
 export type AttachmentUploadInput = z.infer<typeof AttachmentUploadInputSchema>;
 
+/** 응모 시 첨부할 수 있는 이미지 최대 장수. */
+export const MAX_APPLY_IMAGES = 5;
+
 /**
  * 응모하지 않은 채 자발적으로 함께 공유한 플랫폼.
  * OTHER 는 사용자가 platformName 에 이름을 직접 적는다.
@@ -326,6 +329,14 @@ export const CreateApplicationRequestSchema = z
     options: z.array(ApplicationOptionSchema).default([]),
     /** 제품 옵션 선택값. 캠페인이 요구하는 그룹 전체를 채워야 하며 검증은 서버가 한다. */
     productOptions: z.array(ApplicationProductOptionSchema).max(10).default([]),
+    /**
+     * 응모 시 첨부하는 이미지. 앙케이트 캠페인은 1장 이상 필수이며,
+     * 무엇을 찍어 올릴지는 캠페인 본문에 적힌다 — 필수 여부 판정은 서버가 한다.
+     */
+    attachments: z
+      .array(AttachmentUploadInputSchema)
+      .max(MAX_APPLY_IMAGES)
+      .default([]),
   })
   .superRefine((dto, ctx) => {
     const productOptionNames = dto.productOptions.map((entry) => entry.name);

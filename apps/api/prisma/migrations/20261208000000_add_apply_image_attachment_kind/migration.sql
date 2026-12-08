@@ -1,0 +1,1 @@
+ALTER TYPE "AttachmentKind" ADD VALUE 'APPLY_IMAGE';

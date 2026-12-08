@@ -88,15 +88,16 @@ export async function presignInfluencerAttachment(
 /**
  * 가구매 주문 명세서/리뷰 스크린샷 등 인플루언서 첨부 업로드.
  * kind 에 따라 objectKey prefix 가 결정된다.
+ * 응모 시 첨부(APPLY_IMAGE)는 아직 응모가 없어 applicationId 가 null 이다.
  */
 export async function uploadInfluencerAttachment(
-  applicationId: string,
+  applicationId: string | null,
   kind: AttachmentKind,
   file: File,
 ): Promise<AttachmentUploadInput> {
   const contentType = assertAllowed(file);
   const presign = await presignInfluencerAttachment({
-    applicationId,
+    applicationId: applicationId ?? undefined,
     kind,
     contentType,
     sizeBytes: file.size,

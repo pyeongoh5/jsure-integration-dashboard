@@ -28,12 +28,14 @@ export async function createApplication(
   subTypes: CampaignSubType[],
   options: ApplicationOption[], // 서브타입 옵션 선택 (구 instagramPostType 일반화)
   productOptions: ApplicationProductOption[], // 제품 옵션 선택 (호수/사이즈 등)
+  attachments: AttachmentUploadInput[] = [], // new — 앙케이트 캠페인은 1장 이상 필수
 ): Promise<InfluencerApplication> {
   const res = await api.post("/influencer/applications", {
     campaignId,
     subTypes,
     options,
     productOptions,
+    attachments,
   });
   return InfluencerApplicationSchema.parse(res.data);
 }

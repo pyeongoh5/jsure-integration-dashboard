@@ -4,7 +4,10 @@ export * from "./hooks";
 export * from "./types";
 export * from "./utils";
 export { publishWindowText, type PublishWindowText } from "./publishWindowText";
-export { toUploadedAttachments } from "./hooks/useAttachmentUpload";
+export {
+  toUploadedAttachments,
+  useAttachmentUpload,
+} from "./hooks/useAttachmentUpload";
 export { ApplicationCard } from "./components/ApplicationCard";
 export { ApplicationFilters } from "./components/ApplicationFilters";
 export { ApplicationStepper } from "./components/ApplicationStepper";

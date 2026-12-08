@@ -53,6 +53,12 @@ export function ApplicantDetailDialog({ applicant, onClose }: Props) {
   }, [applicant.id]);
 
   const isFakePurchase = applicant.category === "FAKE_PURCHASE";
+  // 앙케이트는 응모 시 이미지 첨부가 필수라 검토 화면에서 항상 자리를 비워 둔다.
+  const isSurvey = applicant.category === "SURVEY";
+  const applyImages =
+    attachmentsState.kind === "ready"
+      ? attachmentsState.items.filter((item) => item.kind === "APPLY_IMAGE")
+      : [];
   const orderReceipts =
     attachmentsState.kind === "ready"
       ? attachmentsState.items.filter((item) => item.kind === "ORDER_RECEIPT")
@@ -94,6 +100,24 @@ export function ApplicantDetailDialog({ applicant, onClose }: Props) {
               ×
             </button>
           </header>
+
+          {(isSurvey || applyImages.length > 0) && (
+            <section className={styles.section}>
+              <h3 className={styles.sectionTitle}>
+                {t("pages.applicants.detailDialog.applyImages")}
+                {applyImages.length > 0 && (
+                  <span className={styles.count}>{applyImages.length}</span>
+                )}
+              </h3>
+              {renderAttachmentGrid(
+                attachmentsState,
+                applyImages,
+                setLightboxUrl,
+                t("pages.applicants.detailDialog.applyImagesEmpty"),
+                t,
+              )}
+            </section>
+          )}
 
           {isFakePurchase ? (
             <>
@@ -154,11 +178,13 @@ export function ApplicantDetailDialog({ applicant, onClose }: Props) {
               </section>
             </>
           ) : (
-            <section className={styles.section}>
-              <div className={styles.empty}>
-                {t("pages.applicants.detailDialog.snsNoDetail")}
-              </div>
-            </section>
+            !isSurvey && (
+              <section className={styles.section}>
+                <div className={styles.empty}>
+                  {t("pages.applicants.detailDialog.snsNoDetail")}
+                </div>
+              </section>
+            )
           )}
         </div>
       </div>

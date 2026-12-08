@@ -606,6 +606,16 @@ export const messages = {
         jp: "LINEでSNSのIDを共有しました。",
         kr: "LINE으로 SNS 아이디를 공유했습니다.",
       },
+      // new — 앙케이트 캠페인 응모 시 이미지 첨부
+      attachmentsTitle: { jp: "画像の添付", kr: "이미지 첨부" },
+      attachmentsHint: {
+        jp: "キャンペーン本文に記載された内容の画像を添付してください。",
+        kr: "캠페인 본문에 기재된 내용의 이미지를 첨부해 주세요.",
+      },
+      attachmentsRequired: {
+        jp: "画像を1枚以上添付してください",
+        kr: "이미지를 1장 이상 첨부해 주세요",
+      },
       snsFollower: { jp: "フォロワー", kr: "팔로워" },
       snsSubscriber: { jp: "登録者", kr: "구독자" },
       instagramFeed: { jp: "フィード", kr: "피드" },

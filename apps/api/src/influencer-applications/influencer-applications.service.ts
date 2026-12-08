@@ -511,10 +511,9 @@ export class InfluencerApplicationsService {
     });
     if (!row) throw new NotFoundException("Application not found");
     if (row.influencerId !== influencerId) throw new ForbiddenException();
-    // 취소된 응모는 인플루언서에게 "응모하지 않은 상태"로 보이도록 숨김
-    if (row.status === "CANCELLED") {
-      throw new NotFoundException("Application not found");
-    }
+    // 취소된 응모도 그대로 돌려준다 — 목록(listForInfluencer)이 재응모 불가 이력으로
+    // 노출하고 상세 화면에도 안내(cancelledNotice)가 준비돼 있다. 여기서만 숨기면
+    // 목록에 보이는 카드를 눌렀을 때 404 가 난다.
     return this.resolveResponse(row, preloadedSurvey, preloadedSurveyAnswers);
   }
 

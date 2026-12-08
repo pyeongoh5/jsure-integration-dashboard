@@ -1012,3 +1012,35 @@ describe("InfluencerApplicationsService.submitSurvey", () => {
     );
   });
 });
+
+describe("InfluencerApplicationsService.getForInfluencer", () => {
+  it("취소된 응모도 돌려준다 — 목록에 보이는 카드를 눌렀을 때 404 가 나면 안 된다", async () => {
+    const svc = makeService({
+      prisma: {
+        campaignApplication: {
+          findUnique: jest.fn(async () =>
+            makeApplicationRow({ status: "CANCELLED" }),
+          ),
+        },
+      },
+    });
+
+    const result = await svc.getForInfluencer("inf-1", "app-1");
+
+    expect(result.displayStage).toBe("CANCELLED");
+  });
+
+  it("남의 응모는 403", async () => {
+    const svc = makeService({
+      prisma: {
+        campaignApplication: {
+          findUnique: jest.fn(async () => makeApplicationRow()),
+        },
+      },
+    });
+
+    await expect(svc.getForInfluencer("other-inf", "app-1")).rejects.toThrow(
+      /Forbidden/i,
+    );
+  });
+});

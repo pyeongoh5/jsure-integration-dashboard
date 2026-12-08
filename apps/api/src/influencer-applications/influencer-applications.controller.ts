@@ -62,6 +62,7 @@ export class InfluencerApplicationsController {
       dto.subTypes,
       dto.options,
       dto.productOptions,
+      dto.attachments,
     );
   }
 

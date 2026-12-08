@@ -3698,6 +3698,16 @@ export const adminMessages = {
       },
       detailDialog: {
         title: { ko: "{name} 상세", en: "{name} details", ja: "{name}さんの詳細" },
+        applyImages: {
+          ko: "응모 첨부 이미지",
+          en: "Application images",
+          ja: "応募時の添付画像",
+        },
+        applyImagesEmpty: {
+          ko: "첨부된 이미지가 없습니다.",
+          en: "No images attached.",
+          ja: "添付画像はありません。",
+        },
         snsNoDetail: {
           ko: "SNS 응모는 상세 정보가 없습니다.",
           en: "SNS applications have no detail information.",

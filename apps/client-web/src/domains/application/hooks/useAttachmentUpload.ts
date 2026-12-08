@@ -52,7 +52,8 @@ export function toUploadedAttachments(
 }
 
 interface Options {
-  applicationId: string;
+  /** 응모 시 첨부는 아직 응모가 없어 null 이다. */
+  applicationId: string | null;
   kind: AttachmentKind;
   maxFiles: number;
   /** 반려 후 재제출 시 되살릴 기존 첨부. 첫 렌더에서만 읽는다. */

@@ -133,6 +133,8 @@ export const AttachmentKindSchema = z.enum([
   "INSIGHT_SCREENSHOT",
   "ORDER_RECEIPT",
   "REVIEW_SCREENSHOT",
+  /** 응모 시점에 첨부하는 이미지. 응모가 아직 없으므로 캠페인·인플루언서 기준으로 올린다. */
+  "APPLY_IMAGE",
 ]);
 export type AttachmentKind = z.infer<typeof AttachmentKindSchema>;
 
@@ -157,12 +159,18 @@ export type AttachmentListResponse = z.infer<typeof AttachmentListResponseSchema
  * kind 에 따라 objectKey prefix 를 결정하고, 서버는 applicationId 소유권 및
  * kind–카테고리 매칭을 검증한다.
  */
-export const InfluencerAttachmentPresignRequestSchema = z.object({
-  applicationId: z.string().min(1),
-  kind: AttachmentKindSchema,
-  contentType: UploadContentTypeSchema,
-  sizeBytes: z.number().int().positive().max(UPLOAD_MAX_BYTES),
-});
+export const InfluencerAttachmentPresignRequestSchema = z
+  .object({
+    /** APPLY_IMAGE 는 응모 전이라 응모 id 가 없다 — 그 외 kind 는 반드시 있어야 한다. */
+    applicationId: z.string().min(1).optional(),
+    kind: AttachmentKindSchema,
+    contentType: UploadContentTypeSchema,
+    sizeBytes: z.number().int().positive().max(UPLOAD_MAX_BYTES),
+  })
+  .refine(
+    (dto) => (dto.kind === "APPLY_IMAGE") === (dto.applicationId === undefined),
+    { path: ["applicationId"], message: "応募IDの指定が不正です" },
+  );
 export type InfluencerAttachmentPresignRequest = z.infer<
   typeof InfluencerAttachmentPresignRequestSchema
 >;

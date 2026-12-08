@@ -25,16 +25,6 @@
   margin-bottom: var(--space-1);
 }
 
-.questionNumber {
-  flex: 0 0 auto;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-primary);
-  background: var(--color-bg-subtle);
-  border-radius: var(--radius-full);
-  padding: 2px var(--space-2);
-}
-
 .questionTitle {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);

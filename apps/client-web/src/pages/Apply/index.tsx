@@ -13,9 +13,11 @@ import {
   selectedRewardJpy,
   campaignRecruitClosure,
 } from "@/domains/campaign";
+import { MAX_APPLY_IMAGES } from "@jsure/shared";
 import {
   createApplication,
   publishWindowText,
+  useAttachmentUpload,
   type PublishWindowText,
 } from "@/domains/application";
 import { fetchMe } from "@/domains/auth";
@@ -294,6 +296,7 @@ export function Apply() {
     showSnsStep ? "sns" : null,
     showPostTypeStep ? "postType" : null,
     showProductOptionStep ? "productOptions" : null,
+    isSurveyCampaign ? "attachments" : null, // new — 앙케이트는 응모 시 이미지 첨부가 필수
     showAddressStep ? "address" : null,
     "confirm",
   ].filter((key): key is string => key !== null);
@@ -312,9 +315,24 @@ export function Apply() {
     return selectedRewardJpy(campaign.data, Array.from(selectedSns), selectedOptions);
   }, [campaign.data, selectedSns, selectedOptions]);
 
+  // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수 — 무엇을 올릴지는 캠페인 본문에 적혀 있다.
+  const attachmentUpload = useAttachmentUpload({
+    applicationId: null,
+    kind: "APPLY_IMAGE",
+    maxFiles: MAX_APPLY_IMAGES,
+  });
+  const attachmentMissing =
+    isSurveyCampaign && attachmentUpload.attachments.length === 0;
+
   const apply = useMutation({
     mutationFn: () =>
-      createApplication(id, Array.from(selectedSns), selectedOptions, productOptions),
+      createApplication(
+        id,
+        Array.from(selectedSns),
+        selectedOptions,
+        productOptions,
+        attachmentUpload.toInputs(),
+      ),
     onSuccess: () => nav("/applications", { replace: true }),
     onError: (err: unknown) => {
       const e = err as { response?: { data?: { message?: string } } };
@@ -660,6 +678,72 @@ export function Apply() {
           </section>
         )}
 
+        {isSurveyCampaign && (
+          <section className={styles.sec}>
+            <SectionHead // new
+              no={stepNo("attachments")}
+              title={t("pages.apply.attachmentsTitle")}
+              desc={t("pages.apply.attachmentsHint")}
+            />
+            <button
+              type="button"
+              className={styles.attachPick}
+              disabled={
+                attachmentUpload.uploading || attachmentUpload.remaining <= 0
+              }
+              onClick={() => attachmentUpload.fileInputRef.current?.click()}
+            >
+              {attachmentUpload.uploading
+                ? t("application.attachmentUpload.uploading")
+                : attachmentUpload.remaining <= 0
+                  ? t("application.attachmentUpload.limitReached")
+                  : t("application.attachmentUpload.dropzoneMain")}
+            </button>
+            <input
+              ref={attachmentUpload.fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              hidden
+              onChange={(event) => {
+                attachmentUpload.handleFiles(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <div className={styles.snsCond}>
+              {attachmentUpload.attachments.length}/{MAX_APPLY_IMAGES}{" "}
+              {t("application.attachmentUpload.unitSuffix")}
+            </div>
+            {attachmentUpload.attachments.length > 0 && (
+              <div className={styles.attachGrid}>
+                {attachmentUpload.attachments.map((attachment, index) => (
+                  <div key={attachment.objectKey} className={styles.attachTile}>
+                    <img src={attachment.previewUrl} alt={attachment.name} />
+                    <button
+                      type="button"
+                      className={styles.attachRemove}
+                      onClick={() => attachmentUpload.removeAttachment(index)}
+                      aria-label={t("application.attachmentUpload.removeAriaLabel")}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {attachmentUpload.error && (
+              <p style={{ color: "#ef4444", fontSize: 13 }}>
+                {attachmentUpload.error}
+              </p>
+            )}
+            {attachmentMissing && (
+              <p style={{ color: "#ef4444", fontSize: 13 }}>
+                {t("pages.apply.attachmentsRequired")} {/* new */}
+              </p>
+            )}
+          </section>
+        )}
+
         {showAddressStep && ( // SNS/단순 리뷰: 배송이 있으므로 주소 확인 노출
           <section className={styles.sec}>
             <SectionHead // new
@@ -737,6 +821,8 @@ export function Apply() {
             !hasSelection ||
             instagramPostTypeMissing ||
             productOptionMissing ||
+            attachmentMissing ||
+            attachmentUpload.uploading ||
             qualifying.length === 0 ||
             requiredNotQualified.length > 0 || // 필수 서브타입 자격 미달 시 응모 자체 불가
             (!isFakePurchaseCampaign && (!me.data?.address || !addressConfirmed)) ||

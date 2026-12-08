@@ -218,7 +218,7 @@ export function SurveyStepForm({
       {survey.description && (
         <p className={styles.surveyDescription}>{survey.description}</p>
       )}
-      {survey.questions.map((question, index) => {
+      {survey.questions.map((question) => {
         const issueKind = issueKindByQuestionId[question.id];
         const questionClass = [styles.question, issueKind ? styles.questionInvalid : ""]
           .filter(Boolean)
@@ -226,7 +226,7 @@ export function SurveyStepForm({
         return (
           <div key={question.id} className={questionClass}>
             <div className={styles.questionHead}>
-              <span className={styles.questionNumber}>Q{index + 1}</span>
+              {/* 번호는 붙이지 않는다 — 앙케이트 작성 단계에서 제목에 직접 넣는다. */}
               <span className={styles.questionTitle}>
                 {question.title}
                 {question.required && <span className={styles.required}>*</span>}

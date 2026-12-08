@@ -112,6 +112,13 @@ export const SubmissionFilterSchema = z.object({
   category: CampaignCategorySchema.nullable(),
   /** 인플루언서 이름·SNS 핸들·ID 검색어. 응모자 관리와 같은 대상이다. */
   query: z.string().default(""),
+  /**
+   * 인사이트 제출 마감(검토 완료 + INSIGHT_DEADLINE_DAYS_AFTER_REVIEW)이 지난 건만
+   * 남긴다. 상태 축과 직교하는 교차 조건이라 화면 상태를 바꾸지 않고 AND 로 좁히기만
+   * 한다 — 대시보드 '인사이트 제출 기한 초과'와 같은 모집단을 검토 화면에서 그대로
+   * 보기 위한 것(응모자 관리의 overdueOnly 와 같은 역할).
+   */
+  overdueOnly: z.boolean().default(false),
 });
 export type SubmissionFilter = z.infer<typeof SubmissionFilterSchema>;
 
@@ -121,6 +128,7 @@ export const EMPTY_SUBMISSION_FILTER: SubmissionFilter = {
   viewStatuses: [],
   category: null,
   query: "",
+  overdueOnly: false,
 };
 
 /** 필터를 쿼리스트링 파라미터로 직렬화. 파싱은 parseSubmissionFilterParams. */
@@ -135,6 +143,7 @@ export function submissionFilterToParams(
   }
   if (filter.category) params.category = filter.category;
   if (filter.query.trim()) params.q = filter.query.trim();
+  if (filter.overdueOnly) params.overdue = "1";
   return params;
 }
 
@@ -167,5 +176,6 @@ export function parseSubmissionFilterParams(
       ? (raw.category as CampaignCategory)
       : null,
     query: typeof raw.q === "string" ? raw.q : "",
+    overdueOnly: raw.overdue === "1",
   });
 }

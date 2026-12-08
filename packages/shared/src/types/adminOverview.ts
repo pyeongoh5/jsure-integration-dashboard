@@ -134,20 +134,25 @@ export function parseCampaignBoardFilterParams(raw: Record<string, unknown>): Ca
 
 export const DailyActionAlertsResponseSchema = z.object({
   postOverdueCount: z.number().int().nonnegative(),
+  insightOverdueCount: z.number().int().nonnegative(),
   deliveryUnconfirmedCount: z.number().int().nonnegative(),
   withdrawalPendingCount: z.number().int().nonnegative(),
 });
 export type DailyActionAlertsResponse = z.infer<typeof DailyActionAlertsResponseSchema>;
 
 /** 목록·리마인드 발송을 지원하는 알림 종류. 탈퇴 대기는 발송이 아니라 이동이다. */
-export const DailyActionAlertKindSchema = z.enum(["POST_OVERDUE", "DELIVERY_UNCONFIRMED"]);
+export const DailyActionAlertKindSchema = z.enum([
+  "POST_OVERDUE",
+  "INSIGHT_OVERDUE",
+  "DELIVERY_UNCONFIRMED",
+]);
 export type DailyActionAlertKind = z.infer<typeof DailyActionAlertKindSchema>;
 
 export const DailyActionAlertTargetSchema = z.object({
   applicationId: z.string(),
   influencerName: z.string(),
   campaignTitle: z.string(),
-  /** 기준일(투고 마감일 / 출고일)로부터 경과한 일수. */
+  /** 기준일(투고 마감일 / 인사이트 마감일 / 출고일)로부터 경과한 일수. */
   elapsedDays: z.number().int().nonnegative(),
   /** LINE 미연동이면 리마인드가 발송되지 않는다(발송 로그에 SKIP 으로 남는다). */
   lineLinked: z.boolean(),

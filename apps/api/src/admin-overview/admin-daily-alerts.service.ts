@@ -13,6 +13,8 @@ import {
   DEADLINE_REMINDER_CONFIGS,
   DELIVERY_RECEIPT_REMINDER_CONFIGS,
 } from "../line-templates/line-reminders.service";
+import { INSIGHT_DEADLINE_DAYS_AFTER_REVIEW } from "../common/insight-deadline";
+import { insightMissingForSettlement } from "../settlements/ensure-settlement";
 import { DISPATCH_APPLICATION_INCLUDE } from "../line-templates/trigger-meta";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -48,25 +50,37 @@ export class AdminDailyAlertsService {
   ) {}
 
   async counts(): Promise<DailyActionAlertsResponse> {
-    const [postOverdue, deliveryUnconfirmedCount, withdrawalPendingCount] =
-      await Promise.all([
-        this.collectPostOverdue(),
-        this.prisma.campaignApplication.count({
-          where: this.deliveryUnconfirmedWhere(),
-        }),
-        this.prisma.influencerWithdrawal.count({ where: { decision: "PENDING" } }),
-      ]);
+    const [
+      postOverdue,
+      insightOverdue,
+      deliveryUnconfirmedCount,
+      withdrawalPendingCount,
+    ] = await Promise.all([
+      this.collectPostOverdue(),
+      this.collectInsightOverdue(),
+      this.prisma.campaignApplication.count({
+        where: this.deliveryUnconfirmedWhere(),
+      }),
+      this.prisma.influencerWithdrawal.count({ where: { decision: "PENDING" } }),
+    ]);
 
     return {
       postOverdueCount: postOverdue.length,
+      insightOverdueCount: insightOverdue.length,
       deliveryUnconfirmedCount,
       withdrawalPendingCount,
     };
   }
 
   async targets(kind: DailyActionAlertKind): Promise<DailyActionAlertTarget[]> {
-    if (kind === "POST_OVERDUE") return this.collectPostOverdue();
-    return this.collectDeliveryUnconfirmed();
+    switch (kind) {
+      case "POST_OVERDUE":
+        return this.collectPostOverdue();
+      case "INSIGHT_OVERDUE":
+        return this.collectInsightOverdue();
+      case "DELIVERY_UNCONFIRMED":
+        return this.collectDeliveryUnconfirmed();
+    }
   }
 
   /**
@@ -105,6 +119,8 @@ export class AdminDailyAlertsService {
           ?.overdueTriggerKey ?? null
       );
     }
+    // 인사이트는 SNS 전용이라 카테고리별 분기가 없다.
+    if (kind === "INSIGHT_OVERDUE") return "SNS_INSIGHT_OVERDUE_REMINDER";
     return (
       DELIVERY_RECEIPT_REMINDER_CONFIGS.find(
         (config) => config.category === category,
@@ -147,6 +163,60 @@ export class AdminDailyAlertsService {
         lineLinked: application.influencer.lineUserId !== null,
       };
     });
+  }
+
+  /**
+   * 인사이트 제출 마감이 지났는데 인사이트가 없는 SNS 응모.
+   * 대상 조건은 매일 도는 인사이트 리마인더 크론과 같다
+   * (검토 승인 + 정산을 막고 있는 인사이트 누락). 크론은 마감 다음날 1회만
+   * 보내므로, 그 뒤로도 남아 있는 건은 여기서만 보인다.
+   */
+  private async collectInsightOverdue(): Promise<DailyActionAlertTarget[]> {
+    const now = new Date();
+    const applications = await this.prisma.campaignApplication.findMany({
+      where: {
+        status: "REVIEW_SUBMITTED",
+        submissionReviewStatus: "APPROVED",
+        submissionReviewedAt: { not: null },
+        posts: { some: { insightSubmittedAt: null } },
+        campaign: { category: "SNS", deletedAt: null },
+      },
+      select: {
+        id: true,
+        subTypes: true,
+        submissionReviewedAt: true,
+        posts: { select: { subType: true, insightSubmittedAt: true } },
+        campaign: {
+          select: {
+            title: true,
+            recruits: { select: { subType: true, insightRequired: true } },
+          },
+        },
+        influencer: { select: { name: true, lineUserId: true } },
+      },
+    });
+
+    return applications
+      .flatMap((application) => {
+        const { submissionReviewedAt } = application;
+        if (!submissionReviewedAt) return [];
+        if (!insightMissingForSettlement(application)) return [];
+        const deadline = new Date(
+          submissionReviewedAt.getTime() +
+            INSIGHT_DEADLINE_DAYS_AFTER_REVIEW * DAY_MS,
+        );
+        if (deadline > now) return [];
+        return [
+          {
+            applicationId: application.id,
+            influencerName: application.influencer.name,
+            campaignTitle: application.campaign.title,
+            elapsedDays: elapsedDaysSince(deadline, now),
+            lineLinked: application.influencer.lineUserId !== null,
+          },
+        ];
+      })
+      .sort((left, right) => right.elapsedDays - left.elapsedDays);
   }
 
   /**

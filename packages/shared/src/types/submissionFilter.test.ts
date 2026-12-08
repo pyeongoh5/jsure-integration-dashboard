@@ -68,6 +68,7 @@ describe("submissionFilterToParams / parseSubmissionFilterParams", () => {
       viewStatuses: ["REVIEW_PENDING", "REJECTED"],
       category: "SNS",
       query: "하나코",
+      overdueOnly: true,
     };
     expect(parseSubmissionFilterParams(submissionFilterToParams(filter))).toEqual(
       filter,
@@ -88,6 +89,7 @@ describe("submissionFilterToParams / parseSubmissionFilterParams", () => {
       viewStatuses: ["REVIEW_PENDING"],
       category: null,
       query: "",
+      overdueOnly: false,
     });
   });
 });

@@ -10,6 +10,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { linePushAllowed } from "../common/line-push-allowed";
 import { insightMissingForSettlement } from "../settlements/ensure-settlement";
 import { POST_REJECTION_RESUBMIT_DAYS } from "../common/resubmit-deadline";
+import { INSIGHT_DEADLINE_DAYS_AFTER_REVIEW } from "../common/insight-deadline";
 import { LineDispatcherService } from "./line-dispatcher.service";
 import { DISPATCH_APPLICATION_INCLUDE } from "./trigger-meta";
 
@@ -20,8 +21,8 @@ const POSTING_REMINDER_DAY = 3;
 const POSTING_FINAL_REMINDER_DAY = 1;
 /** 마감 다음날. 미제출자 독촉을 1회만 보내기 위해 동등 비교로 쓴다. */
 const OVERDUE_REMINDER_DAY = -1;
-const INSIGHT_REMINDER_DAY_AFTER_REVIEW = 7;
-const INSIGHT_OVERDUE_REMINDER_DAY_AFTER_REVIEW = 8;
+const INSIGHT_OVERDUE_REMINDER_DAY_AFTER_REVIEW =
+  INSIGHT_DEADLINE_DAYS_AFTER_REVIEW + 1;
 const JST_TZ = "Asia/Tokyo";
 
 /**
@@ -380,7 +381,7 @@ export class LineRemindersService {
 
   private async runSnsInsightReminders(): Promise<void> {
     const applications = await this.collectSnsInsightPendingApplications(
-      INSIGHT_REMINDER_DAY_AFTER_REVIEW,
+      INSIGHT_DEADLINE_DAYS_AFTER_REVIEW,
     );
     for (const application of applications) {
       await this.dispatcher.dispatch("SNS_INSIGHT_REMINDER", { application });

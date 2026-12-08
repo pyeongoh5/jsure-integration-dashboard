@@ -47,6 +47,27 @@ export function DailyActionAlerts({
 
       <button
         type="button"
+        className={cardClass(counts.insightOverdueCount)}
+        onClick={() => onOpenTargets("INSIGHT_OVERDUE")}
+      >
+        <i
+          className={`fa-solid fa-chart-simple ${styles.alertIcon}`}
+          aria-hidden="true"
+        />
+        <span className={styles.alertBody}>
+          <span className={styles.alertLabel}>
+            {t("pages.overview.alerts.insightOverdue")}
+          </span>
+          <span className={styles.alertCount}>
+            {t("pages.overview.alerts.personCount", {
+              count: counts.insightOverdueCount,
+            })}
+          </span>
+        </span>
+      </button>
+
+      <button
+        type="button"
         className={cardClass(counts.deliveryUnconfirmedCount)}
         onClick={() => onOpenTargets("DELIVERY_UNCONFIRMED")}
       >

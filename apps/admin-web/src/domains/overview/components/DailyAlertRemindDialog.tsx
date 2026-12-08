@@ -11,25 +11,41 @@ import styles from "./OverviewBoard.module.css";
 /** 알림 종류별 문구. 두 종류가 같은 다이얼로그를 쓰고 라벨만 다르다. */
 const TITLE_KEY: Record<DailyActionAlertKind, AdminTranslationKey> = {
   POST_OVERDUE: "pages.overview.alerts.postOverdue",
+  INSIGHT_OVERDUE: "pages.overview.alerts.insightOverdue",
   DELIVERY_UNCONFIRMED: "pages.overview.alerts.deliveryUnconfirmed",
 };
 
 const ELAPSED_KEY: Record<DailyActionAlertKind, AdminTranslationKey> = {
   POST_OVERDUE: "pages.overview.remind.overdueDays",
+  INSIGHT_OVERDUE: "pages.overview.remind.overdueDays",
   DELIVERY_UNCONFIRMED: "pages.overview.remind.shippedDaysAgo",
 };
 
 /**
- * 같은 대상 집합을 응모자 관리에서 이어서 처리할 수 있는 상태 필터.
- * 투고 기한 초과 → 투고 대기, 배송 수령 미확인 → 수령 확인 대기.
+ * 같은 대상 집합을 이어서 처리할 수 있는 화면과 상태 필터.
+ * 투고 기한 초과 → 투고 대기, 배송 수령 미확인 → 수령 확인 대기,
+ * 인사이트 기한 초과 → 제출물 관리의 인사이트 대기.
  *
  * 가구매는 배송·투고가 없어 응모자 관리에서 '리뷰 대기'로 분류되므로, 투고 기한
  * 초과는 두 상태를 함께 걸고 overdue 로 마감 지난 건만 남긴다 — 투고 대기만
  * 걸면 가구매가 통째로 빠지고, overdue 가 없으면 마감 전 건까지 섞인다.
  */
-const APPLICANTS_LINK: Record<DailyActionAlertKind, string> = {
-  POST_OVERDUE: "/applicants?status=POST_DUE,AWAITING_REVIEW&overdue=1",
-  DELIVERY_UNCONFIRMED: "/applicants?status=DELIVERED",
+const FOLLOW_UP_LINK: Record<
+  DailyActionAlertKind,
+  { to: string; labelKey: AdminTranslationKey }
+> = {
+  POST_OVERDUE: {
+    to: "/applicants?status=POST_DUE,AWAITING_REVIEW&overdue=1",
+    labelKey: "pages.overview.remind.goToApplicants",
+  },
+  INSIGHT_OVERDUE: {
+    to: "/drafts?status=AWAITING_INSIGHT&overdue=1",
+    labelKey: "pages.overview.remind.goToDrafts",
+  },
+  DELIVERY_UNCONFIRMED: {
+    to: "/applicants?status=DELIVERED",
+    labelKey: "pages.overview.remind.goToApplicants",
+  },
 };
 
 type TargetListProps = {
@@ -124,11 +140,11 @@ export function DailyAlertRemindDialog({ kind, onClose, onSent }: Props) {
         <span className={styles.dialogHead}>
           {t(TITLE_KEY[kind])}
           <Link
-            to={APPLICANTS_LINK[kind]}
+            to={FOLLOW_UP_LINK[kind].to}
             className={buttonClassNames({ variant: "secondary", size: "sm" })}
             onClick={onClose}
           >
-            {t("pages.overview.remind.goToApplicants")}
+            {t(FOLLOW_UP_LINK[kind].labelKey)}
           </Link>
         </span>
       }

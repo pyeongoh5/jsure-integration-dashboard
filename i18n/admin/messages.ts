@@ -1554,6 +1554,13 @@ export const adminMessages = {
         confirm: { ko: "참여 취소", en: "Cancel participation", ja: "参加キャンセル" },
       },
       drafts: {
+        overdueFilter: {
+          label: {
+            ko: "인사이트 기한 초과만",
+            en: "Insight overdue only",
+            ja: "インサイト期限超過のみ",
+          },
+        },
         status: {
           reviewPending: { ko: "검토 대기", en: "Pending review", ja: "レビュー待ち" },
           awaitingInsight: { ko: "인사이트 대기", en: "Awaiting insights", ja: "インサイト待ち" },
@@ -4335,6 +4342,11 @@ export const adminMessages = {
       alerts: {
         personCount: { ko: "{count}명", en: "{count} people", ja: "{count}名" },
         postOverdue: { ko: "투고 기한 초과", en: "Posting overdue", ja: "投稿期限超過" },
+        insightOverdue: {
+          ko: "인사이트 제출 기한 초과",
+          en: "Insight submission overdue",
+          ja: "インサイト提出期限超過",
+        },
         deliveryUnconfirmed: {
           ko: "배송 수령 미확인",
           en: "Delivery unconfirmed",
@@ -4371,6 +4383,11 @@ export const adminMessages = {
           ko: "응모자 관리에서 보기",
           en: "View in applicants",
           ja: "応募者管理で見る",
+        },
+        goToDrafts: {
+          ko: "제출물 관리에서 보기",
+          en: "View in submissions",
+          ja: "提出物管理で見る",
         },
         sent: {
           ko: "{count}건 발송을 요청했습니다.",

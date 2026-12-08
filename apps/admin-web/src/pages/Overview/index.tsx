@@ -45,6 +45,7 @@ const MAX_VISIBLE_MANAGER_FILTER_LABELS = 2;
 
 const EMPTY_ALERT_COUNTS = {
   postOverdueCount: 0,
+  insightOverdueCount: 0,
   deliveryUnconfirmedCount: 0,
   withdrawalPendingCount: 0,
 };

@@ -5,6 +5,7 @@ import {
   type DraftViewStatusRule,
   type SubmissionFilter,
 } from "@jsure/shared";
+import { INSIGHT_DEADLINE_DAYS_AFTER_REVIEW } from "../common/insight-deadline";
 import { likePattern } from "./applicant-filter.sql";
 
 /**
@@ -24,6 +25,16 @@ const ALL_INSIGHTS_SUBMITTED_SQL = Prisma.sql`NOT EXISTS (
 
 const HAS_SETTLEMENT_SQL = Prisma.sql`EXISTS (
   SELECT 1 FROM settlements s WHERE s."applicationId" = a.id
+)`;
+
+/**
+ * 인사이트 제출 마감이 지난 건. 기한은 검토 완료일부터 세며, 검토가 끝나지 않은 건은
+ * 기한 자체가 시작되지 않아 제외된다(대시보드 집계와 같은 기준).
+ */
+const INSIGHT_OVERDUE_SQL = Prisma.sql`(
+  a."submissionReviewedAt" IS NOT NULL
+  AND a."submissionReviewedAt"
+      + (${INSIGHT_DEADLINE_DAYS_AFTER_REVIEW} * INTERVAL '1 day') <= NOW()
 )`;
 
 /** 화면 노출 상태 규칙 하나를 SQL 조건으로. 규칙 표(shared)가 유일한 출처다. */
@@ -70,6 +81,10 @@ export function buildSubmissionWhereSql(filter: SubmissionFilter): Prisma.Sql {
   conditions.push(
     Prisma.sql`(${Prisma.join(rules.map(viewStatusRuleSql), " OR ")})`,
   );
+
+  if (filter.overdueOnly) {
+    conditions.push(INSIGHT_OVERDUE_SQL);
+  }
 
   if (filter.campaignId) {
     conditions.push(Prisma.sql`a."campaignId" = ${filter.campaignId}`);

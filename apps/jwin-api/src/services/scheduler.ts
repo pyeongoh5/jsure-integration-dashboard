@@ -40,7 +40,8 @@ export function startScheduler(): void {
   });
   cron.schedule('*/5 * * * *', () => void retryFailedDms().catch(logError('dm-retry')));
   cron.schedule('*/10 * * * *', () => void cleanupOAuthStates().catch(logError('oauth-cleanup')));
-  // 매시 30분 — 게시(매분)와 같은 분에 토큰 갱신이 겹치지 않도록 정각을 피한다.
+  // 매시 30분. 매분 도는 게시와 같은 분에 출발하는 것은 피할 수 없고, 겹쳐도
+  // getBrandAccessToken 이 행 잠금으로 갱신을 직렬화한다.
   cron.schedule('30 * * * *', () => void checkBrandTokens().catch(logError('token-check')));
 
   // 프로세스 기동 시에도 즉시 한 번 (재배포로 크론을 놓친 경우 대비)

@@ -1,5 +1,6 @@
 import { getPrisma, BrandXAccount, User } from '@jsure/jwin-db';
 import { decrypt, encrypt } from './crypto';
+import { EXTERNAL_TIMEOUT_MS } from './http';
 import { refreshTokens, XApiError } from './x-api';
 
 /**
@@ -10,6 +11,13 @@ import { refreshTokens, XApiError } from './x-api';
  */
 
 const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+/** 갱신 왕복을 기다리는 쪽이 먼저 포기하지 않도록 토큰 요청 타임아웃보다 넉넉히 둔다. */
+const REFRESH_LOCK_TIMEOUT_MS = EXTERNAL_TIMEOUT_MS + 15_000;
+
+function isExpiring(expiresAt: Date): boolean {
+  return expiresAt.getTime() - Date.now() <= REFRESH_MARGIN_MS;
+}
 
 /**
  * 토큰 갱신 실패가 재연동을 요구하는가.
@@ -26,76 +34,77 @@ export function requiresReconnect(error: unknown): boolean {
 }
 
 /**
- * 갱신 점유.
- *
- * X 의 refresh token 은 1회용이고, 이미 쓴 토큰을 또 보내면 X 가 토큰 체인 전체를
- * 무효화한다(재사용 감지). 재배포로 구·신 컨테이너가 겹친 몇 초 동안 양쪽이 같은
- * 토큰으로 갱신을 시도해 실제로 토큰이 죽었다 — 그 뒤로는 재연결 외에 복구가 없다.
- *
- * updatedAt 을 조건으로 건 조건부 UPDATE 라, 먼저 도착한 쪽만 참을 받는다.
- * 전용 잠금 컬럼을 두지 않은 것은 갱신이 하루 몇 번뿐이라 경합 자체가 드물기 때문이다.
- */
-async function claimRefresh(account: BrandXAccount): Promise<boolean> {
-  const claimed = await getPrisma().brandXAccount.updateMany({
-    where: { id: account.id, updatedAt: account.updatedAt },
-    // 값은 그대로 두고 updatedAt 만 민다 — 이 UPDATE 자체가 점유 표시다.
-    data: { refreshFailCount: account.refreshFailCount },
-  });
-  return claimed.count === 1;
-}
-
-/**
  * 브랜드 access token. 만료가 임박했을 때만 갱신한다.
  *
  * 갱신 횟수가 곧 사고 확률이다 — 한 번이라도 어긋나면 토큰 체인이 끊어져 재연결이
  * 필요해진다. 상태를 미리 알겠다고 갱신을 늘렸다가 토큰을 죽인 적이 있어(2026-12-07),
  * 필요한 순간에만 갱신한다.
+ *
+ * ── 갱신 직렬화 ──
+ * X 의 refresh token 은 1회용이라, 같은 토큰으로 갱신을 두 번 보내면 X 가 재사용으로
+ * 보고 토큰 체인 전체를 무효화한다. 그 뒤로는 재연동 외에 복구가 없다.
+ *
+ * 전에는 updatedAt 조건부 UPDATE 로 점유를 표시했는데, 그건 **같은 스냅샷을 읽은**
+ * 호출자끼리만 막았다. 점유 직후 — 갱신 HTTP 왕복이 끝나기 전 — 행을 새로 읽은
+ * 호출자는 바뀐 updatedAt 으로 다시 점유에 성공하고, 아직 DB 에 그대로인 같은
+ * refresh token 을 또 보냈다. 매분 도는 게시와 매시 :30 토큰 점검이 같은 분에 출발해
+ * 실제로 이 경로를 탔다(2026-12-10).
+ *
+ * 그래서 행 잠금을 갱신 왕복 전체에 걸고, 잠금을 잡은 뒤 다시 읽어 이미 갱신됐으면
+ * 그 토큰을 그대로 쓴다. 인스턴스가 여러 개여도 같은 보장이 선다.
  */
 export async function getBrandAccessToken(account: BrandXAccount): Promise<string> {
   if (!account.encryptedAccessToken || !account.encryptedRefreshToken || !account.accessTokenExpiresAt) {
     throw new Error('브랜드 계정이 연동되지 않았습니다');
   }
-  if (account.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
-    return decrypt(account.encryptedAccessToken);
-  }
+  if (!isExpiring(account.accessTokenExpiresAt)) return decrypt(account.encryptedAccessToken);
+
   const prisma = getPrisma();
-  if (!(await claimRefresh(account))) {
-    // 다른 쪽이 갱신 중 — 같은 토큰을 또 보내면 체인이 끊어진다. 그 결과를 읽어 쓴다.
-    const fresh = await prisma.brandXAccount.findUnique({ where: { id: account.id } });
-    if (fresh?.encryptedAccessToken) return decrypt(fresh.encryptedAccessToken);
-    throw new Error('브랜드 계정이 연동되지 않았습니다');
-  }
   try {
-    const next = await refreshTokens(decrypt(account.encryptedRefreshToken));
-    await prisma.brandXAccount.update({
-      where: { id: account.id },
-      data: {
-        encryptedAccessToken: encrypt(next.accessToken),
-        encryptedRefreshToken: encrypt(
-          next.refreshToken || decrypt(account.encryptedRefreshToken),
-        ),
-        accessTokenExpiresAt: next.expiresAt,
-        refreshFailedAt: null,
-        refreshFailCount: 0,
+    return await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "BrandXAccount" WHERE id = ${account.id} FOR UPDATE`;
+        // 잠금을 기다리는 동안 다른 쪽이 갱신을 마쳤을 수 있다 — 반드시 다시 읽는다.
+        const locked = await tx.brandXAccount.findUnique({ where: { id: account.id } });
+        if (!locked?.encryptedAccessToken || !locked.encryptedRefreshToken || !locked.accessTokenExpiresAt) {
+          throw new Error('브랜드 계정이 연동되지 않았습니다');
+        }
+        if (!isExpiring(locked.accessTokenExpiresAt)) return decrypt(locked.encryptedAccessToken);
+
+        const next = await refreshTokens(decrypt(locked.encryptedRefreshToken));
+        await tx.brandXAccount.update({
+          where: { id: account.id },
+          data: {
+            encryptedAccessToken: encrypt(next.accessToken),
+            encryptedRefreshToken: encrypt(
+              next.refreshToken || decrypt(locked.encryptedRefreshToken),
+            ),
+            accessTokenExpiresAt: next.expiresAt,
+            refreshFailedAt: null,
+            refreshFailCount: 0,
+          },
+        });
+        return next.accessToken;
       },
-    });
-    return next.accessToken;
-  } catch (e) {
-    if (requiresReconnect(e)) {
-      await prisma.brandXAccount.update({
-        where: { id: account.id },
-        data: { refreshFailedAt: new Date(), refreshFailCount: { increment: 1 } },
-      });
+      { timeout: REFRESH_LOCK_TIMEOUT_MS, maxWait: REFRESH_LOCK_TIMEOUT_MS },
+    );
+  } catch (error) {
+    // 기록은 트랜잭션 **밖**에서 한다 — 안에서 쓰면 롤백돼 재연동 표시가 사라진다.
+    if (requiresReconnect(error)) {
+      await prisma.brandXAccount
+        .update({
+          where: { id: account.id },
+          data: { refreshFailedAt: new Date(), refreshFailCount: { increment: 1 } },
+        })
+        .catch(() => {});
     }
-    throw e;
+    throw error;
   }
 }
 
 export async function getUserAccessToken(user: User): Promise<string | null> {
   if (!user.encryptedAccessToken || !user.accessTokenExpiresAt) return null;
-  if (user.accessTokenExpiresAt.getTime() - Date.now() > REFRESH_MARGIN_MS) {
-    return decrypt(user.encryptedAccessToken);
-  }
+  if (!isExpiring(user.accessTokenExpiresAt)) return decrypt(user.encryptedAccessToken);
   if (!user.encryptedRefreshToken) return null;
   try {
     const next = await refreshTokens(decrypt(user.encryptedRefreshToken));

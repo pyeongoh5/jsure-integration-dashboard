@@ -369,13 +369,17 @@ export async function checkFollows(
  * 리포스트 검증: 유저 본인의 최근 포스트(owned read)에서
  * 대상 포스트를 참조하는 retweeted 항목을 찾는다.
  * 당일 리포스트만 인정(D-1)이므로 최근 N건이면 충분.
+ *
+ * 찾았으면 **그 리포스트의 포스트 id** 를 돌려준다. boolean 만 돌려주던 때는
+ * "리포스트 안 했는데 당첨됐다" 는 제보가 들어와도 근거가 남지 않아 확인이 불가능했다.
+ * 통과 판정의 증거를 검증 로그에 같이 남기기 위한 것이다.
  */
 export async function checkReposted(
   userAccessToken: string,
   userXId: string,
   targetPostId: string,
   maxPages = 2,
-): Promise<boolean> {
+): Promise<string | null> {
   let paginationToken: string | undefined;
   for (let page = 0; page < maxPages; page++) {
     const params = new URLSearchParams({
@@ -387,14 +391,16 @@ export async function checkReposted(
       data?: { id: string; referenced_tweets?: { type: string; id: string }[] }[];
       meta?: { next_token?: string };
     }>(userAccessToken, `/users/${userXId}/tweets?${params.toString()}`);
-    const found = res.data?.some((t) =>
-      t.referenced_tweets?.some((r) => r.type === 'retweeted' && r.id === targetPostId),
+    const match = res.data?.find((tweet) =>
+      tweet.referenced_tweets?.some(
+        (referenced) => referenced.type === 'retweeted' && referenced.id === targetPostId,
+      ),
     );
-    if (found) return true;
+    if (match) return match.id;
     paginationToken = res.meta?.next_token;
-    if (!paginationToken) return false;
+    if (!paginationToken) return null;
   }
-  return false;
+  return null;
 }
 
 /** 기프트코드 DM 발송 (브랜드 계정 → 당첨 유저). $0.015/건 (G0 스파이크 2번 항목) */

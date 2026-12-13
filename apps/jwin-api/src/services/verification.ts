@@ -40,6 +40,25 @@ export async function verifyWinner(winnerId: string, userId: string): Promise<Ve
   const brandXUserId = campaign.brandAccount?.xUserId;
   if (!brandXUserId || !post.xPostId) return { ok: false, reason: 'not_found' };
 
+  /**
+   * 판정 근거를 남긴다. 이게 없으면 "리포스트 안 했는데 당첨됐다" 는 제보가 들어와도
+   * X 가 그때 뭐라고 답했는지 확인할 방법이 전혀 없다(2026-12-09 사례).
+   */
+  const log = (verdict: string, evidence: Record<string, unknown> = {}) =>
+    console.log(
+      '[verify]',
+      JSON.stringify({
+        verdict,
+        winnerId: winner.id,
+        entryDateJst: winner.entry.dateJst,
+        xUsername: user.xUsername,
+        userXId: user.xUserId,
+        brandXUserId,
+        targetPostId: post.xPostId,
+        ...evidence,
+      }),
+    );
+
   // X API 장애·레이트리밋이 그대로 500 이 되면 화면이 죽는다(운영 실측) —
   // 실패로 취급해 유저가 재시도할 수 있게 한다
   let follows: boolean;
@@ -49,6 +68,7 @@ export async function verifyWinner(winnerId: string, userId: string): Promise<Ve
     return { ok: false, reason: 'x_error' };
   }
   if (!follows) {
+    log('follow_failed');
     await prisma.winner.update({
       where: { id: winner.id },
       data: { verification: 'FOLLOW_FAILED' },
@@ -56,19 +76,22 @@ export async function verifyWinner(winnerId: string, userId: string): Promise<Ve
     return { ok: false, reason: 'follow' };
   }
 
-  let reposted: boolean;
+  let repostId: string | null;
   try {
-    reposted = await checkReposted(token, user.xUserId, post.xPostId);
+    repostId = await checkReposted(token, user.xUserId, post.xPostId);
   } catch {
     return { ok: false, reason: 'x_error' };
   }
-  if (!reposted) {
+  if (!repostId) {
+    log('repost_failed');
     await prisma.winner.update({
       where: { id: winner.id },
       data: { verification: 'REPOST_FAILED' },
     });
     return { ok: false, reason: 'repost' };
   }
+  // 통과 근거: 유저 타임라인에서 대상 포스트를 리포스트한 포스트의 id
+  log('passed', { repostId, repostUrl: `https://x.com/${user.xUsername}/status/${repostId}` });
 
   // 통과 → 당첨 확정
   await prisma.$transaction([

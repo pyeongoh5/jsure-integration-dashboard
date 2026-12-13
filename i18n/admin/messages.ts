@@ -1323,6 +1323,21 @@ export const adminMessages = {
             ja: "このステータスの応募者はいません。",
           },
           flagged: { ko: "대상외", en: "Excluded", ja: "対象外" },
+          freeRewardRequested: {
+            ko: "무상 희망",
+            en: "Free requested",
+            ja: "無償希望",
+          },
+          freeRewardConfirmed: {
+            ko: "무상 ¥0",
+            en: "Free ¥0",
+            ja: "無償 ¥0",
+          },
+          rewardOverride: {
+            ko: "보수 ¥{amount}",
+            en: "Reward ¥{amount}",
+            ja: "報酬 ¥{amount}",
+          },
           representativeSns: {
             ko: "대표 SNS: {snsType} - @{handle}",
             en: "Main SNS: {snsType} - @{handle}",
@@ -1346,6 +1361,31 @@ export const adminMessages = {
             ko: "응모를 승인할까요?",
             en: "Approve this application?",
             ja: "この応募を承認しますか？",
+          },
+          freeReward: {
+            ko: "무상 참여(보수 0원)로 승인",
+            en: "Approve as free participation (¥0 reward)",
+            ja: "無償参加（報酬0円）として承認",
+          },
+          freeRewardRequested: {
+            ko: "인플루언서가 무상 참여를 희망했습니다.",
+            en: "The influencer asked to participate for free.",
+            ja: "インフルエンサーが無償参加を希望しています。",
+          },
+          rewardLabel: {
+            ko: "확정 보수 (엔)",
+            en: "Confirmed reward (JPY)",
+            ja: "確定報酬（円）",
+          },
+          rewardTotalHint: {
+            ko: "비워두면 캠페인 보수 설정대로 지급됩니다. 입력한 금액은 참여 SNS 수와 무관한 이 응모의 보수 총액이며, 정산에 그대로 반영됩니다.",
+            en: "Leave empty to use the campaign's reward settings. The amount entered is the total reward for this application regardless of how many channels they joined, and it is carried into settlement as-is.",
+            ja: "空欄の場合はキャンペーンの報酬設定どおりに支払われます。入力した金額は参加SNS数に関わらずこの応募の報酬「合計額」であり、精算にそのまま反映されます。",
+          },
+          rewardInvalid: {
+            ko: "확정 보수는 0 이상의 정수로 입력해 주세요.",
+            en: "Enter the confirmed reward as an integer of 0 or more.",
+            ja: "確定報酬は0以上の整数で入力してください。",
           },
         },
         rejectDialog: {

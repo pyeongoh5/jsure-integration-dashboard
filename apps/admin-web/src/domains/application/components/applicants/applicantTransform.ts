@@ -101,6 +101,7 @@ export function toApplicant(
     subTypes: application.subTypes,
     orderNumber: application.orderNumber,
     actualPaymentJpy: application.actualPaymentJpy,
+    rewardOverrideJpy: application.rewardOverrideJpy,
     media: application.subTypes.map((subType) => SNS_TO_MEDIA[subType]),
     selectedOptions: application.selectedOptions,
     productOptions: application.productOptions,

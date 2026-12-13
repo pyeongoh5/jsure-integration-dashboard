@@ -532,6 +532,14 @@ model CampaignApplication {
   /// 캠페인 옵션 설정이 나중에 바뀌어도 이력이 남도록 선택 시점 값을 그대로 보관한다.
   productOptions Json            @default("[]")
 
+  /// 이 응모에만 적용하는 확정 보수(JPY). null 이면 캠페인 보수 규칙대로 계산한다.
+  /// 0 = 무상(제품만) 참여. 승인 전에는 인플루언서가 밝힌 "무상 희망", 승인 시점의
+  /// 값이 곧 확정이며 정산은 이 값을 그대로 쓴다. 가구매 상품 환급액과는 무관하다.
+  ///
+  /// ⚠️ 인플루언서 응모 API 는 이 값을 직접 받지 않는다 — boolean(freeParticipation)
+  /// 으로만 받아 서버가 0 으로 번역한다. 금액 주입을 막기 위한 신뢰 경계다.
+  rewardOverrideJpy Int?
+
   appliedAt    DateTime  @default(now())
   reviewedAt   DateTime?
   reviewedById String?

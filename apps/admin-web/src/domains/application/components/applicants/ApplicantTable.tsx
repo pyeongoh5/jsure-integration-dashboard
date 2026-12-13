@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AdminTranslationKey } from "@i18n/admin";
 import { formatProductOptions, SUB_TYPE_LABEL } from "@jsure/shared";
 import { subTypeOptionLabel } from "@/domains/application/subTypeOptionLabel";
 import {
@@ -248,6 +249,24 @@ type Props = {
   footer?: ReactNode;
 };
 
+/**
+ * 보수 뱃지 문구. 0 원은 승인 전이면 인플루언서의 희망, 승인 후면 확정이다 —
+ * 같은 값이라도 단계에 따라 읽는 뜻이 달라서 라벨을 나눈다.
+ */
+function rewardBadgeLabel(
+  applicant: Applicant,
+  t: (key: AdminTranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (applicant.rewardOverrideJpy !== 0) {
+    return t("domains.application.applicants.table.rewardOverride", {
+      amount: (applicant.rewardOverrideJpy ?? 0).toLocaleString(),
+    });
+  }
+  return applicant.rawStatus === "APPLIED"
+    ? t("domains.application.applicants.table.freeRewardRequested")
+    : t("domains.application.applicants.table.freeRewardConfirmed");
+}
+
 export function ApplicantTable({
   items,
   selected,
@@ -323,6 +342,11 @@ export function ApplicantTable({
                       <div className={shared.infName}>
                         {applicant.name}
                         {applicant.flagged && <span className={shared.flaggedBadge}>{t("domains.application.applicants.table.flagged")}</span>}
+                        {applicant.rewardOverrideJpy !== null && (
+                          <span className={shared.freeRewardBadge}>
+                            {rewardBadgeLabel(applicant, t)}
+                          </span>
+                        )}
                       </div>
                       <div className={shared.infHandle}>
                         <SnsHandleCell

@@ -703,6 +703,14 @@ export const messages = {
         jp: "すべて確認のうえ応募してください",
         kr: "모두 확인한 뒤 응모해 주세요",
       }, // new
+      freeParticipation: {
+        jp: "報酬なし・商品提供のみでの参加を希望します",
+        kr: "보수 없이 제품 제공만으로 무상 참여를 희망합니다",
+      }, // new
+      freeParticipationDesc: {
+        jp: "任意です。チェックすると報酬は¥0で確定し、選考で優遇される場合があります。",
+        kr: "선택 사항입니다. 체크하면 보수가 ¥0으로 확정되며 선정에서 우대될 수 있습니다.",
+      }, // new
       addressTitle: { jp: "お届け先住所", kr: "배송지 주소" },
       confirmAddress: { jp: "この住所で受け取ります", kr: "이 주소로 수령합니다" },
       editAddress: { jp: "住所を修正する", kr: "주소 수정" },

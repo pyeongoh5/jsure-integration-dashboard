@@ -30,6 +30,7 @@ export async function createApplication(
   options: ApplicationOption[], // 서브타입 옵션 선택 (구 instagramPostType 일반화)
   productOptions: ApplicationProductOption[], // 제품 옵션 선택 (호수/사이즈 등)
   attachments: AttachmentUploadInput[] = [], // new — 앙케이트 캠페인은 1장 이상 필수
+  freeParticipation = false, // new — 무상 참여 희망(유상 캠페인 한정)
 ): Promise<InfluencerApplication> {
   const res = await api.post("/influencer/applications", {
     campaignId,
@@ -37,6 +38,7 @@ export async function createApplication(
     options,
     productOptions,
     attachments,
+    freeParticipation,
   });
   return InfluencerApplicationSchema.parse(res.data);
 }

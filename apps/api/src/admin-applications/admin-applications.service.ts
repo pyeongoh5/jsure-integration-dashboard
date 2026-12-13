@@ -102,6 +102,7 @@ type AdminApplicationRow = {
   productOptions: unknown;
   orderNumber: string | null;
   actualPaymentJpy: number | null;
+  rewardOverrideJpy: number | null;
   orderSubmittedAt: Date | null;
   reviewSubmittedAt: Date | null;
   campaign: { id: string; title: string; category: CampaignCategory };
@@ -138,6 +139,7 @@ function toResponse(row: AdminApplicationRow): AdminApplication {
     productOptions: parseApplicationProductOptions(row.productOptions),
     orderNumber: row.orderNumber,
     actualPaymentJpy: row.actualPaymentJpy,
+    rewardOverrideJpy: row.rewardOverrideJpy,
     orderSubmittedAt: row.orderSubmittedAt ? row.orderSubmittedAt.toISOString() : null,
     reviewSubmittedAt: row.reviewSubmittedAt ? row.reviewSubmittedAt.toISOString() : null,
     campaign: row.campaign,
@@ -210,7 +212,16 @@ export class AdminApplicationsService {
     return toResponse(row);
   }
 
-  async approve(id: string, actor: AuditActor): Promise<AdminApplication> {
+  /**
+   * 응모 승인. rewardOverrideJpy 로 이 응모만의 확정 보수를 함께 정한다
+   * (0 = 무상 참여). undefined 면 응모 시점 값 — 인플루언서가 밝힌 무상 희망 —
+   * 을 그대로 확정하고, null 이면 캠페인 보수 규칙으로 되돌린다.
+   */
+  async approve(
+    id: string,
+    actor: AuditActor,
+    rewardOverrideJpy?: number | null,
+  ): Promise<AdminApplication> {
     const existing = await this.prisma.campaignApplication.findUnique({
       where: { id },
       include: {
@@ -290,6 +301,11 @@ export class AdminApplicationsService {
       }
     }
 
+    // 승인 시점의 보수 조건이 곧 확정값. 지정이 없으면 응모 시점 값을 그대로 둔다.
+    const confirmedRewardOverrideJpy =
+      rewardOverrideJpy === undefined
+        ? existing.rewardOverrideJpy
+        : rewardOverrideJpy;
     await this.prisma.campaignApplication.update({
       where: { id },
       data: {
@@ -297,6 +313,7 @@ export class AdminApplicationsService {
         reviewedAt: new Date(),
         reviewedById: actor.id,
         rejectReason: null,
+        rewardOverrideJpy: confirmedRewardOverrideJpy,
       },
     });
     await this.audit.record({
@@ -304,12 +321,19 @@ export class AdminApplicationsService {
       actor,
       applicationId: id,
       campaignId: existing.campaignId,
+      metadata: { rewardOverrideJpy: confirmedRewardOverrideJpy },
     });
     const approveTriggerKey = categoryTriggerKey(
       existing.campaign.category,
       "APPLICATION_APPROVED",
     );
-    void this.dispatcher.dispatch(approveTriggerKey, { application: existing });
+    // 승인 안내 템플릿이 정산 예상액을 쓰므로, 방금 확정한 보수를 반영해 보낸다.
+    void this.dispatcher.dispatch(approveTriggerKey, {
+      application: {
+        ...existing,
+        rewardOverrideJpy: confirmedRewardOverrideJpy,
+      },
+    });
     return this.fetch(id);
   }
 
@@ -1099,6 +1123,7 @@ export class AdminApplicationsService {
       existing.subTypes,
       existing.options,
       { actualPaymentJpy: existing.actualPaymentJpy },
+      existing.rewardOverrideJpy,
     );
     const amountJpy = rewardAmountJpy + productRefundJpy;
     // 총액 0원이면 정산 대기 없이 즉시 완료 처리 (ensure-settlement 와 동일 규칙).

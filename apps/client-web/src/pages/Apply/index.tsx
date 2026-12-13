@@ -185,6 +185,8 @@ export function Apply() {
   >({});
   const [error, setError] = useState<string | null>(null);
   const [addressConfirmed, setAddressConfirmed] = useState(false);
+  // 무상 참여 희망(선택). 유상 캠페인에서만 노출하며, 확정은 어드민 승인 시점이다.
+  const [freeParticipation, setFreeParticipation] = useState(false);
 
   const campaign = useCampaign(id);
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -332,6 +334,7 @@ export function Apply() {
         selectedOptions,
         productOptions,
         attachmentUpload.toInputs(),
+        freeParticipation,
       ),
     onSuccess: () => nav("/applications", { replace: true }),
     onError: (err: unknown) => {
@@ -808,6 +811,22 @@ export function Apply() {
               <span>{confirmLabel(k, campaign.data.postingPeriodDays, publishWindow)}</span> {/* new */}
             </label>
           ))}
+          {/* 보수가 있는 캠페인에서만 무상 참여 희망을 받는다. 선택 사항이라 응모 버튼을 막지 않는다. */}
+          {(rewardJpy ?? 0) > 0 && (
+            <>
+              <label className={styles.chk}>
+                <input
+                  type="checkbox"
+                  checked={freeParticipation}
+                  onChange={() => setFreeParticipation((prev) => !prev)}
+                />
+                <span>{t("pages.apply.freeParticipation")}</span> {/* new */}
+              </label>
+              <p className={styles.chkDesc}>
+                {t("pages.apply.freeParticipationDesc")} {/* new */}
+              </p>
+            </>
+          )}
         </section>
 
         {error && <Toast message={error} onDismiss={() => setError(null)} />}

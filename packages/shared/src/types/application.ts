@@ -360,6 +360,12 @@ export const CreateApplicationRequestSchema = z
       .array(AttachmentUploadInputSchema)
       .max(MAX_APPLY_IMAGES)
       .default([]),
+    /**
+     * 보수 없이 제품 제공만으로 참여하겠다는 의사(유상 캠페인에서만 노출).
+     * ⚠️ 반드시 boolean 으로 받는다 — 금액을 받으면 인플루언서가 자기 보수를
+     * 정하게 된다. 서버가 true 를 rewardOverrideJpy=0 으로 번역한다.
+     */
+    freeParticipation: z.boolean().default(false),
   })
   .superRefine((dto, ctx) => {
     const productOptionNames = dto.productOptions.map((entry) => entry.name);

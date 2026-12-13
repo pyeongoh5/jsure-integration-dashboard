@@ -131,6 +131,8 @@ type ApplicationRow = {
   orderSubmittedAt: Date | null;
   reviewSubmittedAt: Date | null;
   metaAdCode: string | null;
+  /** 이 응모만의 확정 보수(0 = 무상). null 이면 캠페인 보수 규칙대로. */
+  rewardOverrideJpy: number | null;
   posts: PostRow[];
   crossPosts: CrossPostRow[];
   /** 재제출 프리필용 — INCLUDE 가 REVIEW_SCREENSHOT·POST_VIDEO 만 담아 온다. */
@@ -235,7 +237,12 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
     campaignCategory: row.campaign.category,
     campaignTitle: row.campaign.title,
     campaignThumbnailUrl: row.campaign.thumbnailUrl,
-    rewardJpy: applicationRewardJpy(row.campaign, row.subTypes, row.options),
+    rewardJpy: applicationRewardJpy(
+      row.campaign,
+      row.subTypes,
+      row.options,
+      row.rewardOverrideJpy,
+    ),
     status: row.status,
     displayStage: deriveDisplayStage({
       status: row.status,
@@ -538,6 +545,11 @@ export class InfluencerApplicationsService {
     optionsInput: ApplicationOption[],
     productOptionsInput: ApplicationProductOption[],
     attachmentsInput: AttachmentUploadInput[] = [],
+    /**
+     * 보수 없이 제품 제공만으로 참여하겠다는 의사. 금액이 아니라 boolean 으로만
+     * 받는다 — 인플루언서가 자기 보수 금액을 정할 수 있으면 안 된다.
+     */
+    freeParticipation = false,
   ): Promise<InfluencerApplication> {
     let subTypes = subTypesInput;
     const now = new Date();
@@ -849,6 +861,8 @@ export class InfluencerApplicationsService {
         subTypes,
         status: "APPLIED",
         productOptions,
+        // 무상 희망은 0원 지정으로만 번역한다. 확정은 어드민 승인 시점이다.
+        rewardOverrideJpy: freeParticipation ? 0 : null,
         attachments:
           attachmentsInput.length > 0
             ? {

@@ -124,6 +124,11 @@ export const AdminApplicationSchema = z.object({
   orderNumber: z.string().nullable(),
   /** 가구매 실결제 금액(JPY) — 인플루언서 제출값. 도입 전 응모는 null. */
   actualPaymentJpy: z.number().int().nullable().default(null),
+  /**
+   * 이 응모에만 적용하는 확정 보수(JPY). null 이면 캠페인 보수 규칙대로.
+   * 0 = 무상 참여 — 승인 전이면 인플루언서의 "무상 희망", 승인 후면 확정이다.
+   */
+  rewardOverrideJpy: z.number().int().nullable().default(null),
   orderSubmittedAt: z.string().datetime().nullable(),
   reviewSubmittedAt: z.string().datetime().nullable(),
 
@@ -149,6 +154,27 @@ export const AdminApplicationSchema = z.object({
   }),
 });
 export type AdminApplication = z.infer<typeof AdminApplicationSchema>;
+
+/** 보수 지정 상한 — 오입력 방지용이며 실제 보수는 이보다 훨씬 작다. */
+export const MAX_REWARD_OVERRIDE_JPY = 10_000_000;
+
+/**
+ * 응모 승인 요청. rewardOverrideJpy 는 이 응모에만 적용할 확정 보수(0 = 무상)로,
+ * 생략하면 응모 시점 값(인플루언서의 무상 희망)을 그대로 유지하고,
+ * null 을 명시하면 캠페인 보수 규칙으로 되돌린다.
+ */
+export const ApproveApplicationRequestSchema = z.object({
+  rewardOverrideJpy: z
+    .number()
+    .int("보수는 정수로 입력해주세요")
+    .nonnegative("보수는 0 이상이어야 합니다")
+    .max(MAX_REWARD_OVERRIDE_JPY, "보수 금액이 너무 큽니다")
+    .nullable()
+    .optional(),
+});
+export type ApproveApplicationRequest = z.infer<
+  typeof ApproveApplicationRequestSchema
+>;
 
 export const AdminApplicationListResponseSchema = z.object({
   applications: z.array(AdminApplicationSchema),

@@ -63,6 +63,7 @@ export class InfluencerApplicationsController {
       dto.options,
       dto.productOptions,
       dto.attachments,
+      dto.freeParticipation,
     );
   }
 

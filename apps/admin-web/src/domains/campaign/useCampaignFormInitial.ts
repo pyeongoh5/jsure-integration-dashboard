@@ -46,6 +46,8 @@ function toFormValues(
     publishStartDateTime: campaign.publishStartDateTime,
     publishEndDateTime: campaign.publishEndDateTime,
     orderPeriodDays: campaign.orderPeriodDays,
+    videoSubmissionEnabled: campaign.videoSubmissionEnabled,
+    metaAdCodeEnabled: campaign.metaAdCodeEnabled,
     recruits: campaign.recruits,
     productSummary: campaign.productSummary,
     productDetailUrls: campaign.productDetailUrls,

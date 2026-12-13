@@ -58,6 +58,8 @@ export function InsightDetailDialog({
   const t = useT();
   const { language } = useLanguage();
   const [lightbox, setLightbox] = useState<string | null>(null);
+  // 복사 완료 표시 대상 — 동영상 링크는 objectKey, 광고코드는 "metaAdCode".
+  const [copied, setCopied] = useState<string | null>(null);
   const [attachmentsState, setAttachmentsState] = useState<AttachmentsState>({
     kind: "loading",
   });
@@ -121,6 +123,12 @@ export function InsightDetailDialog({
     isFakePurchase && attachmentsState.kind === "ready"
       ? attachmentsState.items.filter((item) => item.kind === "ORDER_RECEIPT")
       : [];
+  // 투고 동영상은 응모 단위 첨부라 게시물 탭과 무관하게 전부 보여준다.
+  // viewUrl 은 만료 없는 공유 URL 이라 그대로 복사해 외부에 전달할 수 있다.
+  const postVideos =
+    attachmentsState.kind === "ready"
+      ? attachmentsState.items.filter((item) => item.kind === "POST_VIDEO")
+      : [];
 
   useEffect(() => {
     if (!contentSubmitted) return;
@@ -147,6 +155,12 @@ export function InsightDetailDialog({
       cancelled = true;
     };
   }, [draft.id, contentSubmitted, attachmentsReloadKey]);
+
+  async function copyToClipboard(value: string, key: string) {
+    await navigator.clipboard.writeText(value);
+    setCopied(key);
+    window.setTimeout(() => setCopied(null), 1500);
+  }
 
   function handleSaved(submission: AdminSubmission) {
     setEdited(toDraftReview(submission, new Date(), language));
@@ -416,6 +430,75 @@ export function InsightDetailDialog({
                       </span>
                     </div>
                   ))}
+                </section>
+              )}
+
+              {!editing && postVideos.length > 0 && (
+                <section className={styles.section}>
+                  <h3 className={styles.sectionTitle}>
+                    {t("domains.application.drafts.insightDialog.postVideos")}
+                    <span className={styles.count}>{postVideos.length}</span>
+                  </h3>
+                  {postVideos.map((video) => (
+                    <div key={video.id} className={styles.videoRow}>
+                      {video.viewUrl ? (
+                        <>
+                          <video
+                            className={styles.video}
+                            src={video.viewUrl}
+                            controls
+                            preload="metadata"
+                          />
+                          {/* 새 탭 열기·다운로드는 플레이어의 ⋮ 메뉴가 이미 제공한다. */}
+                          <div className={styles.videoActions}>
+                            <button
+                              type="button"
+                              className={styles.copyButton}
+                              onClick={() => {
+                                if (video.viewUrl) {
+                                  void copyToClipboard(video.viewUrl, video.id);
+                                }
+                              }}
+                            >
+                              {copied === video.id
+                                ? t("domains.application.drafts.insightDialog.copied")
+                                : t("domains.application.drafts.insightDialog.copyLink")}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className={styles.empty}>
+                          {t(
+                            "domains.application.drafts.insightDialog.videoUrlUnavailable",
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </section>
+              )}
+
+              {!editing && draft.metaAdCode && (
+                <section className={styles.section}>
+                  <h3 className={styles.sectionTitle}>
+                    {t("domains.application.drafts.insightDialog.metaAdCode")}
+                  </h3>
+                  <div className={styles.channelRow}>
+                    <code className={styles.adCode}>{draft.metaAdCode}</code>
+                    <button
+                      type="button"
+                      className={styles.copyButton}
+                      onClick={() => {
+                        if (draft.metaAdCode) {
+                          void copyToClipboard(draft.metaAdCode, "metaAdCode");
+                        }
+                      }}
+                    >
+                      {copied === "metaAdCode"
+                        ? t("domains.application.drafts.insightDialog.copied")
+                        : t("domains.application.drafts.insightDialog.copy")}
+                    </button>
+                  </div>
                 </section>
               )}
 

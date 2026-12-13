@@ -38,6 +38,16 @@ export const CampaignReportParticipantSchema = z.object({
    * default 는 이 필드가 없는 구 API 와의 배포 갭 대비.
    */
   surveyAnswers: SurveyAnswersSchema.nullable().default(null),
+  /**
+   * 투고와 함께 제출된 META 파트너십 광고코드. 응모 단위라 같은 응모의 서브타입
+   * 행에 같은 값이 반복된다. default 는 이 필드가 없는 구 API 와의 배포 갭 대비.
+   */
+  metaAdCode: z.string().nullable().default(null),
+  /**
+   * 투고와 함께 제출된 동영상의 공유 URL. 복수 파일은 postUrl 과 같이 줄바꿈으로
+   * 잇는다 — URL 자체에 쉼표가 들어갈 수 있어 쉼표·슬래시는 구분자로 못 쓴다.
+   */
+  videoUrls: z.string().nullable().default(null),
 });
 export type CampaignReportParticipant = z.infer<
   typeof CampaignReportParticipantSchema

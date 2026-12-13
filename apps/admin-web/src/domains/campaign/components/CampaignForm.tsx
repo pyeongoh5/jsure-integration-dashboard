@@ -52,6 +52,23 @@ const RECRUITS_SECTION_HINT_KEY: Record<CampaignCategory, AdminTranslationKey> =
   SURVEY: "domains.campaign.form.recruitsHintSurvey",
 };
 
+/**
+ * 투고 제출 화면에 추가로 띄울 입력란 — 캠페인마다 독립적으로 켜고 끈다.
+ * META 광고코드는 Instagram 에서만 발급되므로 여기가 아니라 Instagram 모집
+ * 카드(RecruitList) 안에서 켠다.
+ */
+const SUBMISSION_OPTIONS: ReadonlyArray<{
+  name: "videoSubmissionEnabled";
+  labelKey: AdminTranslationKey;
+  hintKey: AdminTranslationKey;
+}> = [
+  {
+    name: "videoSubmissionEnabled",
+    labelKey: "domains.campaign.form.videoSubmissionLabel",
+    hintKey: "domains.campaign.form.videoSubmissionHint",
+  },
+];
+
 export const EMPTY_CAMPAIGN_FORM: Values = {
   category: "SNS",
   title: "",
@@ -65,6 +82,8 @@ export const EMPTY_CAMPAIGN_FORM: Values = {
   publishStartDateTime: null,
   publishEndDateTime: null,
   orderPeriodDays: null,
+  videoSubmissionEnabled: false,
+  metaAdCodeEnabled: false,
   recruits: [],
   productSummary: "",
   productDetailUrls: [""],
@@ -225,6 +244,7 @@ export function CampaignForm({
   }
 
   const isSurveyCampaign = methods.watch("category") === "SURVEY";
+  const isSnsCampaign = methods.watch("category") === "SNS";
   const submitting = methods.formState.isSubmitting;
   // 임시저장 버튼 활성 조건 — 제목 1자 이상.
   const draftTitle = methods.watch("title");
@@ -383,6 +403,11 @@ export function CampaignForm({
           values.category === "FAKE_PURCHASE" ? (values.orderPeriodDays ?? null) : null,
         // 개별 보수 캠페인에서는 통합 보수 금액을 사용하지 않는다.
         rewardJpy: values.rewardType === "PER_SUBTYPE" ? 0 : values.rewardJpy,
+        // 추가 제출 항목은 SNS 전용 — 카테고리를 바꿔도 값이 남지 않게 한다.
+        videoSubmissionEnabled:
+          values.category === "SNS" && values.videoSubmissionEnabled,
+        metaAdCodeEnabled:
+          values.category === "SNS" && values.metaAdCodeEnabled,
         recruits: normalizedRecruits,
       };
       await onSubmit({ ...withMediaFields(finalValues), managerIds });
@@ -1044,10 +1069,52 @@ export function CampaignForm({
                 onChange={field.onChange}
                 disabled={submitting}
                 errorByIndex={perItemErrors.recruits}
+                metaAdCodeEnabled={methods.watch("metaAdCodeEnabled")}
+                onMetaAdCodeEnabledChange={
+                  isSnsCampaign
+                    ? (next) => methods.setValue("metaAdCodeEnabled", next)
+                    : undefined
+                }
               />
             )}
           />
           {rootError("recruits") && <div className={styles.error}>{rootError("recruits")}</div>}
+
+          {/* 추가 제출 항목은 SNS 투고 제출 단계에만 있다 — 다른 카테고리에는 받을 자리가 없다. */}
+          {isSnsCampaign && (
+          <div className={styles.field}>
+            <span className={styles.label}>
+              {t("domains.campaign.form.submissionOptionsLabel")}
+            </span>
+            <div className={styles.hint}>
+              {t("domains.campaign.form.submissionOptionsHint")}
+            </div>
+            {SUBMISSION_OPTIONS.map((option) => (
+              <Controller
+                key={option.name}
+                control={methods.control}
+                name={option.name}
+                render={({ field }) => (
+                  <div
+                    className={`${styles.optionCard} ${field.value ? styles.optionCardOn : ""}`}
+                  >
+                    <label className={styles.checkToggle}>
+                      <input
+                        type="checkbox"
+                        checked={field.value === true}
+                        onChange={(event) => field.onChange(event.target.checked)}
+                        onBlur={field.onBlur}
+                        disabled={submitting}
+                      />
+                      <span>{t(option.labelKey)}</span>
+                    </label>
+                    <div className={styles.hint}>{t(option.hintKey)}</div>
+                  </div>
+                )}
+              />
+            ))}
+          </div>
+          )}
         </section>
 
         <section className={styles.section}>

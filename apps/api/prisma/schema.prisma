@@ -190,6 +190,11 @@ model Campaign {
   /// 가구매 전용. 승인일로부터 주문 제출까지 허용 일수. null 이면 주문 마감이 없어
   /// 리마인더도 자동 취소도 동작하지 않는다.
   orderPeriodDays    Int?
+  /// 투고 제출 시 동영상 파일 첨부란을 노출할지. 2차 광고 소재 회수용이라 대부분의
+  /// 캠페인에서는 꺼져 있다.
+  videoSubmissionEnabled Boolean @default(false)
+  /// 투고 제출 시 META 파트너십 광고코드 입력란을 노출할지.
+  metaAdCodeEnabled      Boolean @default(false)
   productSummary     String
   /// 응모 시 선택받을 제품 옵션 그룹 — [{ name: "호수", values: ["21호", "23호"] }].
   /// 빈 배열이면 옵션 미사용. 게시물 타입(subTypeOptions)과는 다른 축이다.
@@ -549,6 +554,10 @@ model CampaignApplication {
   /// 제출물(게시물/리뷰) 최종 제출 시각 — 전 카테고리 공통.
   reviewSubmittedAt  DateTime?
 
+  /// 투고 제출 시 인플루언서가 입력한 META 파트너십 광고코드.
+  /// 캠페인에서 metaAdCodeEnabled 가 켜진 경우에만 채워진다.
+  metaAdCode         String?
+
   /// 제출물(전체) 검토 상태 — 응모 단위 전체 승인/반려.
   submissionReviewStatus PostReviewStatus @default(PENDING)
   submissionReviewedAt   DateTime?
@@ -836,6 +845,8 @@ enum AttachmentKind {
   REVIEW_SCREENSHOT
   /// 응모 시점에 인플루언서가 올린 이미지(앙케이트 캠페인 필수). 어드민 응모자 검토에서 본다.
   APPLY_IMAGE
+  /// 투고 제출 시 함께 올리는 2차 광고용 동영상 원본. 응모 단위(postId 는 null)로 붙는다.
+  POST_VIDEO
 }
 
 enum LineTriggerSubType {

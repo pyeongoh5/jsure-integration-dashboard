@@ -5,7 +5,12 @@ import {
   OPTION_SELECTABLE_SUB_TYPES,
 } from "./campaign.js";
 import { SurveyAnswersSchema, SurveyQuestionSchema } from "./builderSurvey.js";
-import { AttachmentSchema } from "./uploads.js";
+import {
+  AttachmentSchema,
+  MAX_POST_VIDEOS,
+  POST_VIDEO_MAX_BYTES,
+  PostVideoContentTypeSchema,
+} from "./uploads.js";
 
 export const ApplicationStatusSchema = z.enum([
   "APPLIED",
@@ -117,6 +122,17 @@ export const AttachmentUploadInputSchema = z.object({
 });
 export type AttachmentUploadInput = z.infer<typeof AttachmentUploadInputSchema>;
 
+/** 투고와 함께 올리는 동영상 한 개의 메타데이터. 이미지 첨부와 허용 형식·한도가 다르다. */
+export const PostVideoUploadInputSchema = z.object({
+  objectKey: z.string().min(1),
+  contentType: PostVideoContentTypeSchema,
+  sizeBytes: z.number().int().positive().max(POST_VIDEO_MAX_BYTES),
+});
+export type PostVideoUploadInput = z.infer<typeof PostVideoUploadInputSchema>;
+
+/** META 파트너십 광고코드 최대 길이 — 실제 코드는 훨씬 짧고, 오입력 방지용 상한이다. */
+export const MAX_META_AD_CODE_LENGTH = 200;
+
 /** 응모 시 첨부할 수 있는 이미지 최대 장수. */
 export const MAX_APPLY_IMAGES = 5;
 
@@ -189,6 +205,13 @@ export const SubmitSubmissionRequestSchema = z.object({
    * 보수·검토와 무관하며 다음 캠페인 선정 우대 자료로만 쓴다.
    */
   crossPosts: z.array(CrossPostInputSchema).max(MAX_CROSS_POSTS).default([]),
+  /**
+   * 2차 광고 집행용 동영상(원본·클린본 등). 캠페인에서 켜진 경우에만 받는다.
+   * 제출할 때마다 통째로 교체되므로, 재제출 때 유지할 파일은 다시 보내야 한다.
+   */
+  videos: z.array(PostVideoUploadInputSchema).max(MAX_POST_VIDEOS).default([]),
+  /** META 파트너십 광고코드. 캠페인에서 켜진 경우에만 받는다. */
+  metaAdCode: z.string().trim().max(MAX_META_AD_CODE_LENGTH).optional(),
 });
 export type SubmitSubmissionRequest = z.infer<
   typeof SubmitSubmissionRequestSchema
@@ -472,6 +495,15 @@ export const InfluencerApplicationSchema = z.object({
    * 프리필하는 데 쓴다. default 는 이 필드가 없는 구 API 와의 배포 갭 대비.
    */
   surveyAnswers: SurveyAnswersSchema.nullable().default(null),
+  /**
+   * 캠페인이 투고 제출 시 추가로 받기로 한 항목. 꺼져 있으면 제출 화면에 입력란이
+   * 나오지 않고 서버도 값을 거부한다.
+   * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
+   */
+  videoSubmissionEnabled: z.boolean().default(false),
+  metaAdCodeEnabled: z.boolean().default(false),
+  /** 이미 제출한 META 광고코드 — 재제출 시 프리필한다. */
+  metaAdCode: z.string().nullable().default(null),
 });
 export type InfluencerApplication = z.infer<typeof InfluencerApplicationSchema>;
 

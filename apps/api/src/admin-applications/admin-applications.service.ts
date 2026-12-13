@@ -627,17 +627,8 @@ export class AdminApplicationsService {
       where: { postId },
       orderBy: { uploadedAt: "asc" },
     });
-    return Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        kind: row.kind,
-        objectKey: row.objectKey,
-        contentType: row.contentType,
-        sizeBytes: row.sizeBytes,
-        uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2.presignGet(row.objectKey, 3600),
-      })),
-    );
+    // 투고 동영상만 만료 없는 공유 URL 로 나간다 — 그 분기는 uploads 가 쥐고 있다.
+    return this.uploads.toAttachmentResponses(rows);
   }
 
   /**
@@ -654,17 +645,8 @@ export class AdminApplicationsService {
       where: { applicationId },
       orderBy: { uploadedAt: "asc" },
     });
-    return Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        kind: row.kind,
-        objectKey: row.objectKey,
-        contentType: row.contentType,
-        sizeBytes: row.sizeBytes,
-        uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2.presignGet(row.objectKey, 3600),
-      })),
-    );
+    // 투고 동영상만 만료 없는 공유 URL 로 나간다 — 그 분기는 uploads 가 쥐고 있다.
+    return this.uploads.toAttachmentResponses(rows);
   }
 
   /**
@@ -1802,6 +1784,7 @@ type SubmissionRow = {
   orderNumber: string | null;
   actualPaymentJpy: number | null;
   reviewSubmittedAt: Date | null;
+  metaAdCode: string | null;
   submissionReviewStatus: "PENDING" | "APPROVED" | "REJECTED";
   submissionReviewedAt: Date | null;
   posts: {
@@ -1932,6 +1915,7 @@ async function toSubmissionResponse(
     reviewSubmittedAt: row.reviewSubmittedAt
       ? row.reviewSubmittedAt.toISOString()
       : null,
+    metaAdCode: row.metaAdCode,
     submissionReviewStatus: row.submissionReviewStatus,
     submissionReviewedAt: row.submissionReviewedAt
       ? row.submissionReviewedAt.toISOString()

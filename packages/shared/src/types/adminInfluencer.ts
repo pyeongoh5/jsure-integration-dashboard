@@ -272,6 +272,11 @@ export const AdminSubmissionSchema = z.object({
    */
   actualPaymentJpy: z.number().int().nullable().default(null),
   reviewSubmittedAt: z.string().datetime().nullable(),
+  /**
+   * 투고와 함께 제출된 META 파트너십 광고코드. 미사용 캠페인이거나 미제출이면 null.
+   * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
+   */
+  metaAdCode: z.string().nullable().default(null),
 
   submissionReviewStatus: PostReviewStatusSchema,
   submissionReviewedAt: z.string().datetime().nullable(),

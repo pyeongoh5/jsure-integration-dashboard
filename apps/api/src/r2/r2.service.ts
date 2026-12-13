@@ -16,7 +16,13 @@ export type PresignPutInput = {
 };
 
 /** 인플루언서 개인 데이터 키 프리픽스 — 프라이빗 버킷에 저장하고 공개 URL 발급을 금지한다. */
-const PRIVATE_KEY_PREFIXES = ["insights/", "attachments/"];
+const PRIVATE_KEY_PREFIXES = [
+  "insights/",
+  "attachments/",
+  // 투고 동영상. 공유 링크는 API 가 매번 presigned GET 으로 302 리다이렉트하므로
+  // 버킷 자체는 공개로 두지 않는다.
+  "submission-videos/",
+];
 
 function isPrivateKey(objectKey: string): boolean {
   return PRIVATE_KEY_PREFIXES.some((prefix) => objectKey.startsWith(prefix));

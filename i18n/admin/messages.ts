@@ -1734,6 +1734,24 @@ export const adminMessages = {
           },
           noAttachments: { ko: "첨부 이미지 없음", en: "No attached images", ja: "添付画像なし" },
           submittedUrls: { ko: "제출 URL", en: "Submitted URLs", ja: "提出URL" },
+          postVideos: {
+            ko: "제출 동영상",
+            en: "Submitted videos",
+            ja: "提出動画",
+          },
+          copyLink: { ko: "링크 복사", en: "Copy link", ja: "リンクをコピー" },
+          videoUrlUnavailable: {
+            ko: "동영상 링크를 만들 수 없습니다",
+            en: "Could not build the video link",
+            ja: "動画リンクを作成できません",
+          },
+          metaAdCode: {
+            ko: "META 광고코드",
+            en: "META ad code",
+            ja: "META広告コード",
+          },
+          copy: { ko: "복사", en: "Copy", ja: "コピー" },
+          copied: { ko: "복사됨", en: "Copied", ja: "コピーしました" },
           extraReviewUrls: {
             ko: "추가 리뷰 URL",
             en: "Additional review URLs",
@@ -2307,6 +2325,36 @@ export const adminMessages = {
           ja: "PNG・JPEG・WebP、5MB以下",
         },
         uploading: { ko: "업로드 중...", en: "Uploading...", ja: "アップロード中..." },
+        submissionOptionsLabel: {
+          ko: "추가 제출 항목",
+          en: "Additional submission items",
+          ja: "追加提出項目",
+        },
+        submissionOptionsHint: {
+          ko: "2차 광고 집행용 소재를 투고 URL과 함께 회수할 때만 켭니다.",
+          en: "Enable only when collecting assets for secondary ad campaigns along with the post URL.",
+          ja: "二次広告出稿用の素材を投稿URLと一緒に回収する場合のみオンにします。",
+        },
+        videoSubmissionLabel: {
+          ko: "동영상 파일 제출",
+          en: "Video file submission",
+          ja: "動画ファイル提出",
+        },
+        videoSubmissionHint: {
+          ko: "투고 URL 입력란 아래에 동영상 파일 첨부란이 노출됩니다.",
+          en: "Shows a video file upload area below the post URL fields.",
+          ja: "投稿URL入力欄の下に動画ファイル添付欄が表示されます。",
+        },
+        metaAdCodeLabel: {
+          ko: "META 광고코드 제출",
+          en: "META ad code submission",
+          ja: "META広告コード提出",
+        },
+        metaAdCodeHint: {
+          ko: "Instagram으로 참여한 응모자의 투고 URL 입력란 아래에 파트너십 광고코드 입력란이 노출됩니다. 2차 광고 집행에 사용합니다.",
+          en: "Shows a partnership ad code field below the post URL for applicants participating via Instagram. Used for secondary ad campaigns.",
+          ja: "Instagramで参加した応募者の投稿URL入力欄の下にパートナーシップ広告コード入力欄が表示されます。二次広告出稿に使用します。",
+        },
         surveySelectLabel: {
           ko: "연결할 앙케이트",
           en: "Linked survey",
@@ -4493,6 +4541,16 @@ export const adminMessages = {
         applicationRate: { ko: "응모율(%)", en: "Application rate (%)", ja: "応募率(%)" },
         postUrl: { ko: "게시물 URL", en: "Post URL", ja: "投稿URL" },
         submittedAt: { ko: "제출일", en: "Submitted on", ja: "提出日" },
+        metaAdCode: {
+          ko: "META 광고코드",
+          en: "META ad code",
+          ja: "META広告コード",
+        },
+        videoUrls: {
+          ko: "동영상 링크",
+          en: "Video links",
+          ja: "動画リンク",
+        },
         managers: { ko: "담당자", en: "Managers", ja: "担当者" },
       },
       downloadDialog: {

@@ -1,27 +1,16 @@
 import { useRef, useState } from "react";
-import type {
-  Attachment,
-  AttachmentKind,
-  AttachmentUploadInput,
+import {
+  allowedContentTypesForAttachmentKind,
+  maxBytesForAttachmentKind,
+  type Attachment,
+  type AttachmentKind,
+  type AttachmentUploadInput,
 } from "@jsure/shared";
 import { t } from "@i18n";
 import {
   UploadError,
   uploadInfluencerAttachment,
 } from "@/lib/api/uploads";
-
-const ALLOWED_CONTENT_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-] as const;
-const MAX_BYTES = 5 * 1024 * 1024;
-
-type AllowedContentType = (typeof ALLOWED_CONTENT_TYPES)[number];
-
-function isAllowedContentType(value: string): value is AllowedContentType {
-  return (ALLOWED_CONTENT_TYPES as readonly string[]).includes(value);
-}
 
 export interface UploadedAttachment extends AttachmentUploadInput {
   previewUrl: string;
@@ -30,19 +19,22 @@ export interface UploadedAttachment extends AttachmentUploadInput {
 
 /**
  * 이미 제출된 첨부를 업로드 완료 상태로 되살린다. objectKey 를 그대로 다시
- * 제출하면 서버가 같은 객체로 다시 첨부하므로, 반려 후 재제출 때 사진을 다시
+ * 제출하면 서버가 같은 객체로 다시 첨부하므로, 반려 후 재제출 때 파일을 다시
  * 올릴 필요가 없다. 미리보기 URL 이 없거나 지원하지 않는 형식이면 건너뛴다.
  */
 export function toUploadedAttachments(
   attachments: Attachment[],
+  kind: AttachmentKind = "REVIEW_SCREENSHOT", // new
 ): UploadedAttachment[] {
+  const allowed = allowedContentTypesForAttachmentKind(kind);
   return attachments.flatMap((attachment) => {
     if (!attachment.viewUrl) return [];
-    if (!isAllowedContentType(attachment.contentType)) return [];
+    if (!allowed.includes(attachment.contentType)) return [];
     return [
       {
         objectKey: attachment.objectKey,
-        contentType: attachment.contentType,
+        // 위 allowed 검사를 통과한 MIME 만 남는다 — kind 가 허용 집합을 정한다.
+        contentType: attachment.contentType as AttachmentUploadInput["contentType"],
         sizeBytes: attachment.sizeBytes,
         previewUrl: attachment.viewUrl,
         name: attachment.objectKey.split("/").pop() ?? attachment.objectKey,
@@ -77,11 +69,11 @@ export function useAttachmentUpload({
   const remaining = maxFiles - attachments.length;
 
   async function uploadOne(file: File): Promise<UploadedAttachment | null> {
-    if (!isAllowedContentType(file.type)) {
+    if (!allowedContentTypesForAttachmentKind(kind).includes(file.type)) {
       setError(`${t("application.attachmentUpload.unsupportedPrefix")}${file.name}`);
       return null;
     }
-    if (file.size > MAX_BYTES) {
+    if (file.size > maxBytesForAttachmentKind(kind)) {
       setError(`${t("application.attachmentUpload.oversizedPrefix")}${file.name}`);
       return null;
     }

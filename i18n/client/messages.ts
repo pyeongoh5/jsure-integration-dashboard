@@ -298,7 +298,10 @@ export const messages = {
     },
     attachmentUpload: {
       unsupportedPrefix: { jp: "対応していない形式: ", kr: "지원하지 않는 형식: " },
-      oversizedPrefix: { jp: "5MB を超えるファイル: ", kr: "5MB를 초과하는 파일: " },
+      oversizedPrefix: {
+        jp: "サイズ上限を超えるファイル: ",
+        kr: "용량 상한을 초과하는 파일: ",
+      },
       maxFilesPrefix: { jp: "最大", kr: "최대 " },
       maxFilesSuffix: { jp: "枚まで添付できます", kr: "장까지 첨부할 수 있습니다" },
       genericError: {
@@ -318,6 +321,27 @@ export const messages = {
       removeAriaLabel: { jp: "削除", kr: "삭제" },
       hintPrefix: { jp: "PNG / JPEG / WebP · 最大", kr: "PNG / JPEG / WebP · 최대 " },
       hintSuffix: { jp: "枚 · 5MB以下", kr: "장 · 5MB 이하" },
+    },
+    postVideo: {
+      title: { jp: "動画ファイル", kr: "동영상 파일" },
+      hintPrefix: { jp: "MP4 / MOV · 最大", kr: "MP4 / MOV · 최대 " },
+      hintMiddle: { jp: "本 · 1本あたり", kr: "개 · 파일당 " },
+      hintSuffix: { jp: "MB以下", kr: "MB 이하" },
+      dropzoneMain: {
+        jp: "クリックまたはドラッグして動画を追加",
+        kr: "클릭 또는 드래그하여 동영상 추가",
+      },
+    },
+    metaAdCode: {
+      label: { jp: "META広告コード", kr: "META 광고코드" },
+      placeholder: {
+        jp: "発行された広告コードを貼り付け",
+        kr: "발급받은 광고코드를 붙여넣기",
+      },
+      hint: {
+        jp: "Instagramアプリ → 投稿 → 右上メニュー → 「パートナーシップ広告コード」から取得できます。",
+        kr: "Instagram 앱 → 게시물 → 우측 상단 메뉴 → '파트너십 광고 코드'에서 받을 수 있습니다.",
+      },
     },
     orderForm: {
       orderNumberPlaceholder: {

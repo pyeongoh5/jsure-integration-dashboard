@@ -5,6 +5,7 @@ import {
   type ApplicationProductOption,
   type AttachmentUploadInput,
   type InfluencerApplication,
+  type PostVideoUploadInput,
   type CampaignSubType,
   type CrossPostInput,
   type SurveyAnswers,
@@ -61,10 +62,15 @@ export async function submitSubmission(
   id: string,
   posts: { subType: CampaignSubType; url: string }[],
   crossPosts: CrossPostInput[],
+  videos: PostVideoUploadInput[], // new
+  metaAdCode: string | undefined, // new
 ): Promise<InfluencerApplication> {
   const res = await api.put(`/influencer/applications/${id}/submission`, {
     posts,
     crossPosts,
+    videos,
+    // 캠페인이 끈 항목은 아예 보내지 않는다 — undefined 는 JSON 에서 빠진다.
+    metaAdCode,
   });
   return InfluencerApplicationSchema.parse(res.data);
 }

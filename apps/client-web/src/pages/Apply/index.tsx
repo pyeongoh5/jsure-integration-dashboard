@@ -11,6 +11,7 @@ import {
   useCampaign,
   formatYen,
   selectedRewardJpy,
+  rewardRangeJpy,
   campaignRecruitClosure,
 } from "@/domains/campaign";
 import { MAX_APPLY_IMAGES } from "@jsure/shared";
@@ -52,10 +53,16 @@ const CONFIRM_KEYS_SIMPLE_REVIEW = [
   "LINE_SNS_ID",
 ] as const;
 
+// 앙케이트는 단순 리뷰와 같은 항목에 성실 응답 동의를 더한다.
+const CONFIRM_KEYS_SURVEY = [
+  ...CONFIRM_KEYS_SIMPLE_REVIEW,
+  "SURVEY_SINCERE",
+] as const;
+
 type ConfirmKey =
   | (typeof CONFIRM_KEYS_SNS)[number]
   | (typeof CONFIRM_KEYS_FAKE_PURCHASE)[number]
-  | (typeof CONFIRM_KEYS_SIMPLE_REVIEW)[number];
+  | (typeof CONFIRM_KEYS_SURVEY)[number];
 
 // DEADLINE 은 캠페인의 postingPeriodDays 또는 게시 기간을 삽입해서 동적으로 노출한다.
 function confirmLabel(
@@ -81,6 +88,8 @@ function confirmLabel(
       return t("pages.apply.confirmGuideline");
     case "LINE_SNS_ID":
       return t("pages.apply.confirmLineSnsId"); // new
+    case "SURVEY_SINCERE":
+      return t("pages.apply.confirmSurveySincere"); // new
   }
 }
 
@@ -199,7 +208,9 @@ export function Apply() {
 
   if (isFakePurchaseCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_FAKE_PURCHASE;
-  } else if (isSimpleReviewCampaign || isSurveyCampaign) {
+  } else if (isSurveyCampaign) {
+    activeConfirmKeys = CONFIRM_KEYS_SURVEY;
+  } else if (isSimpleReviewCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_SIMPLE_REVIEW;
   } else {
     activeConfirmKeys = CONFIRM_KEYS_SNS;
@@ -316,6 +327,11 @@ export function Apply() {
     if (!campaign.data) return null;
     return selectedRewardJpy(campaign.data, Array.from(selectedSns), selectedOptions);
   }, [campaign.data, selectedSns, selectedOptions]);
+
+  // 보수가 1엔이라도 설정된 캠페인인지 — 무상 참여 희망 항목의 노출 조건.
+  const isPaidCampaign = campaign.data
+    ? rewardRangeJpy(campaign.data).max > 0
+    : false;
 
   // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수 — 무엇을 올릴지는 캠페인 본문에 적혀 있다.
   const attachmentUpload = useAttachmentUpload({
@@ -811,8 +827,10 @@ export function Apply() {
               <span>{confirmLabel(k, campaign.data.postingPeriodDays, publishWindow)}</span> {/* new */}
             </label>
           ))}
-          {/* 보수가 있는 캠페인에서만 무상 참여 희망을 받는다. 선택 사항이라 응모 버튼을 막지 않는다. */}
-          {(rewardJpy ?? 0) > 0 && (
+          {/* 보수가 있는 캠페인에서만 무상 참여 희망을 받는다. 선택 사항이라 응모 버튼을 막지 않는다.
+              노출 판정은 캠페인 보수 설정으로 한다 — 선택한 채널 기준으로 하면
+              아직 채널을 고르기 전에는 항목이 보이지 않는다. */}
+          {isPaidCampaign && (
             <>
               <label className={styles.chk}>
                 <input

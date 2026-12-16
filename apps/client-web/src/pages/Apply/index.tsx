@@ -29,6 +29,10 @@ import { PrimaryButton } from "../../components/composites/PrimaryButton";
 import { Toast } from "../../components/composites/Toast";
 import styles from "./Apply.module.css";
 
+// 투고물이 남는 카테고리(가구매·단순리뷰·SNS)의 마지막 항목. 앙케이트는 투고가 없어 빠진다.
+// 무상 참여 희망은 확인 항목이 아니라 선택 사항이라, 이 목록 아래에 따로 렌더된다.
+const CONFIRM_KEY_KEEP_PUBLIC = "KEEP_PUBLIC"; // new
+
 const CONFIRM_KEYS_SNS = [
   "PR_LABEL",
   "DEADLINE",
@@ -36,6 +40,7 @@ const CONFIRM_KEYS_SNS = [
   "YAKKIHO",
   "GUIDELINE",
   "LINE_SNS_ID",
+  CONFIRM_KEY_KEEP_PUBLIC, // new
 ] as const;
 const CONFIRM_KEYS_FAKE_PURCHASE = [
   "NATURAL_REVIEW", // 가구매는 PR 표기 대신 자연스러운 리뷰 항목
@@ -43,9 +48,11 @@ const CONFIRM_KEYS_FAKE_PURCHASE = [
   "YAKKIHO",
   "GUIDELINE",
   "LINE_SNS_ID",
+  CONFIRM_KEY_KEEP_PUBLIC, // new
 ] as const;
 
-const CONFIRM_KEYS_SIMPLE_REVIEW = [
+/** 단순 리뷰와 앙케이트가 공유하는 항목 — 투고 유지 동의는 단순 리뷰에만 붙는다. */
+const CONFIRM_KEYS_REVIEW_BASE = [
   "PR_LABEL", // 가구매는 PR 표기 대신 자연스러운 리뷰 항목
   "DEADLINE",
   "YAKKIHO",
@@ -53,9 +60,14 @@ const CONFIRM_KEYS_SIMPLE_REVIEW = [
   "LINE_SNS_ID",
 ] as const;
 
+const CONFIRM_KEYS_SIMPLE_REVIEW = [
+  ...CONFIRM_KEYS_REVIEW_BASE,
+  CONFIRM_KEY_KEEP_PUBLIC, // new
+] as const;
+
 // 앙케이트는 단순 리뷰와 같은 항목에 성실 응답 동의를 더한다.
 const CONFIRM_KEYS_SURVEY = [
-  ...CONFIRM_KEYS_SIMPLE_REVIEW,
+  ...CONFIRM_KEYS_REVIEW_BASE,
   "SURVEY_SINCERE",
 ] as const;
 
@@ -90,6 +102,8 @@ function confirmLabel(
       return t("pages.apply.confirmLineSnsId"); // new
     case "SURVEY_SINCERE":
       return t("pages.apply.confirmSurveySincere"); // new
+    case CONFIRM_KEY_KEEP_PUBLIC:
+      return t("pages.apply.confirmKeepPublic"); // new
   }
 }
 

@@ -105,6 +105,7 @@ export const adminMessages = {
       cancel: { ko: "취소", en: "Cancel", ja: "キャンセル" },
       close: { ko: "닫기", en: "Close", ja: "閉じる" },
       save: { ko: "저장", en: "Save", ja: "保存" },
+      next: { ko: "다음", en: "Next", ja: "次へ" },
       saving: { ko: "저장 중…", en: "Saving…", ja: "保存中…" },
       saved: { ko: "저장됨", en: "Saved", ja: "保存しました" },
       saveFailed: { ko: "저장에 실패했습니다.", en: "Failed to save.", ja: "保存に失敗しました。" },
@@ -177,10 +178,25 @@ export const adminMessages = {
           ja: "参加ブランドがありません。ブランドを追加してください。",
         },
         selectBrand: { ko: "브랜드 선택", en: "Select a brand", ja: "ブランドを選択" },
+        selectBrands: {
+          ko: "추가할 브랜드를 선택하세요 (복수 선택 가능)",
+          en: "Select the brands to add (multiple allowed)",
+          ja: "追加するブランドを選択してください（複数選択可）",
+        },
+        noSelectableBrands: {
+          ko: "추가할 수 있는 브랜드가 없습니다.",
+          en: "There are no brands left to add.",
+          ja: "追加できるブランドがありません。",
+        },
         addFailed: {
           ko: "브랜드를 추가할 수 없습니다.",
           en: "Could not add the brand.",
           ja: "ブランドを追加できませんでした。",
+        },
+        addPartialFailed: {
+          ko: "추가하지 못한 브랜드: {names}",
+          en: "Could not add: {names}",
+          ja: "追加できなかったブランド: {names}",
         },
         loadFailed: {
           ko: "참여 브랜드를 불러올 수 없습니다.",

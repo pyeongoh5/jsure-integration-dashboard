@@ -172,7 +172,11 @@ export function JwinCampaignDetail() {
               open={addOpen}
               campaignId={form.detail.id}
               participatingBrandIds={brands.map((brand) => brand.brandAccountId)}
-              onClose={() => setAddOpen(false)}
+              // 복수 추가 중 일부만 성공하고 닫는 경우가 있어, 닫을 때도 다시 읽는다.
+              onClose={() => {
+                setAddOpen(false);
+                form.reload();
+              }}
               onAdded={() => {
                 setAddOpen(false);
                 form.reload();

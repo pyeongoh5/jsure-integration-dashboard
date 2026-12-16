@@ -81,23 +81,7 @@ describe('activationBlockers', () => {
     expect(blockers.some((blocker) => blocker.includes('경품'))).toBe(true);
   });
 
-  it('소재 빈틈이 있으면 어느 날인지 사유에 담는다', () => {
-    const blockers = activationBlockers({
-      campaign: CAMPAIGN,
-      brandAccount: CONNECTED_ACCOUNT,
-      prizes: [PHYSICAL_PRIZE],
-      winProbability: 0.005,
-      postTemplates: [
-        {
-          activeFrom: new Date('2026-08-31T15:00:00.000Z'),
-          activeTo: new Date('2026-09-02T14:59:00.000Z'),
-        },
-      ],
-    });
-    expect(blockers.some((blocker) => blocker.includes('2026-09-03'))).toBe(true);
-  });
-
-  it('소재가 하나도 없으면 막는다', () => {
+  it('포스트가 하나도 없으면 막는다', () => {
     const blockers = activationBlockers({
       campaign: CAMPAIGN,
       brandAccount: CONNECTED_ACCOUNT,
@@ -105,7 +89,22 @@ describe('activationBlockers', () => {
       winProbability: 0.005,
       postTemplates: [],
     });
-    expect(blockers.some((blocker) => blocker.includes('소재'))).toBe(true);
+    expect(blockers.some((blocker) => blocker.includes('포스트'))).toBe(true);
+  });
+
+  it('게시 예정일이 없는 짧은 기간은 막는다', () => {
+    const blockers = activationBlockers({
+      campaign: {
+        ...CAMPAIGN,
+        startsAt: new Date('2026-09-01T01:00:00.000Z'),
+        endsAt: new Date('2026-09-01T11:00:00.000Z'),
+      },
+      brandAccount: CONNECTED_ACCOUNT,
+      prizes: [PHYSICAL_PRIZE],
+      winProbability: 0.005,
+      postTemplates: [FULL_TEMPLATE],
+    });
+    expect(blockers.some((blocker) => blocker.includes('게시 예정일'))).toBe(true);
   });
 
   it('CODE 경품이 있는데 DM 문구에 코드 자리가 없으면 막는다', () => {

@@ -1,5 +1,5 @@
 import {
-  postTemplateCoverage,
+  scheduledPostingDates,
   dmTemplateMissingCode,
   sniffMediaFormat,
   X_POSTABLE_FORMATS,
@@ -13,7 +13,7 @@ import { brandAccountStatus } from './adminMappers';
  * 그건 UX 이고 이쪽이 최종 방어선이다. 화면을 거치지 않는 호출이나 화면 버그로
  * 미비된 캠페인이 ACTIVE 가 되면, 그 뒤로는 매일 게시가 조용히 실패한다.
  *
- * 커버리지·DM 코드 판정은 화면과 **같은 함수**(@jsure/jwin-shared)를 쓴다.
+ * 게시 예정일·DM 코드 판정은 화면과 **같은 함수**(@jsure/jwin-shared)를 쓴다.
  */
 
 type ActivationAccount = {
@@ -27,7 +27,8 @@ export type ActivationInput = {
   campaign: { startsAt: Date; endsAt: Date; dmTemplate: string | null };
   brandAccount: ActivationAccount | null;
   prizes: { type: 'PHYSICAL' | 'CODE' }[];
-  postTemplates: { activeFrom: Date; activeTo: Date }[];
+  /** 소재 유효기간은 캠페인 기간에 묶여 있어 건수만 본다. */
+  postTemplates: unknown[];
   /** 참여(BrandCampaign)의 기준 당첨확률 — 0이면 당첨이 한 건도 나가지 않는다. */
   winProbability: number;
 };
@@ -50,27 +51,16 @@ export function activationBlockers(input: ActivationInput): string[] {
     blockers.push('경품이 1건도 등록되지 않았습니다');
   }
 
-  const coverage = postTemplateCoverage(
-    {
-      startsAt: input.campaign.startsAt.toISOString(),
-      endsAt: input.campaign.endsAt.toISOString(),
-    },
-    input.postTemplates.map((template) => ({
-      activeFrom: template.activeFrom.toISOString(),
-      activeTo: template.activeTo.toISOString(),
-    })),
-  );
-  if (coverage.postingDates.length === 0) {
+  if (input.postTemplates.length === 0) {
+    blockers.push('포스트가 1건도 등록되지 않았습니다');
+  }
+
+  const postingDates = scheduledPostingDates({
+    startsAt: input.campaign.startsAt.toISOString(),
+    endsAt: input.campaign.endsAt.toISOString(),
+  });
+  if (postingDates.length === 0) {
     blockers.push('게시 예정일이 없습니다. 캠페인 기간을 확인하세요');
-  } else if (coverage.gaps.length > 0) {
-    const days = coverage.gaps
-      .map((gap) =>
-        gap.fromDateJst === gap.toDateJst
-          ? gap.fromDateJst
-          : `${gap.fromDateJst}~${gap.toDateJst}`,
-      )
-      .join(', ');
-    blockers.push(`소재가 없는 날이 있습니다: ${days}`);
   }
 
   const hasCodePrize = input.prizes.some((prize) => prize.type === 'CODE');

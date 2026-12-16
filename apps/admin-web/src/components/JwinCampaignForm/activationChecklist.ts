@@ -1,7 +1,6 @@
 import type { AdminTranslationKey } from "@i18n/admin";
 import type { AdminBrandCampaignDetail, AdminPrize } from "@/domains/jwin";
 import { dmTemplateMissingCode } from "./dmTemplatePreview";
-import { formatCoverageGaps, type PostTemplateCoverage } from "./postTemplateCoverage";
 
 /**
  * SETUP → ACTIVE 발행 전 체크리스트 (설계 §3 상태 전환).
@@ -11,7 +10,7 @@ import { formatCoverageGaps, type PostTemplateCoverage } from "./postTemplateCov
  * 순수 함수라 문자열을 만들지 않는다 — 번역 키와 파라미터만 돌려주고 렌더는 화면이 한다.
  */
 
-export type ActivationCheckKey = "account" | "prize" | "probability" | "coverage" | "dmCode";
+export type ActivationCheckKey = "account" | "prize" | "probability" | "post" | "dmCode";
 
 export type ActivationCheck = {
   key: ActivationCheckKey;
@@ -48,26 +47,24 @@ function probabilityCheck(detail: AdminBrandCampaignDetail): ActivationCheck {
   return { key: "probability", labelKey, ok: true, reasonKey: null };
 }
 
-function coverageCheck(coverage: PostTemplateCoverage): ActivationCheck {
-  const labelKey: AdminTranslationKey = "jwin.checklist.coverage";
-  if (coverage.postingDates.length === 0) {
+/**
+ * 포스트는 참여당 1개이고 유효기간이 캠페인 기간에 묶여 있다 — "소재가 없는 날"은
+ * 생길 수 없으므로 건수와 게시 예정일만 본다.
+ */
+function postCheck(postTemplateCount: number, postingDates: string[]): ActivationCheck {
+  const labelKey: AdminTranslationKey = "jwin.checklist.post";
+  if (postTemplateCount === 0) {
+    return { key: "post", labelKey, ok: false, reasonKey: "jwin.checklist.postEmpty" };
+  }
+  if (postingDates.length === 0) {
     return {
-      key: "coverage",
+      key: "post",
       labelKey,
       ok: false,
-      reasonKey: "jwin.checklist.coverageNoPostingDates",
+      reasonKey: "jwin.checklist.postNoPostingDates",
     };
   }
-  if (coverage.gaps.length > 0) {
-    return {
-      key: "coverage",
-      labelKey,
-      ok: false,
-      reasonKey: "jwin.checklist.coverageGaps",
-      reasonParams: { gaps: formatCoverageGaps(coverage.gaps) },
-    };
-  }
-  return { key: "coverage", labelKey, ok: true, reasonKey: null };
+  return { key: "post", labelKey, ok: true, reasonKey: null };
 }
 
 function dmCodeCheck(prizes: AdminPrize[], dmTemplate: string | null): ActivationCheck {
@@ -82,13 +79,14 @@ function dmCodeCheck(prizes: AdminPrize[], dmTemplate: string | null): Activatio
 export function activationChecklist(input: {
   detail: AdminBrandCampaignDetail;
   prizes: AdminPrize[];
-  coverage: PostTemplateCoverage;
+  postTemplateCount: number;
+  postingDates: string[];
 }): ActivationCheck[] {
   return [
     accountCheck(input.detail),
     prizeCheck(input.prizes),
     probabilityCheck(input.detail),
-    coverageCheck(input.coverage),
+    postCheck(input.postTemplateCount, input.postingDates),
     dmCodeCheck(input.prizes, input.detail.dmTemplate),
   ];
 }

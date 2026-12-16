@@ -567,20 +567,20 @@ export const adminMessages = {
         en: "The win probability is 0. Enter a value above 0 at the top of the Prizes tab and save, otherwise nobody will ever win.",
         ja: "当選確率が0です。景品タブ上部で0より大きい値を入力して保存してください。このままでは当選が1件も出ません。",
       },
-      coverage: {
-        ko: "기간 전체를 덮는 포스트",
-        en: "Posts covering the whole period",
-        ja: "期間全体をカバーする投稿",
+      post: {
+        ko: "포스트 등록",
+        en: "Post registered",
+        ja: "投稿の登録",
       },
-      coverageNoPostingDates: {
+      postEmpty: {
+        ko: "포스트 탭에서 포스트를 등록하세요.",
+        en: "Register the post on the Posts tab.",
+        ja: "投稿タブで投稿を登録してください。",
+      },
+      postNoPostingDates: {
         ko: "게시 예정일이 없습니다. 기본 탭에서 캠페인 기간을 하루 이상으로 잡으세요.",
         en: "There are no scheduled posting days. Extend the campaign period to at least one day on the Basic tab.",
         ja: "投稿予定日がありません。基本タブでキャンペーン期間を1日以上に設定してください。",
-      },
-      coverageGaps: {
-        ko: "포스트가 없는 날: {gaps}",
-        en: "Days without a post: {gaps}",
-        ja: "投稿のない日: {gaps}",
       },
       dmCode: { ko: "당첨 DM에 {{CODE}}", en: "{{CODE}} in the win DM", ja: "当選DMに {{CODE}}" },
       dmCodeMissing: {
@@ -888,11 +888,6 @@ export const adminMessages = {
         en: "Could not load posts.",
         ja: "投稿一覧を読み込めませんでした。",
       },
-      coverageWarning: {
-        ko: "⚠ 포스트가 없는 날: {gaps} (이 날은 게시가 건너뜁니다)",
-        en: "⚠ Days without a post: {gaps} (posting is skipped on these days)",
-        ja: "⚠ 投稿のない日: {gaps}（この日は投稿がスキップされます）",
-      },
       columns: {
         label: { ko: "이름", en: "Name", ja: "名前" },
         body: { ko: "본문", en: "Body", ja: "本文" },
@@ -914,7 +909,6 @@ export const adminMessages = {
         activeTo: { ko: "유효 종료 (JST)", en: "Active until (JST)", ja: "有効終了 (JST)" },
       },
       placeholder: {
-        label: { ko: "예: 1주차", en: "e.g. Week 1", ja: "例: 1週目" },
         body: {
           ko: "매일 게시될 트윗 본문입니다. {{LP_URL}} 자리에 응모 링크가 들어갑니다.",
           en: "The tweet body posted each day. {{LP_URL}} is replaced with the entry link.",

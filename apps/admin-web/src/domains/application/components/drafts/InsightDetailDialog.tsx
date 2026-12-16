@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ADMIN_INSIGHT_METRIC_KEYS,
   CROSS_POST_PLATFORM_LABEL,
+  isImageContentType,
   QOO10_REVIEW_CHANNEL_LABEL,
   SUB_TYPE_LABEL,
   type AdminSubmission,
@@ -443,12 +444,25 @@ export function InsightDetailDialog({
                     <div key={video.id} className={styles.videoRow}>
                       {video.viewUrl ? (
                         <>
-                          <video
-                            className={styles.video}
-                            src={video.viewUrl}
-                            controls
-                            preload="metadata"
-                          />
+                          {/* 사진은 플레이어가 아니라 이미지로 — 클릭하면 라이트박스로 키운다. */}
+                          {isImageContentType(video.contentType) ? (
+                            <button
+                              type="button"
+                              className={styles.videoImageButton}
+                              onClick={() =>
+                                video.viewUrl && setLightbox(video.viewUrl)
+                              }
+                            >
+                              <img className={styles.video} src={video.viewUrl} alt="" />
+                            </button>
+                          ) : (
+                            <video
+                              className={styles.video}
+                              src={video.viewUrl}
+                              controls
+                              preload="metadata"
+                            />
+                          )}
                           {/* 새 탭 열기·다운로드는 플레이어의 ⋮ 메뉴가 이미 제공한다. */}
                           <div className={styles.videoActions}>
                             <button

@@ -424,6 +424,16 @@
   background: #0f172a;
 }
 
+/* 사진 타일 — 라이트박스를 여는 버튼이라 기본 버튼 모양을 지운다. */
+.videoImageButton {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
 .videoActions {
   display: flex;
   align-items: center;

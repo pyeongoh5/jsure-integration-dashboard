@@ -323,14 +323,17 @@ export const messages = {
       hintSuffix: { jp: "枚 · 5MB以下", kr: "장 · 5MB 이하" },
     },
     postVideo: {
-      title: { jp: "動画ファイル", kr: "동영상 파일" },
-      hintPrefix: { jp: "MP4 / MOV · 最大", kr: "MP4 / MOV · 최대 " },
+      title: { jp: "動画・写真ファイル", kr: "동영상·사진 파일" }, // new
+      hintPrefix: {
+        jp: "MP4 / MOV / PNG / JPEG / WebP · 最大",
+        kr: "MP4 / MOV / PNG / JPEG / WebP · 최대 ",
+      }, // new
       hintMiddle: { jp: "本 · 1本あたり", kr: "개 · 파일당 " },
       hintSuffix: { jp: "MB以下", kr: "MB 이하" },
       dropzoneMain: {
-        jp: "クリックまたはドラッグして動画を追加",
-        kr: "클릭 또는 드래그하여 동영상 추가",
-      },
+        jp: "クリックまたはドラッグして動画・写真を追加",
+        kr: "클릭 또는 드래그하여 동영상·사진 추가",
+      }, // new
     },
     metaAdCode: {
       label: { jp: "META広告コード", kr: "META 광고코드" },

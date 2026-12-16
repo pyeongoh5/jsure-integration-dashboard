@@ -44,7 +44,7 @@ export const CampaignReportParticipantSchema = z.object({
    */
   metaAdCode: z.string().nullable().default(null),
   /**
-   * 투고와 함께 제출된 동영상의 공유 URL. 복수 파일은 postUrl 과 같이 줄바꿈으로
+   * 투고와 함께 제출된 동영상·사진의 공유 URL. 복수 파일은 postUrl 과 같이 줄바꿈으로
    * 잇는다 — URL 자체에 쉼표가 들어갈 수 있어 쉼표·슬래시는 구분자로 못 쓴다.
    */
   videoUrls: z.string().nullable().default(null),

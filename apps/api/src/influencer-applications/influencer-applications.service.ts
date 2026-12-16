@@ -1025,7 +1025,7 @@ export class InfluencerApplicationsService {
     if (videos.length > 0 && !app.campaign.videoSubmissionEnabled) {
       throw new BadRequestException({
         code: "VIDEO_SUBMISSION_DISABLED",
-        message: "이 캠페인은 동영상 파일을 받지 않습니다",
+        message: "이 캠페인은 동영상·사진 파일을 받지 않습니다",
       });
     }
     const trimmedMetaAdCode = metaAdCode?.trim() ?? "";

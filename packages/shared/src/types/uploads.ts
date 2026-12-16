@@ -135,26 +135,42 @@ export const AttachmentKindSchema = z.enum([
   "REVIEW_SCREENSHOT",
   /** 응모 시점에 첨부하는 이미지. 응모가 아직 없으므로 캠페인·인플루언서 기준으로 올린다. */
   "APPLY_IMAGE",
-  /** 투고 제출 시 함께 올리는 2차 광고용 동영상. 응모 단위로 붙는다. */
+  /**
+   * 투고 제출 시 함께 올리는 2차 광고용 동영상·사진. 응모 단위로 붙는다.
+   * 값이 POST_VIDEO 인 것은 사진을 함께 받기 전의 이름이 남은 것이다 — 저장된
+   * 행을 옮기는 마이그레이션 값어치가 없어 그대로 둔다.
+   */
   "POST_VIDEO",
 ]);
 export type AttachmentKind = z.infer<typeof AttachmentKindSchema>;
 
 /**
- * 투고 동영상 — 이미지 첨부와 한도·형식이 완전히 다르다(원본 영상은 수십 MB).
+ * 투고 첨부(동영상·사진) — 스크린샷 첨부와 한도·형식이 다르다(원본 영상은 수십 MB).
  * 업로드 한도를 화면·서버가 같은 값으로 쓰도록 여기 하나만 둔다.
+ *
+ * 사진도 같은 200MB 한도를 쓴다. 2차 광고 소재로 쓸 원본이라 스크린샷용 5MB 로는
+ * 모자라고, 종류별로 한도를 갈라 두면 화면·presign·제출이 각자 어느 쪽 한도인지
+ * 판정해야 한다. 한 kind 에 한 한도로 둔다.
  */
 export const POST_VIDEO_MAX_BYTES = 200 * 1024 * 1024; // 200MB
 export const POST_VIDEO_ALLOWED_CONTENT_TYPES = [
   "video/mp4",
   "video/quicktime",
+  ...UPLOAD_ALLOWED_CONTENT_TYPES,
 ] as const;
+
+/** 투고 첨부 중 사진인지 — 화면이 플레이어와 이미지 타일을 갈라 쓴다. */
+export function isImageContentType(contentType: string): boolean {
+  return (UPLOAD_ALLOWED_CONTENT_TYPES as readonly string[]).includes(
+    contentType,
+  );
+}
 export const PostVideoContentTypeSchema = z.enum(
   POST_VIDEO_ALLOWED_CONTENT_TYPES,
 );
 export type PostVideoContentType = z.infer<typeof PostVideoContentTypeSchema>;
 
-/** 한 응모가 투고와 함께 올릴 수 있는 동영상 최대 개수(원본·클린본 등). */
+/** 한 응모가 투고와 함께 올릴 수 있는 동영상·사진 최대 개수(원본·클린본 등). */
 export const MAX_POST_VIDEOS = 5;
 
 /** 첨부 종류별 업로드 한도 — 화면의 사전 검사와 서버 검증이 같은 표를 본다. */
@@ -162,7 +178,7 @@ export function maxBytesForAttachmentKind(kind: AttachmentKind): number {
   return kind === "POST_VIDEO" ? POST_VIDEO_MAX_BYTES : UPLOAD_MAX_BYTES;
 }
 
-/** 첨부 종류별 허용 MIME — 동영상 kind 만 영상 포맷을 받는다. */
+/** 첨부 종류별 허용 MIME — 투고 첨부 kind 만 영상 포맷까지 받는다. */
 export function allowedContentTypesForAttachmentKind(
   kind: AttachmentKind,
 ): readonly string[] {

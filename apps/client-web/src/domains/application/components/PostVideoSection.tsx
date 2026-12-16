@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  allowedContentTypesForAttachmentKind,
+  isImageContentType,
   MAX_POST_VIDEOS,
   POST_VIDEO_MAX_BYTES,
   type Attachment,
@@ -13,6 +15,9 @@ import {
 import styles from "./InsightSubmitForm.module.css";
 
 const MAX_MB = POST_VIDEO_MAX_BYTES / 1024 / 1024;
+// 파일 선택창 필터는 서버 검증과 같은 표를 본다 — 둘이 어긋나면 고를 수는 있는데
+// 올리면 거절되는 파일이 생긴다.
+const ACCEPT = allowedContentTypesForAttachmentKind("POST_VIDEO").join(","); // new
 
 interface UploaderOptions {
   applicationId: string;
@@ -80,7 +85,7 @@ export function PostVideoSection({
           }
         }}
       >
-        <i className={`${styles.dropzoneIcon} fa-regular fa-file-video`} />
+        <i className={`${styles.dropzoneIcon} fa-solid fa-photo-film`} /> {/* new */}
         <div className={styles.dropzoneMain}>
           {upload.uploading
             ? t("application.attachmentUpload.uploading")
@@ -96,7 +101,7 @@ export function PostVideoSection({
           ref={upload.fileInputRef}
           className={styles.dropzoneHiddenInput}
           type="file"
-          accept="video/mp4,video/quicktime"
+          accept={ACCEPT} // new
           multiple
           disabled={busy || full}
           onChange={(event) => {
@@ -112,13 +117,17 @@ export function PostVideoSection({
         <div className={styles.videoList}>
           {upload.attachments.map((attachment, index) => (
             <div key={attachment.objectKey} className={styles.videoItem}>
-              {/* 동영상은 썸네일 대신 플레이어로 — 올린 파일이 맞는지 바로 확인한다. */}
-              <video
-                src={attachment.previewUrl}
-                className={styles.video}
-                controls
-                preload="metadata"
-              />
+              {/* 올린 파일이 맞는지 바로 확인할 수 있게 사진은 그대로, 동영상은 플레이어로. */}
+              {isImageContentType(attachment.contentType) ? ( // new
+                <img src={attachment.previewUrl} className={styles.video} alt="" />
+              ) : (
+                <video
+                  src={attachment.previewUrl}
+                  className={styles.video}
+                  controls
+                  preload="metadata"
+                />
+              )}
               <button
                 type="button"
                 className={styles.tileRemove}

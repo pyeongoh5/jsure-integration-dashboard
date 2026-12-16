@@ -118,7 +118,7 @@ function makeTx() {
 }
 
 describe("submitSubmission 추가 제출 항목", () => {
-  it("동영상 토글이 꺼진 캠페인에 동영상을 보내면 거부한다", async () => {
+  it("첨부 토글이 꺼진 캠페인에 동영상·사진을 보내면 거부한다", async () => {
     const tx = makeTx();
     const { service } = makeService({
       videoSubmissionEnabled: false,
@@ -127,7 +127,7 @@ describe("submitSubmission 추가 제출 항목", () => {
     });
     await expect(
       service.submitSubmission("inf-1", "app-1", posts, [], videos, undefined),
-    ).rejects.toThrow(/VIDEO_SUBMISSION_DISABLED|동영상 파일을 받지 않습니다/);
+    ).rejects.toThrow(/받지 않습니다/);
     expect(tx.attachment.createMany).not.toHaveBeenCalled();
   });
 

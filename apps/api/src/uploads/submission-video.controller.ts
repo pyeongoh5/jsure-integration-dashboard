@@ -9,8 +9,9 @@ const REDIRECT_PRESIGN_EXPIRES_SEC = 300;
 
 // submission-videos/${randomUUID()}.${ext} 형태로만 발급되므로 그 형태와 정확히
 // 일치하는 이름만 허용한다. 경로 순회나 버킷 내 임의 키 접근을 차단한다.
+// 확장자는 uploads.service 의 extOf 가 POST_VIDEO 허용 MIME 에서 만들어내는 값들이다.
 const OBJECT_NAME_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|mov)$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|mov|png|jpg|webp)$/i;
 
 // 인증 가드를 의도적으로 붙이지 않는다 — 외부 협력사가 로그인 없이 열어야 하는 공유
 // 링크이고, 추측 불가능한 UUID 가 접근 제어 역할을 한다.
@@ -24,7 +25,7 @@ export class SubmissionVideoController {
     @Param("objectName") objectName: string,
   ): Promise<{ url: string; statusCode: number }> {
     if (!OBJECT_NAME_PATTERN.test(objectName)) {
-      throw new NotFoundException("존재하지 않는 동영상입니다");
+      throw new NotFoundException("존재하지 않는 첨부입니다");
     }
     const url = await this.r2.presignGet(
       `${SUBMISSION_VIDEO_PREFIX}${objectName}`,

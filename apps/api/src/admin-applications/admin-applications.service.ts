@@ -40,6 +40,7 @@ import {
   restoreCancelBlockedReason,
 } from "./restore-cancel";
 import { shipTriggerKey } from "./ship-trigger";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 
 /** 배송 단계를 갖는 카테고리 — 발송·배송완료 조작이 열린다. 가구매는 배송이 없다. */
 const SHIPPING_CATEGORIES: CampaignCategory[] = ["SNS", "SIMPLE_REVIEW", "SURVEY"];
@@ -299,6 +300,26 @@ export class AdminApplicationsService {
           `${SUB_TYPE_LABEL[subType]} ${SUB_TYPE_OPTION_LABEL[selected.option] ?? selected.option} 모집 인원(${quota.recruitCount}명)이 모두 충족되어 승인할 수 없습니다`,
         );
       }
+    }
+
+    // 참여 제외 캠페인에 이미 선정된 사람은 승인하지 않는다.
+    // 응모 시점 가드는 단방향(B→A)이라, A·B 양쪽에 응모해 둔 사람은 어느 쪽도 아직
+    // 선정 전이라 둘 다 통과한다. 여기서 양방향으로 보기 때문에 승인 순서와 무관하게
+    // 먼저 승인된 쪽이 남고 나중 쪽이 막힌다.
+    // ponytail: 동시 승인 경합은 막지 않는다(위 정원 가드와 같은 수준). 승인은 한 건씩
+    // 누르는 작업이라, 필요해지면 응모 행 잠금으로 직렬화한다.
+    const priorSelections = await priorSelectionsOnExcluded(this.prisma, {
+      campaignId: existing.campaignId,
+      influencerId: existing.influencerId,
+      bidirectional: true,
+    });
+    const conflict = priorSelections.find((prior) =>
+      prior.subTypes.some((subType) => existing.subTypes.includes(subType)),
+    );
+    if (conflict) {
+      throw new BadRequestException(
+        `참여 제외 관계인 "${conflict.campaignTitle}" 캠페인에 이미 선정된 인플루언서라 승인할 수 없습니다`,
+      );
     }
 
     // 승인 시점의 보수 조건이 곧 확정값. 지정이 없으면 응모 시점 값을 그대로 둔다.

@@ -2523,9 +2523,9 @@ export const adminMessages = {
           ja: "参加除外キャンペーン",
         },
         excludedHint: {
-          ko: "여기서 선택한 캠페인에 참여 완료(제출물 승인)한 인플루언서는 이 캠페인에 응모할 수 없습니다. 응모만 하고 완료하지 않은 경우는 응모할 수 있습니다.",
-          en: "Influencers who have completed participation (submission approved) in the campaigns selected here cannot apply to this campaign. Those who only applied without completing can still apply.",
-          ja: "ここで選択したキャンペーンに参加完了（提出物承認）したインフルエンサーは、このキャンペーンに応募できません。応募のみで完了していない場合は応募できます。",
+          ko: "여기서 선택한 캠페인에 선정(응모 승인)된 인플루언서는 이 캠페인에 응모할 수 없습니다. 응모만 하고 선정되지 않은 경우는 응모할 수 있습니다. 양쪽 모두 심사 중이면, 먼저 승인한 쪽이 확정되고 다른 쪽은 승인할 수 없습니다.",
+          en: "Influencers selected (application approved) for the campaigns chosen here cannot apply to this campaign. Those who applied without being selected can still apply. If both are under review, whichever is approved first stands and the other cannot be approved.",
+          ja: "ここで選択したキャンペーンに当選（応募承認）したインフルエンサーは、このキャンペーンに応募できません。応募のみで当選していない場合は応募できます。両方が審査中の場合、先に承認した方が確定し、もう一方は承認できません。",
         },
         saving: { ko: "저장 중…", en: "Saving…", ja: "保存中…" },
         saveDraft: { ko: "임시저장", en: "Save draft", ja: "下書き保存" },

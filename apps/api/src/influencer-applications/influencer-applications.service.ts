@@ -37,6 +37,10 @@ import { PrismaService } from "../prisma/prisma.service";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
 import {
+  excludedSubTypes,
+  priorSelectionsOnExcluded,
+} from "../campaigns/campaign-exclusion";
+import {
   applyImagePrefix,
   SUBMISSION_VIDEO_PREFIX,
   UploadsService,
@@ -585,7 +589,6 @@ export class InfluencerApplicationsService {
             options: { select: { option: true, recruitCount: true } },
           },
         },
-        exclusionsAsExcluding: { select: { excludedCampaignId: true } },
       },
     });
     if (!campaign) {
@@ -715,28 +718,15 @@ export class InfluencerApplicationsService {
       });
     }
 
-    // 제외 캠페인에 "같은 SNS"로 참여 완료(제출물 승인)한 이력이 있으면 그 SNS 응모만 차단.
-    // 응모만 하고 완료하지 못한(반려·미승인) 경우는 재응모 허용.
-    const excludedCampaignIds = campaign.exclusionsAsExcluding.map(
-      (exclusion) => exclusion.excludedCampaignId,
+    // 제외 캠페인에 "같은 SNS"로 이미 선정된 이력이 있으면 그 SNS 응모만 차단.
+    // 응모만 하고 선정되지 않은(대기·반려·취소) 경우는 응모 허용.
+    const excludedCampaignSubTypes = excludedSubTypes(
+      await priorSelectionsOnExcluded(this.prisma, {
+        campaignId,
+        influencerId,
+        bidirectional: false,
+      }),
     );
-    const excludedCampaignSubTypes = new Set<CampaignSubType>();
-    if (excludedCampaignIds.length > 0) {
-      const priorOnExcluded = await this.prisma.campaignApplication.findMany({
-        where: {
-          influencerId,
-          campaignId: { in: excludedCampaignIds },
-          status: { not: "CANCELLED" },
-          submissionReviewStatus: "APPROVED",
-        },
-        select: { subTypes: true },
-      });
-      for (const application of priorOnExcluded) {
-        for (const subType of application.subTypes) {
-          excludedCampaignSubTypes.add(subType);
-        }
-      }
-    }
 
     if (campaign.category === "SNS") {
       const influencerSns = await this.prisma.influencerSnsAccount.findMany({
@@ -837,7 +827,7 @@ export class InfluencerApplicationsService {
       throw new BadRequestException({
         code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
         message:
-          "동일 유형의 캠페인에 이미 응모한 이력이 있어 이 SNS 로는 응모할 수 없습니다",
+          "동일 유형의 캠페인에 이미 선정된 이력이 있어 이 SNS 로는 응모할 수 없습니다",
       });
     }
 

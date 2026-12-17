@@ -88,6 +88,12 @@ enum InfluencerStatus {
   SUSPENDED
 }
 
+/// 성별 타깃 캠페인 선발 기준. 미설정(null)은 성별 항목 도입 전에 가입한 회원이다.
+enum Gender {
+  FEMALE
+  MALE
+}
+
 enum ApplicationStatus {
   APPLIED
   REJECTED
@@ -326,6 +332,8 @@ model Influencer {
   nameKana      String?
   phone         String
   birthDate     DateTime?
+  /// null 은 미설정 — 성별 항목 도입 전 가입자라서 신규 가입 필수화와 무관하게 남는다.
+  gender        Gender?
   /// 주소 형식의 국가. JP 는 7자리 우편번호+도도부현, KR 은 5자리 우편번호+시/도.
   addressCountry AddressCountry      @default(JP)
   postalCode    String               @default("")

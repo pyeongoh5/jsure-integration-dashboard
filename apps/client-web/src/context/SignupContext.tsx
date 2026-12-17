@@ -9,6 +9,7 @@ import {
 } from "react";
 import type {
   AddressCountry,
+  Gender,
   ConsentItem,
   InfluencerSnsAccountInput,
 } from "@jsure/shared";
@@ -47,6 +48,8 @@ interface ProfileDraft {
   nameKana: string;
   phone: string;
   birthDate: string;
+  /** 성별. 가입 필수지만 draft 초기값은 빈 문자열(미선택)이다. */ // new
+  gender: Gender | ""; // new
   /** 주소 형식의 국가. 계좌 국가와 무관하게 따로 고른다. */
   addressCountry: AddressCountry;
   postalCode: string;
@@ -90,6 +93,7 @@ const DEFAULT: SignupDraft = {
     nameKana: "",
     phone: "",
     birthDate: "",
+    gender: "", // new
     addressCountry: "JP",
     postalCode: "",
     prefecture: "",

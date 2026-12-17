@@ -95,6 +95,7 @@ export function toApplicant(
     flagged: application.influencer.flagged,
     tags: application.influencer.tags,
     residence: application.influencer.residence,
+    gender: application.influencer.gender,
     campaignId: application.campaign.id,
     campaign: application.campaign.title,
     category: application.campaign.category,

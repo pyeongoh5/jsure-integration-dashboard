@@ -78,6 +78,12 @@ export const messages = {
     },
   },
   me: {
+    // new
+    gender: {
+      label: { jp: "性別", kr: "성별" },
+      female: { jp: "女性", kr: "여성" },
+      male: { jp: "男性", kr: "남성" },
+    },
     address: {
       heading: { jp: "住所", kr: "주소" },
       postalCodeLabel: { jp: "郵便番号", kr: "우편번호" },
@@ -777,6 +783,7 @@ export const messages = {
         kanaInvalid: { jp: "カナで入力してください", kr: "가타카나로 입력해 주세요" },
         phoneInvalid: { jp: "電話番号は10~15桁", kr: "전화번호는 10~15자리" },
         birthDateInvalid: { jp: "生年月日を入力してください", kr: "생년월일을 입력해 주세요" },
+        genderRequired: { jp: "性別を選択してください", kr: "성별을 선택해 주세요" }, // new
         heading: { jp: "プロフィール", kr: "프로필" },
         nameLabel: { jp: "お名前", kr: "이름" },
         nameKanaLabel: { jp: "お名前 (カナ)", kr: "이름 (가타카나)" },
@@ -982,6 +989,7 @@ export const messages = {
         emailError: { jp: "メールアドレスの形式が正しくありません", kr: "이메일 주소 형식이 올바르지 않습니다" }, // new
         birthDateLabel: { jp: "生年月日", kr: "생년월일" },
         birthDateError: { jp: "生年月日を入力してください", kr: "생년월일을 입력해 주세요" }, // new
+        genderError: { jp: "性別を選択してください", kr: "성별을 선택해 주세요" }, // new
         emailNotice: { jp: "メールアドレスはログインIDです", kr: "이메일 주소는 로그인 ID입니다" }, // new
         saveFailed: { jp: "保存に失敗しました", kr: "저장에 실패했습니다" }, // new
         saving: { jp: "保存中…", kr: "저장 중…" },

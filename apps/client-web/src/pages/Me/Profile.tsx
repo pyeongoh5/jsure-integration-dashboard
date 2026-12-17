@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { GenderSchema } from "@jsure/shared";
 import { fetchMe } from "@/domains/auth";
-import { updateProfile } from "@/domains/me";
+import { GenderField, updateProfile } from "@/domains/me";
 import { Input } from "@/components/ui";
 import { FormField } from "@/components/composites";
 import labeledInputStyles from "@/components/composites/LabeledInput.module.css";
@@ -34,15 +35,21 @@ const schema = z.object({
       (value) => BIRTH_RE.test(value) && value <= TODAY_YMD,
       t("pages.me.profile.birthDateError"),
     ),
+  // new — 미설정 회원도 있으니 저장 시점에만 필수다. 빈 값이면 선택을 요구한다.
+  gender: z.enum(GenderSchema.options, {
+    errorMap: () => ({ message: t("pages.me.profile.genderError") }),
+  }),
 });
 type Values = z.infer<typeof schema>;
 
-const DEFAULTS: Values = {
+// gender 는 미설정 회원을 그대로 비워 두기 위해 기본값을 넣지 않는다. // new
+const DEFAULTS = {
   name: "",
   nameKana: "",
   phone: "",
   email: "",
   birthDate: "",
+  gender: undefined, // new
 };
 
 export function MeProfile() {
@@ -64,6 +71,7 @@ export function MeProfile() {
         phone: data.phone,
         email: data.email,
         birthDate: data.birthDate ?? "",
+        gender: data.gender ?? undefined, // new
       });
     }
   }, [data, methods]);
@@ -76,6 +84,7 @@ export function MeProfile() {
         phone: values.phone.replace(/[^\d]/g, ""),
         email: values.email,
         birthDate: values.birthDate,
+        gender: values.gender, // new
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["me"] });
@@ -172,6 +181,7 @@ export function MeProfile() {
               />
             )}
           </FormField>
+          <GenderField /> {/* new */}
 
           {serverError && <ErrorBanner message={serverError} />}
 

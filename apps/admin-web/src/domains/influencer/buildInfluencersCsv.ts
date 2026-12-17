@@ -2,6 +2,7 @@ import type { AdminInfluencer, SnsAccountSubType } from "@jsure/shared";
 import { translate, type AdminLanguage, type AdminTranslationKey } from "@i18n/admin";
 import { getStoredLanguage } from "@/lib/i18n";
 import { RESIDENCE_LABEL_KEY } from "./residenceLabel";
+import { GENDER_LABEL_KEY } from "./genderLabel";
 import { WITHDRAWAL_REASON_LABEL_KEY } from "./withdrawalLabel";
 import { WITHDRAWAL_DECISION_LABEL_KEY } from "@/components/composites";
 
@@ -28,6 +29,7 @@ function buildHeaders(language: AdminLanguage): string[] {
     translate("common.status", language),
     translate("common.joinedAt", language),
     translate("domains.influencer.residence.label", language),
+    translate("domains.influencer.gender.label", language),
     translate("domains.influencer.csv.postalCode", language),
     translate("domains.influencer.csv.address", language),
     translate("domains.influencer.withdrawal.prefix", language),
@@ -112,6 +114,8 @@ function formatRow(row: AdminInfluencer, language: AdminLanguage): string[] {
       : translate("common.suspended", language),
     formatJoinDate(row.createdAt, language),
     translate(RESIDENCE_LABEL_KEY[row.residence], language),
+    // 미설정은 빈칸 — 라벨을 넣으면 값이 있는 것처럼 보인다.
+    row.gender ? translate(GENDER_LABEL_KEY[row.gender], language) : "",
     row.address.postalCode,
     formatAddress(row.address),
     ...withdrawalCells(row.withdrawal, language),

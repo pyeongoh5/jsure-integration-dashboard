@@ -69,6 +69,7 @@ export class InfluencerAuthService {
             nameKana: input.nameKana,
             phone: input.phone,
             birthDate: new Date(`${input.birthDate}T00:00:00Z`),
+            gender: input.gender,
             ...addressColumns(input.address),
           },
         });

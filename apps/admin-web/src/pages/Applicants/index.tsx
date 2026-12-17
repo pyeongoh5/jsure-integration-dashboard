@@ -6,6 +6,7 @@ import {
   parseApplicantFilterParams,
   type ApplicantFilter,
   type CampaignCategory,
+  type GenderFilter,
   type Residence,
 } from "@jsure/shared";
 import {
@@ -66,6 +67,7 @@ export function Applicants() {
     useState<CampaignCategory | null>(null);
   const [tagFilter, setTagFilter] = useState<Set<string>>(() => new Set());
   const [residenceFilter, setResidenceFilter] = useState<Residence | null>(null);
+  const [genderFilter, setGenderFilter] = useState<GenderFilter | null>(null);
   const [detailTarget, setDetailTarget] = useState<Applicant | null>(null);
   const [query, setQuery] = useState("");
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -86,6 +88,7 @@ export function Applicants() {
       minFollowers,
       tagIds: [...tagFilter].sort(),
       residence: residenceFilter,
+      gender: genderFilter,
       query: debouncedQuery.trim(),
       overdueOnly,
     }),
@@ -97,6 +100,7 @@ export function Applicants() {
       minFollowers,
       tagFilter,
       residenceFilter,
+      genderFilter,
       debouncedQuery,
       overdueOnly,
     ],
@@ -240,6 +244,8 @@ export function Applicants() {
           onTagFilterChange={setTagFilter}
           residence={residenceFilter}
           onResidenceChange={setResidenceFilter}
+          gender={genderFilter}
+          onGenderChange={setGenderFilter}
         />
         <ApplicantStatusFilter
           value={statusFilter}

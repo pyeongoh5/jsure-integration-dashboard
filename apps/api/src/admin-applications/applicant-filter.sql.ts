@@ -131,6 +131,13 @@ export function buildApplicantWhereSql(filter: ApplicantFilter): Prisma.Sql {
     );
   }
 
+  // UNSET 은 성별을 아직 입력하지 않은 회원 — 보완 요청 대상을 추리는 값이다.
+  if (filter.gender === "UNSET") {
+    conditions.push(Prisma.sql`i."gender" IS NULL`);
+  } else if (filter.gender) {
+    conditions.push(Prisma.sql`i."gender"::text = ${filter.gender}`);
+  }
+
   // 태그는 조건을 하나씩 쌓는다 — 선택한 태그를 모두 보유해야 걸리도록(AND).
   for (const tagId of filter.tagIds) {
     conditions.push(Prisma.sql`EXISTS (

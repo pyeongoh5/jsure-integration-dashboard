@@ -7,6 +7,7 @@ import type {
   ApplicationStatus,
   CampaignCategory,
   CampaignSubType,
+  Gender,
   Residence,
   SnsAccountSubType,
 } from "@jsure/shared";
@@ -65,6 +66,8 @@ export type Applicant = {
   tags: string[];
   /** 배송지 기준 거주지 — 선정 전 발송 가능 여부 판단용. */
   residence: Residence;
+  /** 성별. null 은 미설정 — 성별 항목 도입 전 가입자. */
+  gender: Gender | null;
   campaignId: string;
   campaign: string;
   category: CampaignCategory;

@@ -7,7 +7,7 @@ import {
 } from "@jsure/shared";
 import { translate, type AdminTranslationKey } from "@i18n/admin";
 import { getStoredLanguage } from "@/lib/i18n";
-import { RESIDENCE_LABEL_KEY } from "@/domains/influencer";
+import { GENDER_LABEL_KEY, RESIDENCE_LABEL_KEY } from "@/domains/influencer";
 import { APPLICANT_STATUS_LABEL } from "./components/applicants/types";
 import { escapeCsvCell, triggerCsvDownload } from "./buildApprovedApplicantsCsv";
 
@@ -29,6 +29,7 @@ const APPLICANT_EXPORT_HEADER_KEYS = [
   "domains.application.applicants.table.followers",
   "domains.application.export.phone",
   "domains.influencer.residence.label",
+  "domains.influencer.gender.label",
   "domains.application.export.postalCode",
   "domains.application.export.address",
   "domains.application.applicants.table.status",
@@ -91,6 +92,8 @@ function formatRow(
     String(row.followers),
     row.phone,
     translateLabel(RESIDENCE_LABEL_KEY[row.residence]),
+    // 미설정은 빈칸 — 라벨을 넣으면 값이 있는 것처럼 보인다.
+    row.gender ? translateLabel(GENDER_LABEL_KEY[row.gender]) : "",
     row.postalCode,
     row.address,
     viewStatus ? translateLabel(APPLICANT_STATUS_LABEL[viewStatus]) : "",

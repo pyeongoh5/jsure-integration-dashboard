@@ -14,6 +14,7 @@ import { formatDateTime } from "../formatDateTime";
 import { useInfluencerTags } from "../useInfluencerTags";
 import { useT } from "@/lib/i18n";
 import { InfluencerHistoryTab } from "./InfluencerHistoryTab";
+import { InfluencerProfileTab } from "./InfluencerProfileTab";
 import styles from "./InfluencerNotesDialog.module.css";
 
 type NotesState =
@@ -21,15 +22,16 @@ type NotesState =
   | { kind: "ready"; data: InfluencerNotesResponse }
   | { kind: "error"; message: string };
 
-/** 수기 메모와 자동 집계 히스토리를 나누는 상단 탭. */
-type DialogTab = "MEMO" | "HISTORY";
+/** 수기 메모·자동 집계 히스토리·회원 프로필을 나누는 상단 탭. */
+type DialogTab = "MEMO" | "HISTORY" | "PROFILE";
 
 const DIALOG_TAB_LABEL: Record<DialogTab, AdminTranslationKey> = {
   MEMO: "domains.influencer.notesDialog.tabMemo",
   HISTORY: "domains.influencer.notesDialog.tabHistory",
+  PROFILE: "domains.influencer.notesDialog.tabProfile",
 };
 
-const DIALOG_TAB_ORDER: DialogTab[] = ["MEMO", "HISTORY"];
+const DIALOG_TAB_ORDER: DialogTab[] = ["MEMO", "HISTORY", "PROFILE"];
 
 type Props = {
   influencerId: string;
@@ -271,6 +273,7 @@ export function InfluencerNotesDialog({
         )}
 
         {tab === "HISTORY" && <InfluencerHistoryTab influencerId={influencerId} />}
+        {tab === "PROFILE" && <InfluencerProfileTab influencerId={influencerId} />}
       </div>
     </div>
   );

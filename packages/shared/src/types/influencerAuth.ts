@@ -6,6 +6,7 @@ import {
   ConsentItemSchema,
   InfluencerBankAccountPublicSchema,
   InfluencerAddressSchema,
+  GenderSchema,
 } from "./influencer.js";
 
 const KANA_RE = /^[゠-ヿ　\sー]+$/;
@@ -29,6 +30,7 @@ export const InfluencerSignupRequestSchema = z.object({
   nameKana: z.string().min(1).regex(KANA_RE, "カナで入力してください"),
   phone: z.string().min(10).max(20),
   birthDate: BirthDateSchema,
+  gender: GenderSchema,
   address: InfluencerAddressSchema,
   snsAccounts: z
     .array(InfluencerSnsAccountInputSchema)
@@ -98,6 +100,8 @@ export const InfluencerMeResponseSchema = z.object({
   nameKana: z.string().nullable(),
   phone: z.string(),
   birthDate: z.string().regex(DATE_ONLY_RE).nullable(),
+  /** 성별 항목 도입 전 가입자는 null — 마이페이지에서 비어 있는 상태로 보인다. */
+  gender: GenderSchema.nullable(),
   address: InfluencerAddressSchema.nullable(),
   snsAccounts: z.array(InfluencerSnsAccountSchema),
   bankAccount: InfluencerBankAccountPublicSchema.nullable(),
@@ -112,6 +116,8 @@ export const UpdateInfluencerProfileRequestSchema = z.object({
   email: z.string().email().optional(),
   /** 구버전 클라이언트는 보내지 않는다 — 생략하면 기존 값을 유지한다. */
   birthDate: BirthDateSchema.optional(),
+  /** 구버전 클라이언트는 보내지 않는다 — 생략하면 기존 값을 유지한다. */
+  gender: GenderSchema.optional(),
 });
 export type UpdateInfluencerProfileRequest = z.infer<
   typeof UpdateInfluencerProfileRequestSchema
@@ -130,6 +136,7 @@ export const LineCompleteSignupRequestSchema = z.object({
   nameKana: z.string().min(1).regex(KANA_RE, "カナで入力してください"),
   phone: z.string().min(10).max(20),
   birthDate: BirthDateSchema,
+  gender: GenderSchema,
   address: InfluencerAddressSchema,
   snsAccounts: z
     .array(InfluencerSnsAccountInputSchema)

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CampaignSubTypeSchema } from "./influencer.js";
+import { CampaignSubTypeSchema, GenderSchema } from "./influencer.js";
 import {
   ApplicationProductOptionsResponseSchema,
   ApplicationStatusSchema,
@@ -60,6 +60,8 @@ export const ApplicantExportRowSchema = ApprovedApplicantExportRowSchema.extend(
   rejectReason: z.string().nullable(),
   /** 배송지 기준 거주지. default 는 이 필드가 없는 구 API 와의 배포 갭 대비. */
   residence: ResidenceSchema.default("NONE"),
+  /** 성별. null 은 미설정. default 는 이 필드가 없는 구 API 와의 배포 갭 대비. */
+  gender: GenderSchema.nullable().default(null),
 });
 export type ApplicantExportRow = z.infer<typeof ApplicantExportRowSchema>;
 

@@ -1,6 +1,7 @@
 import {
   AdminInfluencerExportResponseSchema,
   AdminInfluencerPageResponseSchema,
+  AdminInfluencerProfileSchema,
   InfluencerActivityResponseSchema,
   InfluencerMemoEntrySchema,
   InfluencerNotesResponseSchema,
@@ -10,6 +11,8 @@ import {
   influencerFilterToParams,
   type AdminInfluencerExportResponse,
   type AdminInfluencerPageResponse,
+  type AdminInfluencerProfile,
+  type UpdateAdminInfluencerProfileRequest,
   type InfluencerActivityGroup,
   type InfluencerFilter,
   type InfluencerMemoEntry,
@@ -60,6 +63,28 @@ export async function fetchInfluencerActivity(
     `/influencers/${encodeURIComponent(influencerId)}/activity`,
   );
   return InfluencerActivityResponseSchema.parse(res.data).groups;
+}
+
+/** 상세 팝업 프로필 탭의 원본 값. email 은 조회 전용이다. */
+export async function fetchInfluencerProfile(
+  influencerId: string,
+): Promise<AdminInfluencerProfile> {
+  const res = await api.get(
+    `/influencers/${encodeURIComponent(influencerId)}/profile`,
+  );
+  return AdminInfluencerProfileSchema.parse(res.data);
+}
+
+/** 어드민 대리 수정. 저장된 최신 값을 그대로 돌려받아 폼을 다시 채운다. */
+export async function updateInfluencerProfile(
+  influencerId: string,
+  input: UpdateAdminInfluencerProfileRequest,
+): Promise<AdminInfluencerProfile> {
+  const res = await api.put(
+    `/influencers/${encodeURIComponent(influencerId)}/profile`,
+    input,
+  );
+  return AdminInfluencerProfileSchema.parse(res.data);
 }
 
 export async function createInfluencerMemo(

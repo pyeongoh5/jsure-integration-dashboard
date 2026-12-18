@@ -943,9 +943,9 @@ export const adminMessages = {
           ja: "この素材はキャンペーン期間中、毎日投稿されます。素材は参加ごとに1件で、期間は個別に指定しません。",
         },
         cardTitle: {
-          ko: "입력하면 캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",
-          en: "If set, the post becomes a 2-slide carousel — slide 1 links to the entry page, slide 2 to the rules page. With one image it is reused on both slides; a second image becomes the rules slide.",
-          ja: "入力するとカルーセルカード（2枚）で投稿されます。1枚目は応募ページ、2枚目は応募規約ページに繋がります。画像が1枚なら両方に同じ画像を使い、2枚なら2枚目が規約スライドになります。",
+          ko: "캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",
+          en: "The post is published as a 2-slide carousel — slide 1 links to the entry page, slide 2 to the rules page. With one image it is reused on both slides; a second image becomes the rules slide.",
+          ja: "カルーセルカード（2枚）で投稿されます。1枚目は応募ページ、2枚目は応募規約ページに繋がります。画像が1枚なら両方に同じ画像を使い、2枚なら2枚目が規約スライドになります。",
         },
       },
       error: {
@@ -984,6 +984,11 @@ export const adminMessages = {
           ko: "캐러셀 카드는 이미지가 1장 이상 필요합니다.",
           en: "A carousel card requires at least one image.",
           ja: "カルーセルカードには画像が1枚以上必要です。",
+        },
+        cardTitleRequired: {
+          ko: "캐러셀 헤드라인을 입력하세요.",
+          en: "Enter a carousel headline.",
+          ja: "カルーセルの見出しを入力してください。",
         },
         editFailed: {
           ko: "포스트 수정에 실패했습니다.",

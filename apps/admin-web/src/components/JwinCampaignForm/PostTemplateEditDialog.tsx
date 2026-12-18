@@ -50,9 +50,9 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
     else if (bodyText.length > BODY_MAX_LENGTH) {
       next.bodyText = t("jwin.postTemplate.error.bodyTooLong", { max: BODY_MAX_LENGTH });
     }
-    if (cardTitle.trim() && mediaUrls.length < 1) {
-      next.cardTitle = t("jwin.postTemplate.error.cardNeedsImage");
-    }
+    // 캐러셀 헤드라인은 필수다 — 비워 두면 조용히 일반 첨부 포스트로 나간다
+    if (!cardTitle.trim()) next.cardTitle = t("jwin.postTemplate.error.cardTitleRequired");
+    else if (mediaUrls.length < 1) next.cardTitle = t("jwin.postTemplate.error.cardNeedsImage");
     return next;
   };
 
@@ -63,17 +63,15 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
       setErrors(invalid);
       return;
     }
-    if (cardTitle.trim()) {
-      const ratioIssue = await checkCarouselRatios(mediaUrls);
-      if (ratioIssue) {
-        setErrors({
-          cardTitle:
-            ratioIssue === "MISMATCH"
-              ? t("jwin.postTemplate.error.cardRatioMismatch")
-              : t("jwin.postTemplate.error.cardRatioUnsupported"),
-        });
-        return;
-      }
+    const ratioIssue = await checkCarouselRatios(mediaUrls);
+    if (ratioIssue) {
+      setErrors({
+        cardTitle:
+          ratioIssue === "MISMATCH"
+            ? t("jwin.postTemplate.error.cardRatioMismatch")
+            : t("jwin.postTemplate.error.cardRatioUnsupported"),
+      });
+      return;
     }
     setSaving(true);
     setErrors({});
@@ -82,7 +80,7 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
       label: label.trim(),
       bodyText,
       mediaUrls,
-      cardTitle: cardTitle.trim() || null,
+      cardTitle: cardTitle.trim(),
     });
     setSaving(false);
     if (failure) {
@@ -148,7 +146,7 @@ export function PostTemplateEditDialog({ template, onClose, onEdit }: Props) {
         />
 
         <div className={styles.field}>
-          <JwinFieldLabel>{t("jwin.postTemplate.field.cardTitle")}</JwinFieldLabel>
+          <JwinFieldLabel required>{t("jwin.postTemplate.field.cardTitle")}</JwinFieldLabel>
           <Input value={cardTitle} onChange={setCardTitle} maxLength={CARD_TITLE_MAX_LENGTH} />
           {errors.cardTitle && <span className={styles.fieldError}>{errors.cardTitle}</span>}
           <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.cardTitle")}</span>

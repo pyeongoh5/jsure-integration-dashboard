@@ -117,6 +117,8 @@ describe('소재 등록', () => {
     campaignId: 'camp-1',
     label: '1주차',
     bodyText: '본문 {{LP_URL}}',
+    cardTitle: '応募する',
+    mediaUrls: ['https://cdn.example.com/a.png'],
   };
 
   // 유효 기간은 입력받지 않는다 — 서버가 시즌 기간으로 채운다. 소재는 참여당 1개다.
@@ -125,14 +127,21 @@ describe('소재 등록', () => {
     expect(result.success).toBe(true);
   });
 
-  it('카드 헤드라인이 있으면 이미지가 2장 이상이어야 한다', () => {
-    expect(
-      AdminPostTemplateCreateSchema.safeParse({ ...base, cardTitle: '応募する' }).success,
-    ).toBe(false);
+  // 비워 둔 헤드라인이 조용히 일반 첨부 포스트가 되던 사고(2026-12-17) 재발 방지
+  it('카드 헤드라인이 없으면 거절한다', () => {
+    const { cardTitle: _omitted, ...withoutCardTitle } = base;
+    expect(AdminPostTemplateCreateSchema.safeParse(withoutCardTitle).success).toBe(false);
+    expect(AdminPostTemplateCreateSchema.safeParse({ ...base, cardTitle: '' }).success).toBe(false);
+  });
+
+  it('이미지가 한 장도 없으면 거절한다', () => {
+    expect(AdminPostTemplateCreateSchema.safeParse({ ...base, mediaUrls: [] }).success).toBe(false);
+  });
+
+  it('이미지 2장도 통과한다 — 2번째가 규약 슬라이드가 된다', () => {
     expect(
       AdminPostTemplateCreateSchema.safeParse({
         ...base,
-        cardTitle: '応募する',
         mediaUrls: ['https://cdn.example.com/a.png', 'https://cdn.example.com/b.png'],
       }).success,
     ).toBe(true);

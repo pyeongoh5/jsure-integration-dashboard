@@ -766,11 +766,11 @@ export async function adminRoutes(app: FastifyInstance) {
       label: z.string().min(1),
       bodyText: z.string().min(1).max(500),
       mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
-      // 캐러셀 카드 헤드라인 — 값이 있으면 미디어 첨부 대신 카드로 게시. 생략 시 null(카드 안 씀)
-      cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
+      // 캐러셀 카드 헤드라인 — 필수. 비워 두면 조용히 일반 첨부 포스트로 나간다(2026-12-17 실측)
+      cardTitle: z.string().min(1).max(CARD_TITLE_MAX),
     })
     // 카드는 이미지가 있어야 성립 — 1장이면 두 슬라이드(응모·규약)에 재사용한다
-    .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
+    .refine((value) => value.mediaUrls.length >= 1, {
       message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',
       path: ['cardTitle'],
     });
@@ -781,10 +781,10 @@ export async function adminRoutes(app: FastifyInstance) {
       label: z.string().min(1),
       bodyText: z.string().min(1).max(500),
       mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
-      // 전체 교체 시맨틱 — 생략하면 카드 사용 해제(null)
-      cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
+      // 등록과 같이 필수 — 정정으로 카드를 해제할 수 있으면 같은 사고가 난다
+      cardTitle: z.string().min(1).max(CARD_TITLE_MAX),
     })
-    .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
+    .refine((value) => value.mediaUrls.length >= 1, {
       message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',
       path: ['cardTitle'],
     });

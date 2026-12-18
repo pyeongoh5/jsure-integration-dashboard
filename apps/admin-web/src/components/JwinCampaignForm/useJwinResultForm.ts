@@ -30,7 +30,8 @@ export type UseJwinResultFormResult = {
   error: string | null;
   /** 저장을 막는 사유. null 이면 저장 가능 */
   blockedReason: string | null;
-  save: () => Promise<void>;
+  /** 저장 성공 여부 — 호출부가 성공했을 때만 화면을 떠나도록. */
+  save: () => Promise<boolean>;
 };
 
 function toValues(detail: AdminBrandCampaignDetail): JwinResultFormValues {
@@ -83,8 +84,8 @@ export function useJwinResultForm(
     return null;
   };
 
-  const save = async () => {
-    if (blockedReason()) return;
+  const save = async (): Promise<boolean> => {
+    if (blockedReason()) return false;
     const body: AdminBrandCampaignPatch = {
       winMediaUrl: values.winMediaUrl,
       loseMediaUrl: values.loseMediaUrl,
@@ -100,8 +101,10 @@ export function useJwinResultForm(
       onSaved(updated);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 2000);
+      return true;
     } catch (caught: unknown) {
       setError(jwinErrorMessage(caught, t("jwin.common.saveFailed")));
+      return false;
     } finally {
       setSaving(false);
     }

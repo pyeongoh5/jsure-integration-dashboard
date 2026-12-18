@@ -11,6 +11,7 @@ import {
   useCampaign,
   formatYen,
   selectedRewardJpy,
+  rewardRangeJpy,
   campaignRecruitClosure,
 } from "@/domains/campaign";
 import { MAX_APPLY_IMAGES } from "@jsure/shared";
@@ -28,6 +29,10 @@ import { PrimaryButton } from "../../components/composites/PrimaryButton";
 import { Toast } from "../../components/composites/Toast";
 import styles from "./Apply.module.css";
 
+// 투고물이 남는 카테고리(가구매·단순리뷰·SNS)의 마지막 항목. 앙케이트는 투고가 없어 빠진다.
+// 무상 참여 희망은 확인 항목이 아니라 선택 사항이라, 이 목록 아래에 따로 렌더된다.
+const CONFIRM_KEY_KEEP_PUBLIC = "KEEP_PUBLIC"; // new
+
 const CONFIRM_KEYS_SNS = [
   "PR_LABEL",
   "DEADLINE",
@@ -35,6 +40,7 @@ const CONFIRM_KEYS_SNS = [
   "YAKKIHO",
   "GUIDELINE",
   "LINE_SNS_ID",
+  CONFIRM_KEY_KEEP_PUBLIC, // new
 ] as const;
 const CONFIRM_KEYS_FAKE_PURCHASE = [
   "NATURAL_REVIEW", // 가구매는 PR 표기 대신 자연스러운 리뷰 항목
@@ -42,9 +48,11 @@ const CONFIRM_KEYS_FAKE_PURCHASE = [
   "YAKKIHO",
   "GUIDELINE",
   "LINE_SNS_ID",
+  CONFIRM_KEY_KEEP_PUBLIC, // new
 ] as const;
 
-const CONFIRM_KEYS_SIMPLE_REVIEW = [
+/** 단순 리뷰와 앙케이트가 공유하는 항목 — 투고 유지 동의는 단순 리뷰에만 붙는다. */
+const CONFIRM_KEYS_REVIEW_BASE = [
   "PR_LABEL", // 가구매는 PR 표기 대신 자연스러운 리뷰 항목
   "DEADLINE",
   "YAKKIHO",
@@ -52,10 +60,21 @@ const CONFIRM_KEYS_SIMPLE_REVIEW = [
   "LINE_SNS_ID",
 ] as const;
 
+const CONFIRM_KEYS_SIMPLE_REVIEW = [
+  ...CONFIRM_KEYS_REVIEW_BASE,
+  CONFIRM_KEY_KEEP_PUBLIC, // new
+] as const;
+
+// 앙케이트는 단순 리뷰와 같은 항목에 성실 응답 동의를 더한다.
+const CONFIRM_KEYS_SURVEY = [
+  ...CONFIRM_KEYS_REVIEW_BASE,
+  "SURVEY_SINCERE",
+] as const;
+
 type ConfirmKey =
   | (typeof CONFIRM_KEYS_SNS)[number]
   | (typeof CONFIRM_KEYS_FAKE_PURCHASE)[number]
-  | (typeof CONFIRM_KEYS_SIMPLE_REVIEW)[number];
+  | (typeof CONFIRM_KEYS_SURVEY)[number];
 
 // DEADLINE 은 캠페인의 postingPeriodDays 또는 게시 기간을 삽입해서 동적으로 노출한다.
 function confirmLabel(
@@ -81,6 +100,10 @@ function confirmLabel(
       return t("pages.apply.confirmGuideline");
     case "LINE_SNS_ID":
       return t("pages.apply.confirmLineSnsId"); // new
+    case "SURVEY_SINCERE":
+      return t("pages.apply.confirmSurveySincere"); // new
+    case CONFIRM_KEY_KEEP_PUBLIC:
+      return t("pages.apply.confirmKeepPublic"); // new
   }
 }
 
@@ -185,6 +208,8 @@ export function Apply() {
   >({});
   const [error, setError] = useState<string | null>(null);
   const [addressConfirmed, setAddressConfirmed] = useState(false);
+  // 무상 참여 희망(선택). 유상 캠페인에서만 노출하며, 확정은 어드민 승인 시점이다.
+  const [freeParticipation, setFreeParticipation] = useState(false);
 
   const campaign = useCampaign(id);
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -197,7 +222,9 @@ export function Apply() {
 
   if (isFakePurchaseCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_FAKE_PURCHASE;
-  } else if (isSimpleReviewCampaign || isSurveyCampaign) {
+  } else if (isSurveyCampaign) {
+    activeConfirmKeys = CONFIRM_KEYS_SURVEY;
+  } else if (isSimpleReviewCampaign) {
     activeConfirmKeys = CONFIRM_KEYS_SIMPLE_REVIEW;
   } else {
     activeConfirmKeys = CONFIRM_KEYS_SNS;
@@ -315,6 +342,11 @@ export function Apply() {
     return selectedRewardJpy(campaign.data, Array.from(selectedSns), selectedOptions);
   }, [campaign.data, selectedSns, selectedOptions]);
 
+  // 보수가 1엔이라도 설정된 캠페인인지 — 무상 참여 희망 항목의 노출 조건.
+  const isPaidCampaign = campaign.data
+    ? rewardRangeJpy(campaign.data).max > 0
+    : false;
+
   // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수 — 무엇을 올릴지는 캠페인 본문에 적혀 있다.
   const attachmentUpload = useAttachmentUpload({
     applicationId: null,
@@ -332,6 +364,7 @@ export function Apply() {
         selectedOptions,
         productOptions,
         attachmentUpload.toInputs(),
+        freeParticipation,
       ),
     onSuccess: () => nav("/applications", { replace: true }),
     onError: (err: unknown) => {
@@ -808,6 +841,24 @@ export function Apply() {
               <span>{confirmLabel(k, campaign.data.postingPeriodDays, publishWindow)}</span> {/* new */}
             </label>
           ))}
+          {/* 보수가 있는 캠페인에서만 무상 참여 희망을 받는다. 선택 사항이라 응모 버튼을 막지 않는다.
+              노출 판정은 캠페인 보수 설정으로 한다 — 선택한 채널 기준으로 하면
+              아직 채널을 고르기 전에는 항목이 보이지 않는다. */}
+          {isPaidCampaign && (
+            <>
+              <label className={styles.chk}>
+                <input
+                  type="checkbox"
+                  checked={freeParticipation}
+                  onChange={() => setFreeParticipation((prev) => !prev)}
+                />
+                <span>{t("pages.apply.freeParticipation")}</span> {/* new */}
+              </label>
+              <p className={styles.chkDesc}>
+                {t("pages.apply.freeParticipationDesc")} {/* new */}
+              </p>
+            </>
+          )}
         </section>
 
         {error && <Toast message={error} onDismiss={() => setError(null)} />}

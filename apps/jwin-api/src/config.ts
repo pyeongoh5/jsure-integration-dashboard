@@ -34,6 +34,17 @@ const schema = z.object({
   X_CLIENT_ID: z.string().min(1),
   X_CLIENT_SECRET: z.string().min(1),
   /**
+   * 응모자 로그인 전용 X 앱 (OAuth 2.0). 브랜드 연동 앱(X_CLIENT_ID)과 반드시 분리한다.
+   *
+   * 같은 앱을 쓰면 브랜드 계정이 응모 로그인을 하는 순간 그 계정이 같은 앱을 다시
+   * 승인한 것이 되어, 브랜드 연동 때 받은 refresh token 이 무효가 된다 — 다음 갱신이
+   * invalid_grant 로 실패하고 재연동 외에 복구가 없다(2026-12-13, 이틀 만에 연동 해제).
+   *
+   * 미설정이면 브랜드 앱으로 동작한다(전환 전 호환). 운영에서는 반드시 설정한다.
+   */
+  X_USER_CLIENT_ID: z.string().min(1).optional(),
+  X_USER_CLIENT_SECRET: z.string().min(1).optional(),
+  /**
    * 캐러셀 카드 게시용 Ads API 자격증명 (자사 광고 계정, OAuth 1.0a — 브랜드 연동의
    * OAuth 2.0 과 다른 인증 축이다). 전부 선택값 — 미설정이면 카드 소재 게시 시점에
    * 명시적 에러로 실패해 lastError 로 드러난다 (docs/jwin/CAROUSEL_CARD.md).

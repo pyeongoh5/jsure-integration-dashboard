@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { JwinAccountStatusBadge } from "@/components/composites";
+import { Button } from "@/components/ui";
 import { SegmentedTabs } from "@/components/composites/SegmentedTabs";
 import {
   useJwinBrandCampaign,
@@ -9,12 +10,13 @@ import {
   useJwinStatusTransition,
   activationChecklist,
   percentToProbability,
-  postTemplateCoverage,
+  useJwinResultForm,
   PrizeTab,
   PostTemplateTab,
   ResultTab,
   StatusTransition,
 } from "@/components/JwinCampaignForm";
+import { scheduledPostingDates } from "@jsure/jwin-shared";
 import type { AdminBrandCampaignDetail } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
 import styles from "./Jwin.module.css";
@@ -97,13 +99,13 @@ export function JwinBrandCampaignEdit() {
         </p>
       )}
 
-      <SegmentedTabs items={tabs} value={tab} onChange={setTab} />
-
       <div className={styles.tabContent}>
         <BrandCampaignEditBody
           brandCampaignId={detail.id}
           detail={detail}
+          tabs={tabs}
           tab={tab}
+          onTabChange={setTab}
           onDetailChanged={form.reload}
           winProbabilityPercent={form.values.winProbabilityPercent}
           onWinProbabilityChange={(value) => form.setField("winProbabilityPercent", value)}
@@ -123,7 +125,9 @@ export function JwinBrandCampaignEdit() {
 function BrandCampaignEditBody({
   brandCampaignId,
   detail,
+  tabs,
   tab,
+  onTabChange,
   onDetailChanged,
   winProbabilityPercent,
   onWinProbabilityChange,
@@ -133,7 +137,9 @@ function BrandCampaignEditBody({
 }: {
   brandCampaignId: string;
   detail: AdminBrandCampaignDetail;
+  tabs: { key: TabKey; label: string }[];
   tab: TabKey;
+  onTabChange: (next: TabKey) => void;
   onDetailChanged: () => void;
   winProbabilityPercent: string;
   onWinProbabilityChange: (value: string) => void;
@@ -141,9 +147,14 @@ function BrandCampaignEditBody({
   winProbabilitySaved: boolean;
   winProbabilityError: string | null;
 }) {
+  const t = useT();
+  const navigate = useNavigate();
   const prizes = useJwinPrizes(brandCampaignId);
   const postTemplates = useJwinPostTemplates(brandCampaignId);
   const transition = useJwinStatusTransition(brandCampaignId, onDetailChanged);
+  const hasCodePrize = prizes.prizes.some((prize) => prize.type === "CODE");
+  // 결과화면 폼은 여기서 들고 있다 — 저장 버튼이 탭 줄 오른쪽에 있어 탭 바깥에서 눌린다.
+  const resultForm = useJwinResultForm(detail, hasCodePrize, onDetailChanged);
 
   const checks = useMemo(() => {
     // 당첨확률은 저장값이 아니라 입력 중인 값 기준으로 판정 — 입력 직후에도
@@ -152,26 +163,54 @@ function BrandCampaignEditBody({
     return activationChecklist({
       detail: { ...detail, winProbability: inputProbability },
       prizes: prizes.prizes,
-      // 커버리지는 시즌 기간을 기준으로 판정한다
-      coverage: postTemplateCoverage(detail.campaign, postTemplates.templates),
+      postTemplateCount: postTemplates.templates.length,
+      // 게시 예정일은 시즌 기간만으로 정해진다 — 소재 유효기간은 기간에 묶여 있다.
+      postingDates: scheduledPostingDates(detail.campaign),
     });
   }, [detail, prizes.prizes, postTemplates.templates, winProbabilityPercent]);
 
-  const hasCodePrize = prizes.prizes.some((prize) => prize.type === "CODE");
   // 상태 전환은 모든 탭 위에 걸리고, 본문 탭만 카드로 감싼다.
   const showTabCard = tab === "prize" || tab === "template" || tab === "result";
+  const nextTab = TAB_KEYS[TAB_KEYS.indexOf(tab) + 1] ?? null;
+
+  /** 마지막 탭에서만 저장이다 — 그 앞 탭은 다음 탭으로 넘긴다(각 탭은 그 자리에서 저장된다). */
+  const handleAction = async () => {
+    if (nextTab) {
+      onTabChange(nextTab);
+      return;
+    }
+    const ok = await resultForm.save();
+    if (ok) navigate(`/jwin/campaigns/${detail.campaign.id}`);
+  };
 
   return (
     <>
-      <div className={styles.statusRow}>
-        <StatusTransition
-          detail={detail}
-          checks={checks}
-          changing={transition.changing}
-          error={transition.error}
-          onChange={transition.change}
-        />
+      <div className={styles.tabsRow}>
+        <SegmentedTabs items={tabs} value={tab} onChange={onTabChange} />
+        <Button
+          variant="primary"
+          size="md"
+          onClick={() => void handleAction()}
+          disabled={
+            nextTab === null && (resultForm.saving || resultForm.blockedReason !== null)
+          }
+        >
+          {nextTab
+            ? t("jwin.common.next")
+            : resultForm.saving
+              ? t("jwin.common.saving")
+              : t("jwin.common.save")}
+        </Button>
       </div>
+
+      {/* 간격은 .tabContent 의 gap 이 준다 — 래퍼로 마진을 또 주면 두 배가 된다. */}
+      <StatusTransition
+        detail={detail}
+        checks={checks}
+        changing={transition.changing}
+        error={transition.error}
+        onChange={transition.change}
+      />
 
       {showTabCard && (
         <div className={styles.tabCard}>
@@ -193,7 +232,6 @@ function BrandCampaignEditBody({
 
           {tab === "template" && (
             <PostTemplateTab
-              detail={detail}
               templates={postTemplates.templates}
               loading={postTemplates.loading}
               loadError={postTemplates.loadError}
@@ -203,9 +241,7 @@ function BrandCampaignEditBody({
             />
           )}
 
-          {tab === "result" && (
-            <ResultTab detail={detail} hasCodePrize={hasCodePrize} onSaved={onDetailChanged} />
-          )}
+          {tab === "result" && <ResultTab detail={detail} form={resultForm} />}
         </div>
       )}
     </>

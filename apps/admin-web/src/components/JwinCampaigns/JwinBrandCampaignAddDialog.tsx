@@ -28,7 +28,7 @@ export function JwinBrandCampaignAddDialog({
 }: Props) {
   const t = useT();
   const [accounts, setAccounts] = useState<AdminBrandAccount[]>([]);
-  const [brandAccountId, setBrandAccountId] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +36,7 @@ export function JwinBrandCampaignAddDialog({
     if (!open) return;
     let cancelled = false;
     setError(null);
-    setBrandAccountId("");
+    setSelectedIds([]);
     fetchBrandAccounts()
       .then((result) => {
         if (!cancelled) setAccounts(result.accounts);
@@ -53,21 +53,46 @@ export function JwinBrandCampaignAddDialog({
     (account) => !participatingBrandIds.includes(account.id),
   );
 
+  const toggle = (accountId: string) => {
+    setSelectedIds((current) =>
+      current.includes(accountId)
+        ? current.filter((id) => id !== accountId)
+        : [...current, accountId],
+    );
+  };
+
+  /**
+   * 참여 생성은 브랜드 하나씩이라 고른 수만큼 순서대로 보낸다 — 일괄 엔드포인트를
+   * 따로 두지 않는다(한 번에 고르는 수가 많아야 브랜드 계정 수만큼이다).
+   * 중간에 실패해도 앞서 만들어진 참여는 남으므로, 실패한 브랜드만 알려주고
+   * 목록은 닫을 때 다시 읽는다.
+   */
   const handleSubmit = async () => {
-    if (!brandAccountId) {
+    if (selectedIds.length === 0) {
       setError(t("jwin.campaign.brands.selectBrand"));
       return;
     }
     setSaving(true);
     setError(null);
-    try {
-      await createBrandCampaign({ campaignId, brandAccountId });
-      onAdded();
-    } catch (caught: unknown) {
-      setError(jwinErrorMessage(caught, t("jwin.campaign.brands.addFailed")));
-    } finally {
-      setSaving(false);
+    const failedIds: string[] = [];
+    for (const brandAccountId of selectedIds) {
+      try {
+        await createBrandCampaign({ campaignId, brandAccountId });
+      } catch {
+        failedIds.push(brandAccountId);
+      }
     }
+    setSaving(false);
+    if (failedIds.length > 0) {
+      const names = failedIds
+        .map((id) => accounts.find((account) => account.id === id)?.label ?? id)
+        .join(", ");
+      setError(t("jwin.campaign.brands.addPartialFailed", { names }));
+      // 성공한 건은 빼고 실패분만 남겨 다시 시도할 수 있게 한다.
+      setSelectedIds(failedIds);
+      return;
+    }
+    onAdded();
   };
 
   return (
@@ -87,21 +112,36 @@ export function JwinBrandCampaignAddDialog({
       }
     >
       <div className={styles.body}>
-        <label className={styles.field}>
+        <div className={styles.field}>
           <span className={styles.label}>{t("jwin.connect.brandAccount")}</span>
-          <select
-            className={styles.select}
-            value={brandAccountId}
-            onChange={(event) => setBrandAccountId(event.target.value)}
-          >
-            <option value="">{t("jwin.campaign.brands.selectBrand")}</option>
-            {selectable.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.xUsername ? `${account.label} (@${account.xUsername})` : account.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <span className={styles.hint}>{t("jwin.campaign.brands.selectBrands")}</span>
+          {/* 체크박스 목록 — select multiple 은 수식 키를 눌러야 복수 선택이 된다. */}
+          {selectable.length === 0 ? (
+            <span className={styles.hint}>
+              {t("jwin.campaign.brands.noSelectableBrands")}
+            </span>
+          ) : (
+            <ul className={styles.options}>
+              {selectable.map((account) => (
+                <li key={account.id}>
+                  <label className={styles.option}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(account.id)}
+                      onChange={() => toggle(account.id)}
+                      disabled={saving}
+                    />
+                    <span>
+                      {account.xUsername
+                        ? `${account.label} (@${account.xUsername})`
+                        : account.label}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {error && <span className={styles.error}>{error}</span>}
       </div>

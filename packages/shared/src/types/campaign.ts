@@ -734,6 +734,10 @@ export const CampaignFormSchema = z
       .max(365, "365 이하의 일수여야 합니다")
       .nullable()
       .optional(),
+    /** 투고 제출 시 동영상 파일 첨부란을 노출할지. */
+    videoSubmissionEnabled: z.boolean().default(false),
+    /** 투고 제출 시 META 파트너십 광고코드 입력란을 노출할지. */
+    metaAdCodeEnabled: z.boolean().default(false),
     recruits: CampaignRecruitInputArray,
     /** 응모 시 선택받을 제품 옵션 그룹. 빈 배열이면 옵션 미사용. */
     productOptions: CampaignProductOptionsInputSchema.default([]),
@@ -820,6 +824,8 @@ export const UpdateCampaignRequestSchema = z
     publishStartDateTime: JstDateTime.nullable().optional(),
     publishEndDateTime: JstDateTime.nullable().optional(),
     orderPeriodDays: z.number().int().min(1).max(365).nullable().optional(),
+    videoSubmissionEnabled: z.boolean().optional(),
+    metaAdCodeEnabled: z.boolean().optional(),
     recruits: CampaignRecruitInputArray.optional(),
     productOptions: CampaignProductOptionsInputSchema.optional(),
     productSummary: z.string().max(50000).optional(),
@@ -942,6 +948,8 @@ export const CampaignDraftRequestSchema = z.object({
     .max(365, "365 이하의 일수여야 합니다")
     .nullable()
     .optional(),
+  videoSubmissionEnabled: z.boolean().optional(),
+  metaAdCodeEnabled: z.boolean().optional(),
   recruits: z.array(CampaignRecruitDraftSchema).max(10).optional(),
   // 작성 중에는 옵션명·옵션값이 비어 있을 수 있으므로 길이 제한만 둔다.
   productOptions: z
@@ -1039,6 +1047,12 @@ export const CampaignResponseSchema = z.object({
   publishEndDateTime: z.string().nullable().default(null),
   /** 가구매 전용 주문 마감 기한(승인일 + N일). null 이면 마감 없음. */
   orderPeriodDays: z.number().int().min(1).nullable(),
+  /**
+   * 투고 제출 시 동영상 파일 첨부란 / META 광고코드 입력란 노출 여부.
+   * default 는 컬럼 추가 이전 배포 갭 대비.
+   */
+  videoSubmissionEnabled: z.boolean().default(false),
+  metaAdCodeEnabled: z.boolean().default(false),
   productSummary: z.string(),
   productDetailUrls: z.array(z.string()),
   guideline: z.string(),

@@ -71,7 +71,7 @@ export async function getBrandAccessToken(account: BrandXAccount): Promise<strin
         }
         if (!isExpiring(locked.accessTokenExpiresAt)) return decrypt(locked.encryptedAccessToken);
 
-        const next = await refreshTokens(decrypt(locked.encryptedRefreshToken));
+        const next = await refreshTokens(decrypt(locked.encryptedRefreshToken), 'brand');
         await tx.brandXAccount.update({
           where: { id: account.id },
           data: {
@@ -107,7 +107,7 @@ export async function getUserAccessToken(user: User): Promise<string | null> {
   if (!isExpiring(user.accessTokenExpiresAt)) return decrypt(user.encryptedAccessToken);
   if (!user.encryptedRefreshToken) return null;
   try {
-    const next = await refreshTokens(decrypt(user.encryptedRefreshToken));
+    const next = await refreshTokens(decrypt(user.encryptedRefreshToken), 'user');
     await getPrisma().user.update({
       where: { id: user.id },
       data: {

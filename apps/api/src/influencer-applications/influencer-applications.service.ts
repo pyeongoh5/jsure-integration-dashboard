@@ -7,6 +7,7 @@ import {
 import {
   MAX_REVIEW_URLS,
   OPTION_SELECTABLE_SUB_TYPES,
+  POST_VIDEO_MAX_BYTES,
   publishWindowState,
   resolvePostingDeadline,
   SLOT_CONSUMING_STATUSES,
@@ -26,6 +27,7 @@ import {
   type CrossPostInput,
   type CrossPostPlatform,
   type InfluencerApplication,
+  type PostVideoUploadInput,
   type RewardType,
   type SubmittedPost,
   type SurveyAnswers,
@@ -34,7 +36,15 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import { applyImagePrefix, UploadsService } from "../uploads/uploads.service";
+import {
+  excludedSubTypes,
+  priorSelectionsOnExcluded,
+} from "../campaigns/campaign-exclusion";
+import {
+  applyImagePrefix,
+  SUBMISSION_VIDEO_PREFIX,
+  UploadsService,
+} from "../uploads/uploads.service";
 import {
   deriveDisplayStage,
   deadlineFrom,
@@ -124,9 +134,12 @@ type ApplicationRow = {
   orderNumber: string | null;
   orderSubmittedAt: Date | null;
   reviewSubmittedAt: Date | null;
+  metaAdCode: string | null;
+  /** 이 응모만의 확정 보수(0 = 무상). null 이면 캠페인 보수 규칙대로. */
+  rewardOverrideJpy: number | null;
   posts: PostRow[];
   crossPosts: CrossPostRow[];
-  /** 재제출 프리필용 — INCLUDE 가 REVIEW_SCREENSHOT 만 담아 온다. */
+  /** 재제출 프리필용 — INCLUDE 가 REVIEW_SCREENSHOT·POST_VIDEO 만 담아 온다. */
   attachments: AttachmentRow[];
   settlement: {
     status: "PENDING" | "COMPLETED";
@@ -143,6 +156,8 @@ type ApplicationRow = {
     postingPeriodDays: number;
     insightPeriodDays: number;
     orderPeriodDays: number | null;
+    videoSubmissionEnabled: boolean;
+    metaAdCodeEnabled: boolean;
     publishStartAt: Date | null;
     publishEndAt: Date | null;
     /** 연결된 앙케이트(builder_surveys.id). FK 가 아니다 — null 이면 설문 없음. */
@@ -226,7 +241,12 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
     campaignCategory: row.campaign.category,
     campaignTitle: row.campaign.title,
     campaignThumbnailUrl: row.campaign.thumbnailUrl,
-    rewardJpy: applicationRewardJpy(row.campaign, row.subTypes, row.options),
+    rewardJpy: applicationRewardJpy(
+      row.campaign,
+      row.subTypes,
+      row.options,
+      row.rewardOverrideJpy,
+    ),
     status: row.status,
     displayStage: deriveDisplayStage({
       status: row.status,
@@ -281,15 +301,18 @@ function toResponse(row: ApplicationRow): InfluencerApplication {
     // 채운다 — 여기선 자리만 잡는다.
     survey: null,
     surveyAnswers: null,
+    videoSubmissionEnabled: row.campaign.videoSubmissionEnabled,
+    metaAdCodeEnabled: row.campaign.metaAdCodeEnabled,
+    metaAdCode: row.metaAdCode,
   };
 }
 
 const INCLUDE = {
   posts: true,
-  // 반려 후 재제출 시 기존 스크린샷을 그대로 되살리기 위한 것 — 다른 kind 는
+  // 반려 후 재제출 시 기존 스크린샷·동영상을 그대로 되살리기 위한 것 — 다른 kind 는
   // 재제출 화면이 없어 내려줄 이유가 없다.
   attachments: {
-    where: { kind: "REVIEW_SCREENSHOT" as const },
+    where: { kind: { in: ["REVIEW_SCREENSHOT", "POST_VIDEO"] as AttachmentKind[] } },
     orderBy: { uploadedAt: "asc" as const },
   },
   crossPosts: {
@@ -320,6 +343,8 @@ const INCLUDE = {
       publishStartAt: true,
       publishEndAt: true,
       surveyId: true,
+      videoSubmissionEnabled: true,
+      metaAdCodeEnabled: true,
       recruits: {
         select: {
           subType: true,
@@ -524,6 +549,11 @@ export class InfluencerApplicationsService {
     optionsInput: ApplicationOption[],
     productOptionsInput: ApplicationProductOption[],
     attachmentsInput: AttachmentUploadInput[] = [],
+    /**
+     * 보수 없이 제품 제공만으로 참여하겠다는 의사. 금액이 아니라 boolean 으로만
+     * 받는다 — 인플루언서가 자기 보수 금액을 정할 수 있으면 안 된다.
+     */
+    freeParticipation = false,
   ): Promise<InfluencerApplication> {
     let subTypes = subTypesInput;
     const now = new Date();
@@ -559,7 +589,6 @@ export class InfluencerApplicationsService {
             options: { select: { option: true, recruitCount: true } },
           },
         },
-        exclusionsAsExcluding: { select: { excludedCampaignId: true } },
       },
     });
     if (!campaign) {
@@ -689,28 +718,15 @@ export class InfluencerApplicationsService {
       });
     }
 
-    // 제외 캠페인에 "같은 SNS"로 참여 완료(제출물 승인)한 이력이 있으면 그 SNS 응모만 차단.
-    // 응모만 하고 완료하지 못한(반려·미승인) 경우는 재응모 허용.
-    const excludedCampaignIds = campaign.exclusionsAsExcluding.map(
-      (exclusion) => exclusion.excludedCampaignId,
+    // 제외 캠페인에 "같은 SNS"로 이미 선정된 이력이 있으면 그 SNS 응모만 차단.
+    // 응모만 하고 선정되지 않은(대기·반려·취소) 경우는 응모 허용.
+    const excludedCampaignSubTypes = excludedSubTypes(
+      await priorSelectionsOnExcluded(this.prisma, {
+        campaignId,
+        influencerId,
+        bidirectional: false,
+      }),
     );
-    const excludedCampaignSubTypes = new Set<CampaignSubType>();
-    if (excludedCampaignIds.length > 0) {
-      const priorOnExcluded = await this.prisma.campaignApplication.findMany({
-        where: {
-          influencerId,
-          campaignId: { in: excludedCampaignIds },
-          status: { not: "CANCELLED" },
-          submissionReviewStatus: "APPROVED",
-        },
-        select: { subTypes: true },
-      });
-      for (const application of priorOnExcluded) {
-        for (const subType of application.subTypes) {
-          excludedCampaignSubTypes.add(subType);
-        }
-      }
-    }
 
     if (campaign.category === "SNS") {
       const influencerSns = await this.prisma.influencerSnsAccount.findMany({
@@ -811,7 +827,7 @@ export class InfluencerApplicationsService {
       throw new BadRequestException({
         code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
         message:
-          "동일 유형의 캠페인에 이미 응모한 이력이 있어 이 SNS 로는 응모할 수 없습니다",
+          "동일 유형의 캠페인에 이미 선정된 이력이 있어 이 SNS 로는 응모할 수 없습니다",
       });
     }
 
@@ -835,6 +851,8 @@ export class InfluencerApplicationsService {
         subTypes,
         status: "APPLIED",
         productOptions,
+        // 무상 희망은 0원 지정으로만 번역한다. 확정은 어드민 승인 시점이다.
+        rewardOverrideJpy: freeParticipation ? 0 : null,
         attachments:
           attachmentsInput.length > 0
             ? {
@@ -949,6 +967,8 @@ export class InfluencerApplicationsService {
     applicationId: string,
     posts: { subType: CampaignSubType; url: string }[],
     crossPosts: CrossPostInput[],
+    videos: PostVideoUploadInput[] = [],
+    metaAdCode?: string,
   ): Promise<InfluencerApplication> {
     const app = await this.assertOwnedWithCampaign(influencerId, applicationId);
     if (app.campaign.category !== "SNS") {
@@ -1000,6 +1020,35 @@ export class InfluencerApplicationsService {
       });
     }
 
+    // 캠페인에서 끈 항목은 화면에 입력란이 없다 — 그래도 직접 호출될 수 있으므로
+    // 서버에서 한 번 더 막는다.
+    if (videos.length > 0 && !app.campaign.videoSubmissionEnabled) {
+      throw new BadRequestException({
+        code: "VIDEO_SUBMISSION_DISABLED",
+        message: "이 캠페인은 동영상·사진 파일을 받지 않습니다",
+      });
+    }
+    const trimmedMetaAdCode = metaAdCode?.trim() ?? "";
+    if (trimmedMetaAdCode.length > 0 && !app.campaign.metaAdCodeEnabled) {
+      throw new BadRequestException({
+        code: "META_AD_CODE_DISABLED",
+        message: "이 캠페인은 META 광고코드를 받지 않습니다",
+      });
+    }
+    // 파트너십 광고코드는 Instagram 게시물에서만 발급된다 — 다른 SNS 로만 참여한
+    // 응모자에게는 입력란 자체가 없다.
+    if (trimmedMetaAdCode.length > 0 && !app.subTypes.includes("INSTAGRAM")) {
+      throw new BadRequestException({
+        code: "META_AD_CODE_NOT_INSTAGRAM",
+        message: "META 광고코드는 Instagram 참여자만 제출할 수 있습니다",
+      });
+    }
+    await this.uploads.verifyAttachmentUploads(
+      videos,
+      SUBMISSION_VIDEO_PREFIX,
+      POST_VIDEO_MAX_BYTES,
+    );
+
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       for (const post of posts) {
@@ -1024,6 +1073,26 @@ export class InfluencerApplicationsService {
           })),
         });
       }
+      // 동영상도 추가 공유와 같이 제출 내용으로 통째 교체 — 폼에서 지운 파일은 사라진다.
+      // (R2 객체 자체는 남지만 참조가 끊겨 어디에도 노출되지 않는다.)
+      // 기능이 꺼진 캠페인은 애초에 붙은 동영상이 없으므로 건드리지 않는다.
+      if (app.campaign.videoSubmissionEnabled) {
+        await tx.attachment.deleteMany({
+          where: { applicationId, kind: "POST_VIDEO" },
+        });
+        if (videos.length > 0) {
+          await tx.attachment.createMany({
+            data: videos.map((video) => ({
+              kind: "POST_VIDEO" as const,
+              applicationId,
+              objectKey: video.objectKey,
+              contentType: video.contentType,
+              sizeBytes: video.sizeBytes,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
       await tx.campaignApplication.update({
         where: { id: applicationId },
         data: {
@@ -1032,6 +1101,7 @@ export class InfluencerApplicationsService {
           submissionReviewStatus: "PENDING",
           submissionReviewedAt: null,
           submissionReviewedById: null,
+          metaAdCode: trimmedMetaAdCode.length > 0 ? trimmedMetaAdCode : null,
         },
       });
     });
@@ -1783,6 +1853,8 @@ export class InfluencerApplicationsService {
             publishEndAt: true,
             postingPeriodDays: true,
             surveyId: true,
+            videoSubmissionEnabled: true,
+            metaAdCodeEnabled: true,
           },
         },
       },

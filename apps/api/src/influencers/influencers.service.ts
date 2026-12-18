@@ -7,9 +7,12 @@ import type { Prisma } from "@prisma/client";
 import { INFLUENCER_EXPORT_MAX_ROWS, residenceOf } from "@jsure/shared";
 import type {
   AddressCountry,
+  Gender,
   AdminInfluencer,
   AdminInfluencerExportResponse,
   AdminInfluencerPageResponse,
+  AdminInfluencerProfile,
+  UpdateAdminInfluencerProfileRequest,
   InfluencerActivityResponse,
   InfluencerFilter,
   InfluencerSort,
@@ -21,6 +24,7 @@ import type {
   WithdrawalSnsSnapshot,
 } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { addressColumns } from "../common/account-columns";
 import { INFLUENCER_TAG_INCLUDE, toTagLabels } from "./influencer-tags";
 import {
   toWithdrawalResponse,
@@ -31,6 +35,28 @@ import type { AuditActor } from "../audit/audit.service";
 import { influencerHistoryGroups } from "../audit/influencer-history";
 import { deriveDisplayStage } from "../influencer-campaigns/display-stage";
 import { LineDispatcherService } from "../line-templates/line-dispatcher.service";
+
+/**
+ * 어드민 대리 수정으로 실제 바뀐 필드명. 감사 로그에는 이 목록만 남긴다 —
+ * 값(이름·연락처·주소)은 PII 라서 로그에 싣지 않는다. 주소는 한 덩어리로 센다.
+ */
+function changedProfileFields(
+  before: AdminInfluencerProfile,
+  after: AdminInfluencerProfile,
+): string[] {
+  const fields: string[] = [];
+  if (before.name !== after.name) fields.push("name");
+  if (before.nameKana !== after.nameKana) fields.push("nameKana");
+  if (before.phone !== after.phone) fields.push("phone");
+  if (before.birthDate !== after.birthDate) fields.push("birthDate");
+  if (before.gender !== after.gender) fields.push("gender");
+  if (
+    JSON.stringify(before.address) !== JSON.stringify(after.address)
+  ) {
+    fields.push("address");
+  }
+  return fields;
+}
 
 /** 탈퇴 회원의 익명화 이메일 접두사 — deleted+<id>@invalid 형식의 단일 출처. */
 const WITHDRAWN_EMAIL_PREFIX = "deleted+";
@@ -59,6 +85,7 @@ type AdminInfluencerRow = {
   memo: string | null;
   flaggedAt: Date | null;
   createdAt: Date;
+  gender: Gender | null;
   addressCountry: AddressCountry;
   postalCode: string;
   prefecture: string;
@@ -104,6 +131,7 @@ function toAdminResponse(
       addressLine2: row.addressLine2,
     },
     residence: residenceOf(row),
+    gender: row.gender,
     crossPostCount,
     withdrawal: row.withdrawals[0]
       ? toWithdrawalResponse(row.withdrawals[0])
@@ -152,6 +180,12 @@ export class InfluencersService {
       conditions.push({
         addressCountry: filter.residence,
         postalCode: { not: "" },
+      });
+    }
+    // UNSET 은 성별을 아직 입력하지 않은 회원 — 보완 요청 대상을 추리는 값이다.
+    if (filter.gender) {
+      conditions.push({
+        gender: filter.gender === "UNSET" ? null : filter.gender,
       });
     }
     // 태그는 조건을 하나씩 쌓는다 — 선택한 태그를 모두 보유해야 걸리도록(AND).
@@ -658,6 +692,83 @@ export class InfluencersService {
       metadata: { tags: assignedLabels },
     });
     return { tags: assignedLabels };
+  }
+
+  /** 어드민 상세 팝업의 프로필 섹션이 읽는 원본 값. email 은 조회 전용. */
+  async getProfile(influencerId: string): Promise<AdminInfluencerProfile> {
+    const row = await this.prisma.influencer.findUnique({
+      where: { id: influencerId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        nameKana: true,
+        phone: true,
+        birthDate: true,
+        gender: true,
+        addressCountry: true,
+        postalCode: true,
+        prefecture: true,
+        city: true,
+        addressLine1: true,
+        addressLine2: true,
+      },
+    });
+    if (!row) throw new NotFoundException("인플루언서를 찾을 수 없습니다");
+    return {
+      id: row.id,
+      // 익명화 이메일은 목록과 같은 이유로 비워 둔다.
+      email: row.email.startsWith(WITHDRAWN_EMAIL_PREFIX) ? "" : row.email,
+      name: row.name,
+      nameKana: row.nameKana,
+      phone: row.phone,
+      birthDate: row.birthDate
+        ? row.birthDate.toISOString().slice(0, 10)
+        : null,
+      gender: row.gender,
+      address: {
+        country: row.addressCountry,
+        postalCode: row.postalCode,
+        prefecture: row.prefecture,
+        city: row.city,
+        addressLine1: row.addressLine1,
+        addressLine2: row.addressLine2,
+      },
+    };
+  }
+
+  /**
+   * 어드민 대리 수정. 본인 수정과 같은 컬럼을 쓰되 email 은 건드리지 않는다.
+   * 로그에는 바뀐 필드명만 남긴다 — 값은 PII 라서.
+   */
+  async updateProfile(
+    influencerId: string,
+    actor: AuditActor,
+    input: UpdateAdminInfluencerProfileRequest,
+  ): Promise<AdminInfluencerProfile> {
+    const before = await this.getProfile(influencerId);
+    await this.prisma.influencer.update({
+      where: { id: influencerId },
+      data: {
+        name: input.name,
+        nameKana: input.nameKana,
+        phone: input.phone,
+        ...(input.birthDate === undefined
+          ? {}
+          : { birthDate: new Date(`${input.birthDate}T00:00:00Z`) }),
+        ...(input.gender === undefined ? {} : { gender: input.gender }),
+        // 국가 전환 시 이전 국가의 잔여 값이 남지 않도록 전체 컬럼을 덮어쓴다.
+        ...addressColumns(input.address),
+      },
+    });
+    const after = await this.getProfile(influencerId);
+    await this.audit.record({
+      action: "INFLUENCER_PROFILE_UPDATE",
+      actor,
+      influencerId,
+      metadata: { fields: changedProfileFields(before, after) },
+    });
+    return after;
   }
 
   async setFlagged(

@@ -220,6 +220,26 @@ describe("buildApplicantWhereSql", () => {
     expect(sql.sql).not.toContain(`i."postalCode"`);
   });
 
+  it("성별 UNSET 은 값이 없는 회원만 남긴다", () => {
+    // 미설정 회원을 추려 보완을 요청하는 용도라, 성별 값 비교가 아니라 NULL 판정이어야 한다.
+    const unset = buildApplicantWhereSql(
+      parseApplicantFilterParams({ gender: "UNSET" }),
+    );
+    expect(unset.sql).toContain(`i."gender" IS NULL`);
+    expect(unset.values).not.toContain("UNSET");
+
+    const female = buildApplicantWhereSql(
+      parseApplicantFilterParams({ gender: "FEMALE" }),
+    );
+    expect(female.sql).toContain(`i."gender"::text`);
+    expect(female.values).toContain("FEMALE");
+  });
+
+  it("성별 미선택이면 성별 조건을 걸지 않는다", () => {
+    const sql = buildApplicantWhereSql(parseApplicantFilterParams({}));
+    expect(sql.sql).not.toContain(`i."gender"`);
+  });
+
   it("알 수 없는 필터 값은 무시한다", () => {
     const filter = parseApplicantFilterParams({
       media: "myspace",
@@ -227,11 +247,13 @@ describe("buildApplicantWhereSql", () => {
       category: "NOPE",
       minFollowers: "-5",
       residence: "USA",
+      gender: "OTHER",
     });
     expect(filter.mediaKeys).toEqual([]);
     expect(filter.viewStatuses).toEqual([]);
     expect(filter.category).toBeNull();
     expect(filter.minFollowers).toBeNull();
     expect(filter.residence).toBeNull();
+    expect(filter.gender).toBeNull();
   });
 });

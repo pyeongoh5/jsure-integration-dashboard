@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { activationChecklist, canActivate, type ActivationCheck } from "./activationChecklist";
-import type { PostTemplateCoverage } from "./postTemplateCoverage";
 import type { AdminBrandAccount, AdminBrandCampaignDetail, AdminPrize } from "@/domains/jwin";
 
 const CONNECTED_ACCOUNT: AdminBrandAccount = {
@@ -55,9 +54,10 @@ const PHYSICAL_PRIZE: AdminPrize = {
   availableCodeCount: 0,
 };
 
-const FULL_COVERAGE: PostTemplateCoverage = {
+/** 포스트 1건 + 게시 예정일 있음 — 포스트 항목을 충족시키는 입력 */
+const POST_READY = {
+  postTemplateCount: 1,
   postingDates: ["2026-09-01", "2026-09-02"],
-  gaps: [],
 };
 
 function checkOf(checks: ActivationCheck[], key: string): ActivationCheck {
@@ -71,7 +71,7 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: BASE_DETAIL,
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checks).toHaveLength(5);
     expect(canActivate(checks)).toBe(true);
@@ -82,13 +82,13 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: BASE_DETAIL,
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checks.map((check) => check.labelKey)).toEqual([
       "jwin.checklist.account",
       "jwin.checklist.prize",
       "jwin.checklist.probability",
-      "jwin.checklist.coverage",
+      "jwin.checklist.post",
       "jwin.checklist.dmCode",
     ]);
   });
@@ -97,7 +97,7 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: { ...BASE_DETAIL, winProbability: 0 },
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "probability").ok).toBe(false);
     expect(checkOf(checks, "probability").reasonKey).toBe("jwin.checklist.probabilityZero");
@@ -111,7 +111,7 @@ describe("activationChecklist", () => {
         brandAccount: { ...CONNECTED_ACCOUNT, status: "PENDING", xUserId: null, xUsername: null },
       },
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "account").ok).toBe(false);
     expect(checkOf(checks, "account").reasonKey).toBe("jwin.checklist.accountNotConnected");
@@ -125,7 +125,7 @@ describe("activationChecklist", () => {
         brandAccount: { ...CONNECTED_ACCOUNT, status: "NEEDS_RECONNECT" },
       },
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "account").ok).toBe(false);
     expect(checkOf(checks, "account").reasonKey).toBe("jwin.checklist.accountNotConnected");
@@ -135,43 +135,41 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: BASE_DETAIL,
       prizes: [],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "prize").ok).toBe(false);
     expect(checkOf(checks, "prize").reasonKey).toBe("jwin.checklist.prizeEmpty");
     expect(canActivate(checks)).toBe(false);
   });
 
-  it("소재 빈틈이 있으면 어느 날인지 파라미터로 넘긴다", () => {
+  it("포스트가 없으면 통과하지 못한다", () => {
     const checks = activationChecklist({
       detail: BASE_DETAIL,
       prizes: [PHYSICAL_PRIZE],
-      coverage: {
-        postingDates: ["2026-09-01", "2026-09-02", "2026-09-03"],
-        gaps: [{ fromDateJst: "2026-09-02", toDateJst: "2026-09-03" }],
-      },
+      ...POST_READY,
+      postTemplateCount: 0,
     });
-    const coverage = checkOf(checks, "coverage");
-    expect(coverage.ok).toBe(false);
-    expect(coverage.reasonKey).toBe("jwin.checklist.coverageGaps");
-    expect(coverage.reasonParams).toEqual({ gaps: "9/2 ~ 9/3" });
+    expect(checkOf(checks, "post").ok).toBe(false);
+    expect(checkOf(checks, "post").reasonKey).toBe("jwin.checklist.postEmpty");
+    expect(canActivate(checks)).toBe(false);
   });
 
   it("게시 예정일이 아예 없으면 통과하지 못한다", () => {
     const checks = activationChecklist({
       detail: BASE_DETAIL,
       prizes: [PHYSICAL_PRIZE],
-      coverage: { postingDates: [], gaps: [] },
+      ...POST_READY,
+      postingDates: [],
     });
-    expect(checkOf(checks, "coverage").ok).toBe(false);
-    expect(checkOf(checks, "coverage").reasonKey).toBe("jwin.checklist.coverageNoPostingDates");
+    expect(checkOf(checks, "post").ok).toBe(false);
+    expect(checkOf(checks, "post").reasonKey).toBe("jwin.checklist.postNoPostingDates");
   });
 
   it("CODE 경품이 있는데 DM 문구에 코드 자리가 없으면 통과하지 못한다", () => {
     const checks = activationChecklist({
       detail: { ...BASE_DETAIL, dmTemplate: "おめでとうございます！" },
       prizes: [CODE_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "dmCode").ok).toBe(false);
     expect(checkOf(checks, "dmCode").reasonKey).toBe("jwin.checklist.dmCodeMissing");
@@ -182,7 +180,7 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: { ...BASE_DETAIL, dmTemplate: null },
       prizes: [CODE_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "dmCode").ok).toBe(true);
   });
@@ -191,7 +189,7 @@ describe("activationChecklist", () => {
     const checks = activationChecklist({
       detail: { ...BASE_DETAIL, dmTemplate: "코드 없는 문구" },
       prizes: [PHYSICAL_PRIZE],
-      coverage: FULL_COVERAGE,
+      ...POST_READY,
     });
     expect(checkOf(checks, "dmCode").ok).toBe(true);
   });

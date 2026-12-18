@@ -135,8 +135,57 @@ export const AttachmentKindSchema = z.enum([
   "REVIEW_SCREENSHOT",
   /** 응모 시점에 첨부하는 이미지. 응모가 아직 없으므로 캠페인·인플루언서 기준으로 올린다. */
   "APPLY_IMAGE",
+  /**
+   * 투고 제출 시 함께 올리는 2차 광고용 동영상·사진. 응모 단위로 붙는다.
+   * 값이 POST_VIDEO 인 것은 사진을 함께 받기 전의 이름이 남은 것이다 — 저장된
+   * 행을 옮기는 마이그레이션 값어치가 없어 그대로 둔다.
+   */
+  "POST_VIDEO",
 ]);
 export type AttachmentKind = z.infer<typeof AttachmentKindSchema>;
+
+/**
+ * 투고 첨부(동영상·사진) — 스크린샷 첨부와 한도·형식이 다르다(원본 영상은 수십 MB).
+ * 업로드 한도를 화면·서버가 같은 값으로 쓰도록 여기 하나만 둔다.
+ *
+ * 사진도 같은 200MB 한도를 쓴다. 2차 광고 소재로 쓸 원본이라 스크린샷용 5MB 로는
+ * 모자라고, 종류별로 한도를 갈라 두면 화면·presign·제출이 각자 어느 쪽 한도인지
+ * 판정해야 한다. 한 kind 에 한 한도로 둔다.
+ */
+export const POST_VIDEO_MAX_BYTES = 200 * 1024 * 1024; // 200MB
+export const POST_VIDEO_ALLOWED_CONTENT_TYPES = [
+  "video/mp4",
+  "video/quicktime",
+  ...UPLOAD_ALLOWED_CONTENT_TYPES,
+] as const;
+
+/** 투고 첨부 중 사진인지 — 화면이 플레이어와 이미지 타일을 갈라 쓴다. */
+export function isImageContentType(contentType: string): boolean {
+  return (UPLOAD_ALLOWED_CONTENT_TYPES as readonly string[]).includes(
+    contentType,
+  );
+}
+export const PostVideoContentTypeSchema = z.enum(
+  POST_VIDEO_ALLOWED_CONTENT_TYPES,
+);
+export type PostVideoContentType = z.infer<typeof PostVideoContentTypeSchema>;
+
+/** 한 응모가 투고와 함께 올릴 수 있는 동영상·사진 최대 개수(원본·클린본 등). */
+export const MAX_POST_VIDEOS = 5;
+
+/** 첨부 종류별 업로드 한도 — 화면의 사전 검사와 서버 검증이 같은 표를 본다. */
+export function maxBytesForAttachmentKind(kind: AttachmentKind): number {
+  return kind === "POST_VIDEO" ? POST_VIDEO_MAX_BYTES : UPLOAD_MAX_BYTES;
+}
+
+/** 첨부 종류별 허용 MIME — 투고 첨부 kind 만 영상 포맷까지 받는다. */
+export function allowedContentTypesForAttachmentKind(
+  kind: AttachmentKind,
+): readonly string[] {
+  return kind === "POST_VIDEO"
+    ? POST_VIDEO_ALLOWED_CONTENT_TYPES
+    : UPLOAD_ALLOWED_CONTENT_TYPES;
+}
 
 export const AttachmentSchema = z.object({
   id: z.string(),
@@ -164,13 +213,35 @@ export const InfluencerAttachmentPresignRequestSchema = z
     /** APPLY_IMAGE 는 응모 전이라 응모 id 가 없다 — 그 외 kind 는 반드시 있어야 한다. */
     applicationId: z.string().min(1).optional(),
     kind: AttachmentKindSchema,
-    contentType: UploadContentTypeSchema,
-    sizeBytes: z.number().int().positive().max(UPLOAD_MAX_BYTES),
+    // kind 에 따라 허용 MIME·한도가 달라 여기서는 넓게 받고 superRefine 에서 좁힌다.
+    contentType: z.union([UploadContentTypeSchema, PostVideoContentTypeSchema]),
+    sizeBytes: z.number().int().positive().max(POST_VIDEO_MAX_BYTES),
   })
-  .refine(
-    (dto) => (dto.kind === "APPLY_IMAGE") === (dto.applicationId === undefined),
-    { path: ["applicationId"], message: "応募IDの指定が不正です" },
-  );
+  .superRefine((dto, ctx) => {
+    if ((dto.kind === "APPLY_IMAGE") !== (dto.applicationId === undefined)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["applicationId"],
+        message: "応募IDの指定が不正です",
+      });
+    }
+    if (
+      !allowedContentTypesForAttachmentKind(dto.kind).includes(dto.contentType)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["contentType"],
+        message: "対応していないファイル形式です",
+      });
+    }
+    if (dto.sizeBytes > maxBytesForAttachmentKind(dto.kind)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sizeBytes"],
+        message: "ファイルサイズの上限を超えています",
+      });
+    }
+  });
 export type InfluencerAttachmentPresignRequest = z.infer<
   typeof InfluencerAttachmentPresignRequestSchema
 >;

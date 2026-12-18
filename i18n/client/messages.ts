@@ -78,6 +78,12 @@ export const messages = {
     },
   },
   me: {
+    // new
+    gender: {
+      label: { jp: "性別", kr: "성별" },
+      female: { jp: "女性", kr: "여성" },
+      male: { jp: "男性", kr: "남성" },
+    },
     address: {
       heading: { jp: "住所", kr: "주소" },
       postalCodeLabel: { jp: "郵便番号", kr: "우편번호" },
@@ -298,7 +304,10 @@ export const messages = {
     },
     attachmentUpload: {
       unsupportedPrefix: { jp: "対応していない形式: ", kr: "지원하지 않는 형식: " },
-      oversizedPrefix: { jp: "5MB を超えるファイル: ", kr: "5MB를 초과하는 파일: " },
+      oversizedPrefix: {
+        jp: "サイズ上限を超えるファイル: ",
+        kr: "용량 상한을 초과하는 파일: ",
+      },
       maxFilesPrefix: { jp: "最大", kr: "최대 " },
       maxFilesSuffix: { jp: "枚まで添付できます", kr: "장까지 첨부할 수 있습니다" },
       genericError: {
@@ -318,6 +327,30 @@ export const messages = {
       removeAriaLabel: { jp: "削除", kr: "삭제" },
       hintPrefix: { jp: "PNG / JPEG / WebP · 最大", kr: "PNG / JPEG / WebP · 최대 " },
       hintSuffix: { jp: "枚 · 5MB以下", kr: "장 · 5MB 이하" },
+    },
+    postVideo: {
+      title: { jp: "動画・写真ファイル", kr: "동영상·사진 파일" }, // new
+      hintPrefix: {
+        jp: "MP4 / MOV / PNG / JPEG / WebP · 最大",
+        kr: "MP4 / MOV / PNG / JPEG / WebP · 최대 ",
+      }, // new
+      hintMiddle: { jp: "本 · 1本あたり", kr: "개 · 파일당 " },
+      hintSuffix: { jp: "MB以下", kr: "MB 이하" },
+      dropzoneMain: {
+        jp: "クリックまたはドラッグして動画・写真を追加",
+        kr: "클릭 또는 드래그하여 동영상·사진 추가",
+      }, // new
+    },
+    metaAdCode: {
+      label: { jp: "META広告コード", kr: "META 광고코드" },
+      placeholder: {
+        jp: "発行された広告コードを貼り付け",
+        kr: "발급받은 광고코드를 붙여넣기",
+      },
+      hint: {
+        jp: "Instagramアプリ → 投稿 → 右上メニュー → 「パートナーシップ広告コード」から取得できます。",
+        kr: "Instagram 앱 → 게시물 → 우측 상단 메뉴 → '파트너십 광고 코드'에서 받을 수 있습니다.",
+      },
     },
     orderForm: {
       orderNumberPlaceholder: {
@@ -648,8 +681,8 @@ export const messages = {
         kr: "이미 응모한 캠페인입니다. 다시 응모할 수 없습니다",
       },
       excludedTag: {
-        jp: "参加不可（類似キャンペーンに応募済み）",
-        kr: "참여 불가 (유사 캠페인에 응모 완료)",
+        jp: "参加不可（類似キャンペーンに当選済み）",
+        kr: "참여 불가 (유사 캠페인에 선정됨)",
       },
       condPrefix: { jp: "応募条件: ", kr: "응모 조건: " },
       followerMinSuffix: { jp: "人以上", kr: "명 이상" },
@@ -678,6 +711,22 @@ export const messages = {
       confirmSectionDesc: {
         jp: "すべて確認のうえ応募してください",
         kr: "모두 확인한 뒤 응모해 주세요",
+      }, // new
+      confirmSurveySincere: {
+        jp: "アンケートに誠実に回答いたします",
+        kr: "앙케이트에 성실히 답변하겠습니다",
+      }, // new
+      confirmKeepPublic: {
+        jp: "投稿後、最低6か月間は投稿を削除・非公開にせず、公開状態を維持します。",
+        kr: "투고후, 최소 6개월은 삭제,비공개를 하지않고 공개상태로 유지하겠습니다",
+      }, // new
+      freeParticipation: {
+        jp: "報酬なし・商品提供のみでの参加を希望します",
+        kr: "보수 없이 제품 제공만으로 무상 참여를 희망합니다",
+      }, // new
+      freeParticipationDesc: {
+        jp: "※ 任意です。チェックすると報酬は¥0で確定し、選考で優遇される場合があります。",
+        kr: "※ 선택 사항입니다. 체크하면 보수가 ¥0으로 확정되며 선정에서 우대될 수 있습니다.",
       }, // new
       addressTitle: { jp: "お届け先住所", kr: "배송지 주소" },
       confirmAddress: { jp: "この住所で受け取ります", kr: "이 주소로 수령합니다" },
@@ -734,6 +783,7 @@ export const messages = {
         kanaInvalid: { jp: "カナで入力してください", kr: "가타카나로 입력해 주세요" },
         phoneInvalid: { jp: "電話番号は10~15桁", kr: "전화번호는 10~15자리" },
         birthDateInvalid: { jp: "生年月日を入力してください", kr: "생년월일을 입력해 주세요" },
+        genderRequired: { jp: "性別を選択してください", kr: "성별을 선택해 주세요" }, // new
         heading: { jp: "プロフィール", kr: "프로필" },
         nameLabel: { jp: "お名前", kr: "이름" },
         nameKanaLabel: { jp: "お名前 (カナ)", kr: "이름 (가타카나)" },
@@ -939,6 +989,7 @@ export const messages = {
         emailError: { jp: "メールアドレスの形式が正しくありません", kr: "이메일 주소 형식이 올바르지 않습니다" }, // new
         birthDateLabel: { jp: "生年月日", kr: "생년월일" },
         birthDateError: { jp: "生年月日を入力してください", kr: "생년월일을 입력해 주세요" }, // new
+        genderError: { jp: "性別を選択してください", kr: "성별을 선택해 주세요" }, // new
         emailNotice: { jp: "メールアドレスはログインIDです", kr: "이메일 주소는 로그인 ID입니다" }, // new
         saveFailed: { jp: "保存に失敗しました", kr: "저장에 실패했습니다" }, // new
         saving: { jp: "保存中…", kr: "저장 중…" },

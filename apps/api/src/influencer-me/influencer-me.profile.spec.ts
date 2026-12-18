@@ -55,6 +55,25 @@ describe("인플루언서 프로필 수정", () => {
     });
   });
 
+  it("성별을 보내면 갱신하고, 생략하면 기존 값을 유지한다", async () => {
+    const withGender = makeService();
+    await withGender.service.updateProfile("inf-1", {
+      ...BASE_INPUT,
+      gender: "FEMALE",
+    });
+    expect(withGender.prisma.influencer.update).toHaveBeenCalledWith({
+      where: { id: "inf-1" },
+      data: { ...BASE_INPUT, gender: "FEMALE" },
+    });
+
+    // 미설정 회원이 성별 외 항목만 고쳐도 기존 값이 지워지면 안 된다.
+    const withoutGender = makeService();
+    await withoutGender.service.updateProfile("inf-1", BASE_INPUT);
+    expect(
+      withoutGender.prisma.influencer.update.mock.calls[0]?.[0].data,
+    ).not.toHaveProperty("gender");
+  });
+
   it("이미 사용 중인 이메일이면 ConflictException 을 던진다", async () => {
     const duplicate = new Prisma.PrismaClientKnownRequestError("duplicate", {
       code: "P2002",

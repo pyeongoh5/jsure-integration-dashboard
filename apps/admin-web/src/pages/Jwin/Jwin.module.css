@@ -83,13 +83,21 @@
   font-size: 13px;
 }
 
+/* 카드가 둘 이상 쌓이는 화면(시즌 상세)이 있어 간격은 컨테이너가 준다. */
 .tabContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding-top: 4px;
 }
 
-/* 상태 전환 영역 — 탭 내용 위에 전체 폭으로 붙는다 */
-.statusRow {
-  margin-bottom: 16px;
+/* 참여 편집 — 탭 줄과 진행 버튼(다음/저장)을 같은 줄 양끝에 둔다. */
+.tabsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* 탭 본문 — 목록 화면의 .card 와 같은 위계로 감싼다 */
@@ -98,6 +106,23 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
   padding: 20px;
+}
+
+/* 시즌 상세 — 참여 브랜드 섹션의 제목 + 버튼 줄. 아래 표와 붙지 않게 띄운다. */
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
 /* 시즌 상세 — 참여 브랜드 섹션의 버튼 줄 */

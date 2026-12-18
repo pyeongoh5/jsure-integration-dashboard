@@ -2,16 +2,20 @@ import { useForm, FormProvider, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  MAX_META_AD_CODE_LENGTH,
   SUB_TYPE_LABEL,
+  type Attachment,
   type CampaignSubType,
   type CrossPost,
   type CrossPostInput,
+  type PostVideoUploadInput,
 } from "@jsure/shared";
 import { Input } from "@/components/ui";
 import { FormField } from "@/components/composites";
 import { PrimaryButton } from "@/components/composites/PrimaryButton";
 import { t } from "@i18n";
 import { CrossPostSection } from "./CrossPostSection";
+import { PostVideoSection, usePostVideoUpload } from "./PostVideoSection";
 import { PublishWindowNotice } from "./PublishWindowNotice";
 import type { PublishWindowText } from "../publishWindowText";
 
@@ -48,13 +52,22 @@ const PLACEHOLDER_BY_SNS: Record<CampaignSubType, string> = {
 };
 
 interface Props {
+  applicationId: string; // new
   subTypes: CampaignSubType[]; // 참여한 모든 서브타입의 URL 을 한 폼에서 일괄 제출
   initial: Partial<Record<CampaignSubType, string>>;
   /** 기존에 제출한 추가 공유 — 그대로 프리필되고 제출 시 통째로 교체된다. */
   initialCrossPosts: CrossPost[];
+  /** 캠페인이 켜 둔 추가 제출 항목 — 꺼져 있으면 입력란 자체가 없다. */
+  videoSubmissionEnabled: boolean; // new
+  metaAdCodeEnabled: boolean; // new
+  /** 기존에 제출한 동영상·광고코드 — 재제출 때 그대로 되살린다. */
+  initialVideos: Attachment[]; // new
+  initialMetaAdCode: string | null; // new
   onSubmit: (
     posts: { subType: CampaignSubType; url: string }[],
     crossPosts: CrossPostInput[],
+    videos: PostVideoUploadInput[], // new
+    metaAdCode: string | undefined, // new
   ) => Promise<void>;
   submitting: boolean;
   postingDeadlineAt: string | null;
@@ -69,17 +82,30 @@ function formatDeadline(iso: string): string {
 type Values = Record<string, unknown>;
 
 export function PostSubmitForm({
+  applicationId,
   subTypes,
   initial,
   initialCrossPosts,
+  videoSubmissionEnabled,
+  metaAdCodeEnabled,
+  initialVideos,
+  initialMetaAdCode,
   onSubmit,
   submitting,
   postingDeadlineAt,
   publishWindow,
 }: Props) {
+  const videoUpload = usePostVideoUpload({
+    applicationId,
+    initial: initialVideos,
+  });
+  // META 파트너십 광고코드는 Instagram 게시물에서만 발급된다 — 다른 SNS 로만
+  // 참여한 응모자에게는 입력란을 띄우지 않는다.
+  const showMetaAdCode = metaAdCodeEnabled && subTypes.includes("INSTAGRAM");
   const schema = z.object({
     ...Object.fromEntries(subTypes.map((subType) => [subType, urlSchema])),
     crossPosts: z.array(crossPostRowSchema),
+    metaAdCode: z.string().max(MAX_META_AD_CODE_LENGTH),
   });
   const hasInitial = subTypes.some((subType) => Boolean(initial[subType]));
   const methods = useForm<Values>({
@@ -94,6 +120,7 @@ export function PostSubmitForm({
         platformName: crossPost.platformName ?? "",
         url: crossPost.url,
       })),
+      metaAdCode: initialMetaAdCode ?? "", // new
     },
   });
 
@@ -115,6 +142,11 @@ export function PostSubmitForm({
           row.platform === "OTHER" ? row.platformName.trim() : undefined,
         url: row.url,
       })),
+      // 캠페인이 끈 항목은 서버가 값 자체를 거부한다 — 아예 보내지 않는다.
+      videoSubmissionEnabled ? videoUpload.toVideoInputs() : [],
+      showMetaAdCode
+        ? ((values.metaAdCode as string) ?? "").trim() || undefined
+        : undefined,
     );
   }
 
@@ -141,6 +173,35 @@ export function PostSubmitForm({
             )}
           </FormField>
         ))}
+        {videoSubmissionEnabled && (
+          <PostVideoSection upload={videoUpload} disabled={submitting} />
+        )}
+        {showMetaAdCode && (
+          <FormField
+            name="metaAdCode"
+            label={t("application.metaAdCode.label")}
+          >
+            {(field) => (
+              <>
+                <Input
+                  id={field.id}
+                  type="text"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={field.error}
+                  placeholder={t("application.metaAdCode.placeholder")}
+                  aria-invalid={field["aria-invalid"]}
+                />
+                <p
+                  style={{ fontSize: 11, color: "#6b7280", marginTop: 6 }}
+                >
+                  {t("application.metaAdCode.hint")}
+                </p>
+              </>
+            )}
+          </FormField>
+        )}
         <CrossPostSection
           participatingSubTypes={subTypes}
           defaultOpen={initialCrossPosts.length > 0}
@@ -148,7 +209,11 @@ export function PostSubmitForm({
         />
         <PrimaryButton
           type="submit"
-          disabled={submitting || publishWindow.state === "BEFORE"}
+          disabled={
+            submitting ||
+            publishWindow.state === "BEFORE" ||
+            videoUpload.uploading
+          }
           style={{ marginTop: 18 }}
         >
           {submitting

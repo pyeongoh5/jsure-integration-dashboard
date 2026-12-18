@@ -276,6 +276,8 @@ https://jsure-instance-win-production.up.railway.app/oauth/user/callback    ← 
 | `JWT_SECRET` | §2의 ③ | **jsure-api와 동일해야 함** |
 | `X_CLIENT_ID` | §4에서 복사 | |
 | `X_CLIENT_SECRET` | §4에서 복사 | |
+| `X_USER_CLIENT_ID` | 응모용 X 앱에서 복사 | **브랜드 앱과 다른 앱이어야 한다.** 같으면 브랜드 계정이 응모 로그인할 때 브랜드 연동이 끊긴다 |
+| `X_USER_CLIENT_SECRET` | 응모용 X 앱에서 복사 | |
 | `SCHEDULER_ENABLED` | `true` | `false`면 자동 게시가 안 돈다 |
 
 #### `API_BASE_URL` — 서버가 자기 주소를 왜 알아야 하나

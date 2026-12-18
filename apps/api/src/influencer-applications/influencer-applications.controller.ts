@@ -63,6 +63,7 @@ export class InfluencerApplicationsController {
       dto.options,
       dto.productOptions,
       dto.attachments,
+      dto.freeParticipation,
     );
   }
 
@@ -148,7 +149,14 @@ export class InfluencerApplicationsController {
     @Body(new ZodValidationPipe(SubmitSubmissionRequestSchema))
     dto: SubmitSubmissionRequest,
   ) {
-    return this.svc.submitSubmission(req.user.id, id, dto.posts, dto.crossPosts);
+    return this.svc.submitSubmission(
+      req.user.id,
+      id,
+      dto.posts,
+      dto.crossPosts,
+      dto.videos,
+      dto.metaAdCode,
+    );
   }
 
   /** SNS 인사이트 일괄 제출 — 참여한 모든 서브타입을 한 번에. */

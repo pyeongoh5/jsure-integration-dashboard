@@ -157,6 +157,31 @@ describe("InfluencersService.listForAdminPage", () => {
     });
   });
 
+  it("성별 UNSET 은 값이 없는 회원만 남긴다", async () => {
+    // 미설정 회원을 추려 보완을 요청하는 용도라, 'UNSET' 비교가 아니라 null 판정이어야 한다.
+    const { service, findMany } = makeService([]);
+    await service.listForAdminPage(
+      InfluencerFilterSchema.parse({ gender: "UNSET" }),
+      null,
+      null,
+      30,
+    );
+    expect(findMany.mock.calls[0]?.[0].where).toEqual({
+      AND: [{ gender: null }],
+    });
+
+    const female = makeService([]);
+    await female.service.listForAdminPage(
+      InfluencerFilterSchema.parse({ gender: "FEMALE" }),
+      null,
+      null,
+      30,
+    );
+    expect(female.findMany.mock.calls[0]?.[0].where).toEqual({
+      AND: [{ gender: "FEMALE" }],
+    });
+  });
+
   it("검색어는 이름·이메일·핸들을 대소문자 구분 없이 훑는다", async () => {
     const { service, findMany } = makeService([]);
     await service.listForAdminPage(

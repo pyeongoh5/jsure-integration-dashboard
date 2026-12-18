@@ -6,6 +6,7 @@ import {
   SUB_TYPE_OPTION_LABEL,
   snsProfileUrlOrNull,
   type AddressCountry,
+  type Gender,
   residenceOf,
   type AdminActivityLog,
   bankLabel,
@@ -40,6 +41,7 @@ import {
   restoreCancelBlockedReason,
 } from "./restore-cancel";
 import { shipTriggerKey } from "./ship-trigger";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 
 /** 배송 단계를 갖는 카테고리 — 발송·배송완료 조작이 열린다. 가구매는 배송이 없다. */
 const SHIPPING_CATEGORIES: CampaignCategory[] = ["SNS", "SIMPLE_REVIEW", "SURVEY"];
@@ -102,6 +104,7 @@ type AdminApplicationRow = {
   productOptions: unknown;
   orderNumber: string | null;
   actualPaymentJpy: number | null;
+  rewardOverrideJpy: number | null;
   orderSubmittedAt: Date | null;
   reviewSubmittedAt: Date | null;
   campaign: { id: string; title: string; category: CampaignCategory };
@@ -112,6 +115,7 @@ type AdminApplicationRow = {
     flaggedAt: Date | null;
     addressCountry: AddressCountry;
     postalCode: string;
+    gender: Gender | null;
     tagAssignments: { tag: { label: string } }[];
     snsAccounts: { snsType: string; handle: string; followerCount: number }[];
   };
@@ -138,6 +142,7 @@ function toResponse(row: AdminApplicationRow): AdminApplication {
     productOptions: parseApplicationProductOptions(row.productOptions),
     orderNumber: row.orderNumber,
     actualPaymentJpy: row.actualPaymentJpy,
+    rewardOverrideJpy: row.rewardOverrideJpy,
     orderSubmittedAt: row.orderSubmittedAt ? row.orderSubmittedAt.toISOString() : null,
     reviewSubmittedAt: row.reviewSubmittedAt ? row.reviewSubmittedAt.toISOString() : null,
     campaign: row.campaign,
@@ -148,6 +153,7 @@ function toResponse(row: AdminApplicationRow): AdminApplication {
       flagged: row.influencer.flaggedAt !== null,
       tags: toTagLabels(row.influencer.tagAssignments),
       residence: residenceOf(row.influencer),
+      gender: row.influencer.gender,
       snsAccounts: row.influencer.snsAccounts.map((account) => ({
         snsType:
           account.snsType as AdminApplication["influencer"]["snsAccounts"][number]["snsType"],
@@ -181,6 +187,7 @@ const APPLICATION_INCLUDE = {
       // 거주지 판정(residenceOf)에 필요한 두 컬럼. 주소 전체는 목록에 쓰지 않는다.
       addressCountry: true,
       postalCode: true,
+      gender: true,
       tagAssignments: INFLUENCER_TAG_INCLUDE,
       snsAccounts: {
         select: { snsType: true, handle: true, followerCount: true },
@@ -210,7 +217,16 @@ export class AdminApplicationsService {
     return toResponse(row);
   }
 
-  async approve(id: string, actor: AuditActor): Promise<AdminApplication> {
+  /**
+   * 응모 승인. rewardOverrideJpy 로 이 응모만의 확정 보수를 함께 정한다
+   * (0 = 무상 참여). undefined 면 응모 시점 값 — 인플루언서가 밝힌 무상 희망 —
+   * 을 그대로 확정하고, null 이면 캠페인 보수 규칙으로 되돌린다.
+   */
+  async approve(
+    id: string,
+    actor: AuditActor,
+    rewardOverrideJpy?: number | null,
+  ): Promise<AdminApplication> {
     const existing = await this.prisma.campaignApplication.findUnique({
       where: { id },
       include: {
@@ -290,6 +306,31 @@ export class AdminApplicationsService {
       }
     }
 
+    // 참여 제외 캠페인에 이미 선정된 사람은 승인하지 않는다.
+    // 응모 시점 가드는 단방향(B→A)이라, A·B 양쪽에 응모해 둔 사람은 어느 쪽도 아직
+    // 선정 전이라 둘 다 통과한다. 여기서 양방향으로 보기 때문에 승인 순서와 무관하게
+    // 먼저 승인된 쪽이 남고 나중 쪽이 막힌다.
+    // ponytail: 동시 승인 경합은 막지 않는다(위 정원 가드와 같은 수준). 승인은 한 건씩
+    // 누르는 작업이라, 필요해지면 응모 행 잠금으로 직렬화한다.
+    const priorSelections = await priorSelectionsOnExcluded(this.prisma, {
+      campaignId: existing.campaignId,
+      influencerId: existing.influencerId,
+      bidirectional: true,
+    });
+    const conflict = priorSelections.find((prior) =>
+      prior.subTypes.some((subType) => existing.subTypes.includes(subType)),
+    );
+    if (conflict) {
+      throw new BadRequestException(
+        `참여 제외 관계인 "${conflict.campaignTitle}" 캠페인에 이미 선정된 인플루언서라 승인할 수 없습니다`,
+      );
+    }
+
+    // 승인 시점의 보수 조건이 곧 확정값. 지정이 없으면 응모 시점 값을 그대로 둔다.
+    const confirmedRewardOverrideJpy =
+      rewardOverrideJpy === undefined
+        ? existing.rewardOverrideJpy
+        : rewardOverrideJpy;
     await this.prisma.campaignApplication.update({
       where: { id },
       data: {
@@ -297,6 +338,7 @@ export class AdminApplicationsService {
         reviewedAt: new Date(),
         reviewedById: actor.id,
         rejectReason: null,
+        rewardOverrideJpy: confirmedRewardOverrideJpy,
       },
     });
     await this.audit.record({
@@ -304,12 +346,19 @@ export class AdminApplicationsService {
       actor,
       applicationId: id,
       campaignId: existing.campaignId,
+      metadata: { rewardOverrideJpy: confirmedRewardOverrideJpy },
     });
     const approveTriggerKey = categoryTriggerKey(
       existing.campaign.category,
       "APPLICATION_APPROVED",
     );
-    void this.dispatcher.dispatch(approveTriggerKey, { application: existing });
+    // 승인 안내 템플릿이 정산 예상액을 쓰므로, 방금 확정한 보수를 반영해 보낸다.
+    void this.dispatcher.dispatch(approveTriggerKey, {
+      application: {
+        ...existing,
+        rewardOverrideJpy: confirmedRewardOverrideJpy,
+      },
+    });
     return this.fetch(id);
   }
 
@@ -627,17 +676,8 @@ export class AdminApplicationsService {
       where: { postId },
       orderBy: { uploadedAt: "asc" },
     });
-    return Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        kind: row.kind,
-        objectKey: row.objectKey,
-        contentType: row.contentType,
-        sizeBytes: row.sizeBytes,
-        uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2.presignGet(row.objectKey, 3600),
-      })),
-    );
+    // 투고 동영상만 만료 없는 공유 URL 로 나간다 — 그 분기는 uploads 가 쥐고 있다.
+    return this.uploads.toAttachmentResponses(rows);
   }
 
   /**
@@ -654,17 +694,8 @@ export class AdminApplicationsService {
       where: { applicationId },
       orderBy: { uploadedAt: "asc" },
     });
-    return Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        kind: row.kind,
-        objectKey: row.objectKey,
-        contentType: row.contentType,
-        sizeBytes: row.sizeBytes,
-        uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2.presignGet(row.objectKey, 3600),
-      })),
-    );
+    // 투고 동영상만 만료 없는 공유 URL 로 나간다 — 그 분기는 uploads 가 쥐고 있다.
+    return this.uploads.toAttachmentResponses(rows);
   }
 
   /**
@@ -1117,6 +1148,7 @@ export class AdminApplicationsService {
       existing.subTypes,
       existing.options,
       { actualPaymentJpy: existing.actualPaymentJpy },
+      existing.rewardOverrideJpy,
     );
     const amountJpy = rewardAmountJpy + productRefundJpy;
     // 총액 0원이면 정산 대기 없이 즉시 완료 처리 (ensure-settlement 와 동일 규칙).
@@ -1666,6 +1698,7 @@ const APPLICANT_EXPORT_SELECT = {
       city: true,
       addressLine1: true,
       addressLine2: true,
+      gender: true,
       memo: true,
       snsAccounts: {
         select: { snsType: true, handle: true, followerCount: true },
@@ -1699,6 +1732,7 @@ type ApplicantExportPrismaRow = {
     city: string;
     addressLine1: string;
     addressLine2: string;
+    gender: Gender | null;
     memo: string | null;
     snsAccounts: { snsType: string; handle: string; followerCount: number }[];
     memos: { comment: string }[];
@@ -1736,6 +1770,7 @@ function toApplicantExportRow(
     memo,
     rejectReason: row.rejectReason,
     residence: residenceOf(row.influencer),
+    gender: row.influencer.gender,
   };
 }
 
@@ -1802,6 +1837,7 @@ type SubmissionRow = {
   orderNumber: string | null;
   actualPaymentJpy: number | null;
   reviewSubmittedAt: Date | null;
+  metaAdCode: string | null;
   submissionReviewStatus: "PENDING" | "APPROVED" | "REJECTED";
   submissionReviewedAt: Date | null;
   posts: {
@@ -1932,6 +1968,7 @@ async function toSubmissionResponse(
     reviewSubmittedAt: row.reviewSubmittedAt
       ? row.reviewSubmittedAt.toISOString()
       : null,
+    metaAdCode: row.metaAdCode,
     submissionReviewStatus: row.submissionReviewStatus,
     submissionReviewedAt: row.submissionReviewedAt
       ? row.submissionReviewedAt.toISOString()

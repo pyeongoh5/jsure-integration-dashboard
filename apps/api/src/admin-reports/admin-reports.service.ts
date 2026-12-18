@@ -13,6 +13,7 @@ import {
   type SurveyAnswers,
 } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
+import { UploadsService } from "../uploads/uploads.service";
 import { PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import {
   jstDayEndUtc,
@@ -25,7 +26,10 @@ import { parseSurveyQuestions } from "../common/survey-questions";
 
 @Injectable()
 export class AdminReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploads: UploadsService,
+  ) {}
 
   /**
    * 캠페인별 집계. 기간(JST YYYY-MM-DD)은 모집기간이 하루라도 겹치는 캠페인만
@@ -216,8 +220,15 @@ export class AdminReportsService {
         status: true,
         subTypes: true,
         submissionReviewStatus: true,
+        metaAdCode: true,
         options: { select: { subType: true, option: true } },
         posts: true,
+        // 투고 동영상은 응모 단위 첨부라 게시물과 따로 읽는다.
+        attachments: {
+          where: { kind: "POST_VIDEO" },
+          orderBy: { uploadedAt: "asc" },
+          select: { objectKey: true },
+        },
         influencer: {
           select: {
             id: true,
@@ -271,6 +282,15 @@ export class AdminReportsService {
               reach: post?.insightReach ?? null,
             },
             surveyAnswers: surveyAnswersByApplicationId.get(application.id) ?? null,
+            metaAdCode: application.metaAdCode,
+            // 복수 동영상도 postUrl 과 같이 줄바꿈으로 잇는다.
+            videoUrls:
+              application.attachments
+                .map((attachment) =>
+                  this.uploads.submissionVideoShareUrl(attachment.objectKey),
+                )
+                .filter((url): url is string => url !== null)
+                .join("\n") || null,
           };
         }),
     );

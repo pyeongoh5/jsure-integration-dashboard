@@ -119,6 +119,12 @@ type Props = {
   onChange: (next: CampaignFormRecruit[]) => void;
   disabled?: boolean;
   errorByIndex?: Record<number, ItemError | undefined>;
+  /**
+   * META 파트너십 광고코드 수집 여부. 코드가 Instagram 에서만 발급되므로 캠페인
+   * 설정이지만 Instagram 모집 카드 안에서 켠다. SNS 캠페인에서만 넘어온다.
+   */
+  metaAdCodeEnabled?: boolean;
+  onMetaAdCodeEnabledChange?: (next: boolean) => void;
 };
 
 function parseIntegerInput(raw: string): number {
@@ -196,6 +202,8 @@ export function RecruitList({
   onChange,
   disabled,
   errorByIndex,
+  metaAdCodeEnabled,
+  onMetaAdCodeEnabledChange,
 }: Props) {
   const t = useT();
   const candidates = subTypesForCategory(category).filter((subType) => {
@@ -584,6 +592,26 @@ export function RecruitList({
                       {errors?.subTypeOptions && (
                         <div className={styles.error}>{errors.subTypeOptions}</div>
                       )}
+                    </div>
+                  )}
+                  {subType === "INSTAGRAM" && onMetaAdCodeEnabledChange && (
+                    <div className={styles.snsField} style={{ gridColumn: "1 / -1" }}>
+                      <label className={styles.snsToggle}>
+                        <input
+                          type="checkbox"
+                          checked={metaAdCodeEnabled === true}
+                          disabled={disabled}
+                          onChange={(event) =>
+                            onMetaAdCodeEnabledChange(event.target.checked)
+                          }
+                        />
+                        <span className={styles.snsToggleLabel}>
+                          {t("domains.campaign.form.metaAdCodeLabel")}
+                        </span>
+                      </label>
+                      <div className={styles.hint}>
+                        {t("domains.campaign.form.metaAdCodeHint")}
+                      </div>
                     </div>
                   )}
                   {subType === "INSTAGRAM" && row.subTypeOptions.length > 0 && (

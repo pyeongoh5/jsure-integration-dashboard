@@ -23,6 +23,10 @@ import {
 } from "../campaigns/option-capacity";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
+import {
+  excludedSubTypes,
+  priorSelectionsOnExcluded,
+} from "../campaigns/campaign-exclusion";
 import { parseCampaignProductOptions } from "../common/product-options";
 
 const NEW_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -252,7 +256,6 @@ export class InfluencerCampaignsService {
           },
           orderBy: { subType: "asc" },
         },
-        exclusionsAsExcluding: { select: { excludedCampaignId: true } },
       },
     });
     if (!row) throw new NotFoundException("Campaign not found");
@@ -266,10 +269,7 @@ export class InfluencerCampaignsService {
       },
     });
 
-    const excludedCampaignIds = row.exclusionsAsExcluding.map(
-      (exclusion) => exclusion.excludedCampaignId,
-    );
-    const [existing, applicationsOnExcludedCampaigns] = await Promise.all([
+    const [existing, priorSelections] = await Promise.all([
       // 취소된 응모도 재응모 불가 대상. 취소 여부는 별도로 구분해 UI 에서
       // 안내 문구를 달리 표시할 수 있게 한다.
       this.prisma.campaignApplication.findUnique({
@@ -281,28 +281,18 @@ export class InfluencerCampaignsService {
         },
         select: { status: true },
       }),
-      excludedCampaignIds.length > 0
-        ? // 참여 완료(제출물 승인)한 경우에만 제외 대상 — 응모/미완료 이력은 차단하지 않는다.
-          this.prisma.campaignApplication.findMany({
-            where: {
-              influencerId: args.influencerId,
-              campaignId: { in: excludedCampaignIds },
-              status: { not: "CANCELLED" },
-              submissionReviewStatus: "APPROVED",
-            },
-            select: { subTypes: true },
-          })
-        : Promise.resolve([] as { subTypes: CampaignSubType[] }[]),
+      // 선정된 이력만 제외 대상 — 응모·반려·취소 이력은 차단하지 않는다.
+      priorSelectionsOnExcluded(this.prisma, {
+        campaignId: row.id,
+        influencerId: args.influencerId,
+        bidirectional: false,
+      }),
     ]);
     const recruitedCampaignSubTypes = new Set(
       row.recruits.map((recruit) => recruit.subType),
     );
     const excludedCampaignSubTypes = Array.from(
-      new Set(
-        applicationsOnExcludedCampaigns.flatMap(
-          (application) => application.subTypes,
-        ),
-      ),
+      excludedSubTypes(priorSelections),
     ).filter((subType) => recruitedCampaignSubTypes.has(subType));
 
     // 서브타입·옵션별 슬롯 점유를 집계해, 각자 정원이 찬 서브타입/옵션을 모은다.

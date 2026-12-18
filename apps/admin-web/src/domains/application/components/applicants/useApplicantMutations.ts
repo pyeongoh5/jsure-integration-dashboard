@@ -44,7 +44,8 @@ export type UseApplicantMutationsResult = {
 export type ConfirmInput =
   | string
   | { trackingCarrier: string; trackingNumber: string }
-  | { reasonCategory: CancelReasonCategory; reason: string };
+  | { reasonCategory: CancelReasonCategory; reason: string }
+  | { rewardOverrideJpy: number | null };
 
 function extractErrorMessage(err: unknown): string {
   return extractApiErrorMessage(
@@ -80,9 +81,17 @@ export function useApplicantMutations(
     try {
       const id = pending.applicant.id;
       switch (pending.type) {
-        case "approve":
-          await approveApplication(id);
+        case "approve": {
+          // 승인 시점의 보수 조건이 곧 확정값 — 다이얼로그가 항상 함께 보낸다.
+          const reward =
+            typeof input === "object" &&
+            input !== null &&
+            "rewardOverrideJpy" in input
+              ? input.rewardOverrideJpy
+              : null;
+          await approveApplication(id, reward);
           break;
+        }
         case "reject": {
           // 응모 반려 사유는 선택 입력.
           const trimmed = typeof input === "string" ? input.trim() : "";

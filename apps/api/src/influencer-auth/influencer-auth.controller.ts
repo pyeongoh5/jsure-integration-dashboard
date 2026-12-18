@@ -182,6 +182,7 @@ export class InfluencerAuthController {
       birthDate: inf.birthDate
         ? inf.birthDate.toISOString().slice(0, 10)
         : null,
+      gender: inf.gender,
       // DB 는 string 으로 저장하고 회원가입에서 국가별 enum 검증을 거치므로 안전.
       address: hasAddress ? toAddressResponse(inf) : null,
       snsAccounts: inf.snsAccounts.map((s) => ({

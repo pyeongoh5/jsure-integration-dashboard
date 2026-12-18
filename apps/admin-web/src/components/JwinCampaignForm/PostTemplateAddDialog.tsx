@@ -114,11 +114,8 @@ export function PostTemplateAddDialog({
       <div className={styles.dialogBody}>
         <div className={styles.field}>
           <JwinFieldLabel required>{t("jwin.postTemplate.field.label")}</JwinFieldLabel>
-          <Input
-            value={label}
-            onChange={setLabel}
-            placeholder={t("jwin.postTemplate.placeholder.label")}
-          />
+          {/* 참여당 포스트가 하나라 "1주차" 같은 예시가 오히려 오해를 준다 — 비워 둔다. */}
+          <Input value={label} onChange={setLabel} />
           {errors.label && <span className={styles.fieldError}>{errors.label}</span>}
           <span className={styles.fieldHint}>{t("jwin.postTemplate.hint.label")}</span>
         </div>

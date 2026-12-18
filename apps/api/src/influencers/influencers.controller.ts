@@ -15,11 +15,13 @@ import {
 import {
   CreateInfluencerMemoRequestSchema,
   RejectWithdrawalRequestSchema,
+  UpdateAdminInfluencerProfileRequestSchema,
   UpdateInfluencerTagsRequestSchema,
   parseInfluencerFilterParams,
   parseInfluencerSortParam,
   type AdminInfluencerExportResponse,
   type AdminInfluencerPageResponse,
+  type AdminInfluencerProfile,
   type CreateInfluencerMemoRequest,
   type InfluencerActivityResponse,
   type InfluencerMemoEntry,
@@ -27,6 +29,7 @@ import {
   type InfluencerTagListResponse,
   type InfluencerWithdrawal,
   type RejectWithdrawalRequest,
+  type UpdateAdminInfluencerProfileRequest,
   type UpdateInfluencerTagsRequest,
   type UpdateInfluencerTagsResponse,
 } from "@jsure/shared";
@@ -74,6 +77,23 @@ export class InfluencersController {
   @Get(":id/activity")
   activity(@Param("id") id: string): Promise<InfluencerActivityResponse> {
     return this.svc.getActivity(id);
+  }
+
+  /** 상세 팝업 프로필 섹션의 원본 값. */
+  @Get(":id/profile")
+  profile(@Param("id") id: string): Promise<AdminInfluencerProfile> {
+    return this.svc.getProfile(id);
+  }
+
+  /** 어드민 대리 수정. email 은 요청에 없어 바뀌지 않는다. */
+  @Put(":id/profile")
+  updateProfile(
+    @Req() req: { user: AuthenticatedUser },
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(UpdateAdminInfluencerProfileRequestSchema))
+    body: UpdateAdminInfluencerProfileRequest,
+  ): Promise<AdminInfluencerProfile> {
+    return this.svc.updateProfile(id, req.user, body);
   }
 
   @Post(":id/memos")

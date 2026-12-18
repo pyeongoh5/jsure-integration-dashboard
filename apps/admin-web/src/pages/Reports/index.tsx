@@ -927,6 +927,24 @@ const EXCEL_ONLY_COLUMNS: ParticipantColumn[] = [
     excelValue: (participant) =>
       participant.submittedAt ? formatDate(participant.submittedAt) : "",
   },
+  {
+    key: "metaAdCode",
+    labelKey: "pages.reports.columns.metaAdCode",
+    numeric: false,
+    width: 24,
+    format: (participant) => participant.metaAdCode ?? "-",
+    excelValue: (participant) => participant.metaAdCode ?? "",
+  },
+  {
+    key: "videoUrls",
+    labelKey: "pages.reports.columns.videoUrls",
+    numeric: false,
+    width: 48,
+    // 복수 동영상은 줄바꿈으로 이어 한 셀에 담는다 — postUrl 과 같은 규칙.
+    wrap: true,
+    format: (participant) => participant.videoUrls ?? "-",
+    excelValue: (participant) => participant.videoUrls ?? "",
+  },
 ];
 
 const PARTICIPANT_STATUS_LABEL_KEY: Record<

@@ -11,6 +11,7 @@ import { ConfigService } from "@nestjs/config";
 import {
   UPLOAD_MAX_BYTES,
   JWIN_MEDIA_MAX_BYTES,
+  maxBytesForAttachmentKind,
   type CampaignThumbnailUploadPresignRequest,
   type CampaignThumbnailUploadPresignResponse,
   type AdminInsightScreenshotPresignRequest,
@@ -32,6 +33,11 @@ import { PrismaService } from "../prisma/prisma.service";
 import { R2Service } from "../r2/r2.service";
 
 const PRESIGN_EXPIRES_SEC = 300;
+/**
+ * 투고 동영상은 수백 MB 를 모바일 회선으로 올린다 — 이미지와 같은 5분이면 업로드
+ * 도중 서명이 만료된다(재시도도 멀티파트도 없어 처음부터 다시 올려야 한다).
+ */
+const POST_VIDEO_PRESIGN_EXPIRES_SEC = 1800;
 const VIEW_EXPIRES_SEC = 3600;
 // 공개 자산이 공개 URL 미설정으로 presign 에 fallback 할 때의 만료 — 화면에 오래 남아도 깨지지 않게 24시간.
 const PUBLIC_FALLBACK_EXPIRES_SEC = 86400;
@@ -46,10 +52,18 @@ function extOf(contentType: string): string {
       return "webp";
     case "video/mp4":
       return "mp4";
+    case "video/quicktime":
+      return "mov";
     default:
       return "bin";
   }
 }
+
+/**
+ * 투고 동영상 키 접두사. 어드민이 복사해 외부에 전달하는 공유 URL 이 이 경로에서
+ * 파생되므로, 응모 id 를 섞지 않고 평평하게 둔다 — 공유 링크에 내부 id 가 드러나지 않는다.
+ */
+export const SUBMISSION_VIDEO_PREFIX = "submission-videos/";
 
 /**
  * 응모 첨부 이미지의 키 접두사. 응모 생성 시 이 접두사로 소유자를 확인하므로,
@@ -153,7 +167,7 @@ export class UploadsService {
     influencerId: string,
     body: InfluencerAttachmentPresignRequest,
   ): Promise<InfluencerAttachmentPresignResponse> {
-    if (body.sizeBytes > UPLOAD_MAX_BYTES) {
+    if (body.sizeBytes > maxBytesForAttachmentKind(body.kind)) {
       throw new BadRequestException("파일 크기 한도를 초과했습니다");
     }
 
@@ -173,7 +187,9 @@ export class UploadsService {
       where: { id: body.applicationId },
       select: {
         influencerId: true,
-        campaign: { select: { category: true } },
+        campaign: {
+          select: { category: true, videoSubmissionEnabled: true },
+        },
       },
     });
     if (!application) throw new NotFoundException("Application not found");
@@ -182,6 +198,19 @@ export class UploadsService {
     }
 
     const category = application.campaign.category;
+    if (body.kind === "POST_VIDEO") {
+      // 동영상은 SNS 투고 제출 단계에만 있다 — 다른 카테고리에는 올릴 자리가 없다.
+      if (category !== "SNS" || !application.campaign.videoSubmissionEnabled) {
+        throw new BadRequestException(
+          "이 캠페인은 동영상 파일을 받지 않습니다",
+        );
+      }
+      return this.buildAttachmentPresign(
+        `${SUBMISSION_VIDEO_PREFIX}${randomUUID()}.${extOf(body.contentType)}`,
+        body,
+        POST_VIDEO_PRESIGN_EXPIRES_SEC,
+      );
+    }
     if (body.kind === "ORDER_RECEIPT") {
       if (category !== "FAKE_PURCHASE") {
         throw new BadRequestException(
@@ -212,6 +241,7 @@ export class UploadsService {
   private async buildAttachmentPresign(
     objectKey: string,
     body: { contentType: string; sizeBytes: number },
+    expiresInSec: number = PRESIGN_EXPIRES_SEC,
   ): Promise<InfluencerAttachmentPresignResponse> {
     const uploadUrl = await this.r2.presignPut(
       {
@@ -219,9 +249,9 @@ export class UploadsService {
         contentType: body.contentType,
         contentLength: body.sizeBytes,
       },
-      PRESIGN_EXPIRES_SEC,
+      expiresInSec,
     );
-    return { objectKey, uploadUrl, expiresInSec: PRESIGN_EXPIRES_SEC };
+    return { objectKey, uploadUrl, expiresInSec };
   }
 
   async presignCampaignThumbnailUpload(
@@ -313,16 +343,39 @@ export class UploadsService {
     // 버킷을 공개로 돌리는 대신, 이 API 자신의 영구 URL(/uploads/jwin-media/:objectName)을
     // viewUrl로 내려주고, 실제 요청이 올 때마다 짧은 유효시간의 presigned GET으로 302 리다이렉트한다.
     // API_PUBLIC_BASE_URL이 없으면 이 영구 URL 자체를 만들 수 없으므로 발급을 막는다.
-    const publicBaseUrl = this.config
+    const viewUrl = `${this.apiPublicBaseUrl()}/uploads/jwin-media/${basename}`;
+    return { objectKey, uploadUrl, viewUrl, expiresInSec: PRESIGN_EXPIRES_SEC };
+  }
+
+  private apiPublicBaseUrl(): string {
+    const base = this.config
       .get<string>("API_PUBLIC_BASE_URL")
       ?.replace(/\/+$/, "");
-    if (!publicBaseUrl) {
+    if (!base) {
       throw new InternalServerErrorException(
-        "API_PUBLIC_BASE_URL이 설정되지 않아 J-WIN 미디어용 공개 URL을 발급할 수 없습니다",
+        "API_PUBLIC_BASE_URL이 설정되지 않아 공개 URL을 발급할 수 없습니다",
       );
     }
-    const viewUrl = `${publicBaseUrl}/uploads/jwin-media/${basename}`;
-    return { objectKey, uploadUrl, viewUrl, expiresInSec: PRESIGN_EXPIRES_SEC };
+    return base;
+  }
+
+  /**
+   * 투고 동영상의 공유용 URL. 어드민이 복사해 외부(클라이언트사)에 그대로 넘기므로
+   * 만료가 없어야 한다 — J-WIN 미디어와 같은 방식으로, 요청이 올 때마다 이 API 가
+   * 짧은 presigned GET 으로 302 리다이렉트한다.
+   * 공개 URL 을 만들 수 없는 환경에서는 목록 자체를 깨뜨리지 않도록 null 을 돌려준다.
+   * 리포트 내보내기도 같은 URL 을 쓰므로 공개 메서드다.
+   */
+  submissionVideoShareUrl(objectKey: string): string | null {
+    const basename = objectKey.slice(SUBMISSION_VIDEO_PREFIX.length);
+    try {
+      return `${this.apiPublicBaseUrl()}/uploads/submission-video/${basename}`;
+    } catch {
+      this.logger.warn(
+        `공유 URL 을 만들 수 없어 건너뜁니다: ${objectKey} (API_PUBLIC_BASE_URL 미설정)`,
+      );
+      return null;
+    }
   }
 
   /**
@@ -433,6 +486,7 @@ export class UploadsService {
   async verifyAttachmentUploads(
     attachments: { objectKey: string; sizeBytes: number }[],
     requiredPrefix: string,
+    maxBytes: number = UPLOAD_MAX_BYTES,
   ): Promise<void> {
     for (const attachment of attachments) {
       if (!attachment.objectKey.startsWith(requiredPrefix)) {
@@ -446,7 +500,7 @@ export class UploadsService {
           `업로드 객체를 찾을 수 없습니다: ${attachment.objectKey}`,
         );
       }
-      if (head.contentLength !== null && head.contentLength > UPLOAD_MAX_BYTES) {
+      if (head.contentLength !== null && head.contentLength > maxBytes) {
         throw new BadRequestException("파일 크기 한도를 초과했습니다");
       }
     }
@@ -475,9 +529,12 @@ export class UploadsService {
         contentType: row.contentType,
         sizeBytes: row.sizeBytes,
         uploadedAt: row.uploadedAt.toISOString(),
-        viewUrl: await this.r2
-          .presignGet(row.objectKey, VIEW_EXPIRES_SEC)
-          .catch(() => null),
+        // 투고 동영상만 만료 없는 공유 URL — 어드민이 그대로 복사해 외부에 넘긴다.
+        viewUrl: row.objectKey.startsWith(SUBMISSION_VIDEO_PREFIX)
+          ? this.submissionVideoShareUrl(row.objectKey)
+          : await this.r2
+              .presignGet(row.objectKey, VIEW_EXPIRES_SEC)
+              .catch(() => null),
       })),
     );
   }

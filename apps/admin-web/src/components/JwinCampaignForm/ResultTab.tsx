@@ -1,21 +1,22 @@
-import { Button, Input, Textarea } from "@/components/ui";
+import { Input, Textarea } from "@/components/ui";
 import type { AdminBrandCampaignDetail } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
 import { DM_PREVIEW_SAMPLE, renderDmPreview } from "./dmTemplatePreview";
 import { JwinMediaUpload } from "./JwinMediaUpload";
-import { DM_TEMPLATE_MAX_LENGTH, useJwinResultForm } from "./useJwinResultForm";
+import { DM_TEMPLATE_MAX_LENGTH, type UseJwinResultFormResult } from "./useJwinResultForm";
 import styles from "./JwinCampaignTabs.module.css";
 
 type Props = {
   detail: AdminBrandCampaignDetail;
-  /** CODE 경품이 하나라도 있으면 DM 문구에 {{CODE}} 를 강제한다 */
-  hasCodePrize: boolean;
-  onSaved: (updated: AdminBrandCampaignDetail) => void;
+  /**
+   * 폼 상태는 호출부가 들고 있다 — 저장 버튼이 탭 줄 오른쪽(이 탭 밖)에 있어
+   * 마지막 탭에서 "저장"으로 바뀌기 때문이다.
+   */
+  form: UseJwinResultFormResult;
 };
 
-export function ResultTab({ detail, hasCodePrize, onSaved }: Props) {
+export function ResultTab({ detail, form }: Props) {
   const t = useT();
-  const form = useJwinResultForm(detail, hasCodePrize, onSaved);
 
   const preview = renderDmPreview(form.values.dmTemplate, {
     ...DM_PREVIEW_SAMPLE,
@@ -91,18 +92,6 @@ export function ResultTab({ detail, hasCodePrize, onSaved }: Props) {
 
         {form.blockedReason && <div className={styles.warning}>{form.blockedReason}</div>}
         {form.error && <div className={styles.errorText}>{form.error}</div>}
-
-        <div className={styles.saveRow}>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => void form.save()}
-            disabled={form.saving || form.blockedReason !== null}
-          >
-            {form.saving ? t("jwin.common.saving") : t("jwin.common.save")}
-          </Button>
-          {form.saved && <span className={styles.savedText}>{t("jwin.common.saved")}</span>}
-        </div>
       </div>
     </div>
   );

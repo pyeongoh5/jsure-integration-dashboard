@@ -174,6 +174,7 @@ const campaignRewardJpy: TriggerVariableWithResolver = {
         ctx.application.campaign,
         ctx.application.subTypes,
         ctx.application.options,
+        ctx.application.rewardOverrideJpy,
       ),
     ),
 };
@@ -402,6 +403,7 @@ const totalSettlementJpy: TriggerVariableWithResolver = {
       ctx.application.subTypes,
       ctx.application.options,
       { actualPaymentJpy: ctx.application.actualPaymentJpy },
+      ctx.application.rewardOverrideJpy,
     );
     return formatJpy(rewardAmountJpy + productRefundJpy);
   },

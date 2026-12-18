@@ -89,6 +89,7 @@ function makeService() {
       findUniqueOrThrow: jest.fn(async () => ({})),
     },
     campaignApplicationOption: { groupBy: jest.fn(async () => []) },
+    campaignExclusion: { findMany: jest.fn(async () => []) },
     builderSurvey: { findUnique: jest.fn(async () => null) },
     builderSurveyResponse: { findUnique: jest.fn(async () => null) },
   };

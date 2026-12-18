@@ -35,7 +35,12 @@ export function ApplicantDialogs({
 
   switch (pending.type) {
     case "approve":
-      return <ApplicantApproveDialog {...common} onConfirm={() => onConfirm()} />;
+      return (
+        <ApplicantApproveDialog
+          {...common}
+          onConfirm={(rewardOverrideJpy) => onConfirm({ rewardOverrideJpy })}
+        />
+      );
     case "reject":
       return (
         <ApplicantRejectDialog

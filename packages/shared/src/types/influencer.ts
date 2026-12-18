@@ -69,6 +69,21 @@ export const ConsentItemSchema = z.enum([
 ]);
 export type ConsentItem = z.infer<typeof ConsentItemSchema>;
 
+/**
+ * 인플루언서 성별. 신규 가입은 필수지만 항목 도입 전 가입자는 값이 없으므로,
+ * 저장된 값을 읽는 쪽은 언제나 null(미설정)을 함께 다뤄야 한다.
+ */
+export const GenderSchema = z.enum(["FEMALE", "MALE"]);
+export type Gender = z.infer<typeof GenderSchema>;
+
+/**
+ * 목록 필터의 성별 값. UNSET 은 저장된 값이 없는(null) 회원으로, 성별을 아직
+ * 채우지 않은 기존 회원을 어드민이 추려 보완을 요청하려면 필요하다.
+ * 인플루언서 관리·응모자 관리가 같은 값을 쓴다.
+ */
+export const GenderFilterSchema = z.enum(["FEMALE", "MALE", "UNSET"]);
+export type GenderFilter = z.infer<typeof GenderFilterSchema>;
+
 const KANA_RE = /^[゠-ヿ　\sー]+$/;
 
 /** 주소·계좌 형식의 국가. 활성 값은 항상 하나이고 주소와 계좌는 서로 독립이다. */

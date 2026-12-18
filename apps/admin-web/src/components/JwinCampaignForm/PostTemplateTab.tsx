@@ -1,20 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ScrollTable } from "@/components/composites";
 import { Button } from "@/components/ui";
 import type {
-  AdminBrandCampaignDetail,
   AdminPostTemplate,
   AdminPostTemplateCreate,
   AdminPostTemplatePatch,
 } from "@/domains/jwin";
 import { useT } from "@/lib/i18n";
-import { formatCoverageGaps, postTemplateCoverage } from "./postTemplateCoverage";
 import { PostTemplateAddDialog } from "./PostTemplateAddDialog";
 import { PostTemplateEditDialog } from "./PostTemplateEditDialog";
 import styles from "./JwinCampaignTabs.module.css";
 
 type Props = {
-  detail: AdminBrandCampaignDetail;
   templates: AdminPostTemplate[];
   loading: boolean;
   loadError: string | null;
@@ -24,7 +21,6 @@ type Props = {
 };
 
 export function PostTemplateTab({
-  detail,
   templates,
   loading,
   loadError,
@@ -38,11 +34,6 @@ export function PostTemplateTab({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // 커버리지는 시즌 기간을 기준으로 판정한다
-  const coverage = useMemo(
-    () => postTemplateCoverage(detail.campaign, templates),
-    [detail.campaign, templates],
-  );
   const handleDelete = async (templateId: string) => {
     setDeletingId(templateId);
     setDeleteError(null);
@@ -62,12 +53,6 @@ export function PostTemplateTab({
           </Button>
         )}
       </div>
-
-      {!loading && coverage.gaps.length > 0 && (
-        <div className={styles.warning}>
-          {t("jwin.postTemplate.coverageWarning", { gaps: formatCoverageGaps(coverage.gaps) })}
-        </div>
-      )}
 
       {loadError && <div className={styles.errorText}>{loadError}</div>}
       {deleteError && <div className={styles.errorText}>{deleteError}</div>}

@@ -59,6 +59,7 @@ export function SignupBank() {
       nameKana: draft.profile.nameKana,
       phone: draft.profile.phone.replace(/[^\d]/g, ""),
       birthDate: draft.profile.birthDate,
+      gender: draft.profile.gender, // new
       address: {
         country: draft.profile.addressCountry,
         postalCode: draft.profile.postalCode,

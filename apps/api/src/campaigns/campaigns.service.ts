@@ -422,6 +422,8 @@ type CampaignRow = {
   publishStartAt: Date | null;
   publishEndAt: Date | null;
   orderPeriodDays: number | null;
+  videoSubmissionEnabled: boolean;
+  metaAdCodeEnabled: boolean;
   productSummary: string;
   productOptions: unknown;
   productDetailUrls: string[];
@@ -554,6 +556,8 @@ function toResponse(
       ? utcToJstDateTimeStr(row.publishEndAt)
       : null,
     orderPeriodDays: row.orderPeriodDays,
+    videoSubmissionEnabled: row.videoSubmissionEnabled,
+    metaAdCodeEnabled: row.metaAdCodeEnabled,
     productSummary: row.productSummary,
     productOptions: parseCampaignProductOptions(row.productOptions),
     productDetailUrls: row.productDetailUrls,
@@ -605,6 +609,25 @@ function toDraftRecruitCreateData(recruit: DraftRecruitInput) {
 }
 
 /**
+ * 추가 제출 항목(동영상 · META 광고코드)은 SNS 투고 제출 단계에만 존재한다.
+ * 다른 카테고리로 저장되는 캠페인에서는 켜 둬도 쓰이지 않으므로, 설정이 남아
+ * "켰는데 왜 안 들어오지" 가 되지 않도록 저장 시점에 끈다.
+ */
+export function submissionOptionsFor(
+  category: CampaignCategory,
+  video: boolean | undefined,
+  metaAdCode: boolean | undefined,
+): { videoSubmissionEnabled: boolean; metaAdCodeEnabled: boolean } {
+  if (category !== "SNS") {
+    return { videoSubmissionEnabled: false, metaAdCodeEnabled: false };
+  }
+  return {
+    videoSubmissionEnabled: video ?? false,
+    metaAdCodeEnabled: metaAdCode ?? false,
+  };
+}
+
+/**
  * 임시저장 캠페인의 스칼라 필드 → DB 저장 형태.
  * 미입력 모집기간은 저장 시각, 게시기간은 기본값으로 채운다 — DRAFT 동안 아무도 읽지 않는다.
  */
@@ -631,6 +654,11 @@ function toDraftCampaignData(input: CampaignDraftRequest, now: Date) {
       ? jstDateTimeToUtc(input.publishEndDateTime)
       : null,
     orderPeriodDays: input.orderPeriodDays ?? null,
+    ...submissionOptionsFor(
+      input.category ?? "SNS",
+      input.videoSubmissionEnabled,
+      input.metaAdCodeEnabled,
+    ),
     productSummary: input.productSummary ?? "",
     productOptions: input.productOptions ?? [],
     productDetailUrls: input.productDetailUrls ?? [],
@@ -876,6 +904,11 @@ export class CampaignsService {
             ? jstDateTimeToUtc(input.publishEndDateTime)
             : null,
           orderPeriodDays: input.orderPeriodDays ?? null,
+          ...submissionOptionsFor(
+            input.category,
+            input.videoSubmissionEnabled,
+            input.metaAdCodeEnabled,
+          ),
           productSummary: input.productSummary,
           productOptions: input.productOptions,
           productDetailUrls: input.productDetailUrls,
@@ -1144,6 +1177,22 @@ export class CampaignsService {
     }
     if (input.insightPeriodDays !== undefined) {
       data.insightPeriodDays = input.insightPeriodDays;
+    }
+    // 카테고리를 SNS 에서 다른 값으로 바꾸는 수정이면 묵은 설정이 남지 않게 함께 끈다.
+    const finalCategory = input.category ?? existing.category;
+    if (
+      input.videoSubmissionEnabled !== undefined ||
+      input.metaAdCodeEnabled !== undefined ||
+      finalCategory !== existing.category
+    ) {
+      Object.assign(
+        data,
+        submissionOptionsFor(
+          finalCategory,
+          input.videoSubmissionEnabled ?? existing.videoSubmissionEnabled,
+          input.metaAdCodeEnabled ?? existing.metaAdCodeEnabled,
+        ),
+      );
     }
     if (input.publishStartDateTime !== undefined) {
       data.publishStartAt = input.publishStartDateTime

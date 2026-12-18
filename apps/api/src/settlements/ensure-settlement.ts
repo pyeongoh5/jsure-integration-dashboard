@@ -65,6 +65,10 @@ function recruitRewardContribution(
 /**
  * 응모 기준 보수 금액: UNIFIED 는 고정, PER_SUBTYPE 은 참여 서브타입 기여 합산
  * (옵션별 보수 분리 recruit 은 선택 옵션의 보수).
+ *
+ * rewardOverrideJpy 가 있으면 캠페인 규칙을 무시하고 그 금액이 총액이다
+ * (0 = 무상 참여). PER_SUBTYPE 캠페인에서도 서브타입별이 아니라 총액을 치환한다 —
+ * 어드민 승인 화면도 같은 문구로 안내한다.
  */
 export function applicationRewardJpy(
   campaign: {
@@ -74,7 +78,10 @@ export function applicationRewardJpy(
   },
   subTypes: string[],
   selectedOptions: SelectedOption[],
+  /** 응모 단위 확정 보수. 호출부가 빠뜨리지 않도록 필수 인자로 둔다. */
+  rewardOverrideJpy: number | null,
 ): number {
+  if (rewardOverrideJpy != null) return rewardOverrideJpy;
   if (campaign.rewardType !== "PER_SUBTYPE") return campaign.rewardJpy;
   return campaign.recruits
     .filter((recruit) => subTypes.includes(recruit.subType))
@@ -127,11 +134,14 @@ export function settlementAmounts(
   subTypes: string[],
   selectedOptions: SelectedOption[],
   refund: RefundBasis,
+  /** 응모 단위 확정 보수(0 = 무상). 가구매 상품 환급액에는 영향을 주지 않는다. */
+  rewardOverrideJpy: number | null,
 ): { rewardAmountJpy: number; productRefundJpy: number } {
   const rewardAmountJpy = applicationRewardJpy(
     campaign,
     subTypes,
     selectedOptions,
+    rewardOverrideJpy,
   );
   return {
     rewardAmountJpy,
@@ -195,6 +205,7 @@ export async function ensureSettlementForApplication(
       submissionReviewStatus: true,
       subTypes: true,
       actualPaymentJpy: true,
+      rewardOverrideJpy: true,
       options: { select: { subType: true, option: true } },
       posts: { select: { subType: true, insightSubmittedAt: true } },
       settlement: { select: { id: true } },
@@ -255,6 +266,7 @@ export async function ensureSettlementForApplication(
       actualPaymentJpy: application.actualPaymentJpy,
       override: productRefundOverride,
     },
+    application.rewardOverrideJpy,
   );
   const amountJpy = rewardAmountJpy + productRefundJpy;
   // 총액 0원이면 정산 대기를 거치지 않고 즉시 완료 (캠페인 종료).

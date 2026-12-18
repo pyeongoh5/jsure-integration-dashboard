@@ -1,6 +1,14 @@
 import type { SurveyQuestion } from "@jsure/shared";
 import { AdminReportsService } from "./admin-reports.service";
 
+/** 리포트는 동영상 공유 URL 만 쓴다 — 나머지 업로드 기능은 이 테스트와 무관하다. */
+function stubUploads() {
+  return {
+    submissionVideoShareUrl: (objectKey: string) =>
+      `https://api.example.com/uploads/submission-video/${objectKey.split("/").pop()}`,
+  } as never;
+}
+
 /** 집계 로직 검증이 목적이라 기간은 고정값을 쓴다(stub 은 기간을 보지 않는다). */
 const PERIOD = { from: "2026-01-01", to: "2026-12-31" };
 
@@ -17,6 +25,8 @@ type StubApplication = {
   }[];
   settlement: { amountJpy: number } | null;
   options?: { subType: string; option: string }[];
+  metaAdCode?: string | null;
+  attachments?: { objectKey: string }[];
   influencer: {
     id: string;
     name: string;
@@ -77,7 +87,7 @@ function makeService(
       ],
     },
   } as never;
-  return new AdminReportsService(prisma);
+  return new AdminReportsService(prisma, stubUploads());
 }
 
 function application(overrides: Partial<StubApplication>): StubApplication {
@@ -88,6 +98,8 @@ function application(overrides: Partial<StubApplication>): StubApplication {
     submissionReviewStatus: "PENDING",
     posts: [],
     settlement: null,
+    metaAdCode: null,
+    attachments: [],
     influencer: {
       id: "i1",
       name: "인플루언서",
@@ -189,6 +201,40 @@ describe("참여자 목록", () => {
       postUrl: "https://instagram.com/p/abc",
       submittedAt: SUBMITTED_AT.toISOString(),
     });
+  });
+
+  it("동영상이 여러 개면 공유 URL 을 줄바꿈으로 잇는다", async () => {
+    const service = makeService([
+      application({
+        influencerId: "i1",
+        status: "REVIEW_SUBMITTED",
+        metaAdCode: "ABC123",
+        attachments: [
+          { objectKey: "submission-videos/aaa.mp4" },
+          { objectKey: "submission-videos/bbb.mov" },
+        ],
+      }),
+    ]);
+
+    const { participants } = await service.campaignParticipants("c1", 0, 20);
+
+    // 쉼표·슬래시는 URL 에 들어갈 수 있어 구분자로 못 쓴다 — postUrl 과 같은 규칙.
+    expect(participants[0]!.videoUrls).toBe(
+      "https://api.example.com/uploads/submission-video/aaa.mp4\n" +
+        "https://api.example.com/uploads/submission-video/bbb.mov",
+    );
+    expect(participants[0]!.metaAdCode).toBe("ABC123");
+  });
+
+  it("동영상·광고코드가 없으면 null 이라 엑셀 셀이 빈칸이 된다", async () => {
+    const service = makeService([
+      application({ influencerId: "i1", status: "REVIEW_SUBMITTED" }),
+    ]);
+
+    const { participants } = await service.campaignParticipants("c1", 0, 20);
+
+    expect(participants[0]!.videoUrls).toBeNull();
+    expect(participants[0]!.metaAdCode).toBeNull();
   });
 
   it("제출 전 행은 URL·제출일이 null 이라 상세 진입 대상이 아니다", async () => {
@@ -317,7 +363,7 @@ function makeServiceWithSurvey(options: {
     builderSurvey: { findUnique: builderSurveyFindUnique },
     builderSurveyResponse: { findMany: builderSurveyResponseFindMany },
   } as never;
-  const service = new AdminReportsService(prisma);
+  const service = new AdminReportsService(prisma, stubUploads());
   return {
     service,
     builderSurveyFindUnique,

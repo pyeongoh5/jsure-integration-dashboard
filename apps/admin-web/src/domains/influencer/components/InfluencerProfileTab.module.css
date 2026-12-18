@@ -1,0 +1,79 @@
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.status {
+  padding: var(--space-5) 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 이메일은 로그인 ID 라 조회 전용 — 입력 칸과 섞이지 않게 한 행을 통째로 쓴다. */
+.readOnly {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.readOnlyLabel {
+  color: var(--color-text-muted);
+}
+
+.readOnlyHint {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.genderGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  padding: 0;
+}
+
+.select {
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.error {
+  grid-column: 1 / -1;
+  color: var(--color-danger);
+  font-size: 12px;
+}
+
+.saved {
+  grid-column: 1 / -1;
+  color: var(--color-success);
+  font-size: 12px;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}

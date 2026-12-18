@@ -201,3 +201,44 @@
 .stepNav > * {
   flex: 1;
 }
+
+/*
+ * 동영상은 이미지 썸네일 격자(.grid/.tile)를 쓰지 않는다 — 정사각형으로 자르면
+ * 세로 영상의 화면이 잘릴 뿐 아니라 재생 컨트롤이 눌려 조작 자체가 안 된다.
+ * 최대 5개라 세로로 쌓아도 길지 않다.
+ */
+.videoList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-3);
+}
+
+.videoItem {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: #000;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  /* 잘라내지 않고 전체 화면을 보여준다 — 올린 파일이 맞는지 확인하는 용도다. */
+  object-fit: contain;
+  background: #000;
+}
+
+.videoPending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

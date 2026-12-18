@@ -17,6 +17,7 @@ import {
   ApplicationStatusSchema,
   parseApplicantFilterParams,
   RejectApplicationRequestSchema,
+  ApproveApplicationRequestSchema,
   ApproveSubmissionRequestSchema,
   RejectSubmissionRequestSchema,
   ShipApplicationRequestSchema,
@@ -38,6 +39,7 @@ import {
   type AttachmentListResponse,
   type ApplicationStatus,
   type RejectApplicationRequest,
+  type ApproveApplicationRequest,
   type ApproveSubmissionRequest,
   type RejectSubmissionRequest,
   type ShipApplicationRequest,
@@ -271,8 +273,10 @@ export class AdminApplicationsController {
   approve(
     @Req() req: { user: AuthenticatedUser },
     @Param("id") id: string,
+    @Body(new ZodValidationPipe(ApproveApplicationRequestSchema))
+    body: ApproveApplicationRequest,
   ): Promise<AdminApplication> {
-    return this.svc.approve(id, req.user);
+    return this.svc.approve(id, req.user, body.rewardOverrideJpy);
   }
 
   @Post(":id/reject")

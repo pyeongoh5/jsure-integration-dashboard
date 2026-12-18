@@ -8,6 +8,7 @@ export const adminMessages = {
     loading: { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" },
     itemCount: { ko: "{count}건", en: "{count} items", ja: "{count}件" },
     apply: { ko: "적용", en: "Apply", ja: "適用" },
+    save: { ko: "저장", en: "Save", ja: "保存" },
     retry: { ko: "다시 시도", en: "Retry", ja: "再試行" },
     name: { ko: "이름", en: "Name", ja: "名前" },
     email: { ko: "이메일", en: "Email", ja: "メールアドレス" },
@@ -105,6 +106,7 @@ export const adminMessages = {
       cancel: { ko: "취소", en: "Cancel", ja: "キャンセル" },
       close: { ko: "닫기", en: "Close", ja: "閉じる" },
       save: { ko: "저장", en: "Save", ja: "保存" },
+      next: { ko: "다음", en: "Next", ja: "次へ" },
       saving: { ko: "저장 중…", en: "Saving…", ja: "保存中…" },
       saved: { ko: "저장됨", en: "Saved", ja: "保存しました" },
       saveFailed: { ko: "저장에 실패했습니다.", en: "Failed to save.", ja: "保存に失敗しました。" },
@@ -177,10 +179,25 @@ export const adminMessages = {
           ja: "参加ブランドがありません。ブランドを追加してください。",
         },
         selectBrand: { ko: "브랜드 선택", en: "Select a brand", ja: "ブランドを選択" },
+        selectBrands: {
+          ko: "추가할 브랜드를 선택하세요 (복수 선택 가능)",
+          en: "Select the brands to add (multiple allowed)",
+          ja: "追加するブランドを選択してください（複数選択可）",
+        },
+        noSelectableBrands: {
+          ko: "추가할 수 있는 브랜드가 없습니다.",
+          en: "There are no brands left to add.",
+          ja: "追加できるブランドがありません。",
+        },
         addFailed: {
           ko: "브랜드를 추가할 수 없습니다.",
           en: "Could not add the brand.",
           ja: "ブランドを追加できませんでした。",
+        },
+        addPartialFailed: {
+          ko: "추가하지 못한 브랜드: {names}",
+          en: "Could not add: {names}",
+          ja: "追加できなかったブランド: {names}",
         },
         loadFailed: {
           ko: "참여 브랜드를 불러올 수 없습니다.",
@@ -567,20 +584,20 @@ export const adminMessages = {
         en: "The win probability is 0. Enter a value above 0 at the top of the Prizes tab and save, otherwise nobody will ever win.",
         ja: "当選確率が0です。景品タブ上部で0より大きい値を入力して保存してください。このままでは当選が1件も出ません。",
       },
-      coverage: {
-        ko: "기간 전체를 덮는 포스트",
-        en: "Posts covering the whole period",
-        ja: "期間全体をカバーする投稿",
+      post: {
+        ko: "포스트 등록",
+        en: "Post registered",
+        ja: "投稿の登録",
       },
-      coverageNoPostingDates: {
+      postEmpty: {
+        ko: "포스트 탭에서 포스트를 등록하세요.",
+        en: "Register the post on the Posts tab.",
+        ja: "投稿タブで投稿を登録してください。",
+      },
+      postNoPostingDates: {
         ko: "게시 예정일이 없습니다. 기본 탭에서 캠페인 기간을 하루 이상으로 잡으세요.",
         en: "There are no scheduled posting days. Extend the campaign period to at least one day on the Basic tab.",
         ja: "投稿予定日がありません。基本タブでキャンペーン期間を1日以上に設定してください。",
-      },
-      coverageGaps: {
-        ko: "포스트가 없는 날: {gaps}",
-        en: "Days without a post: {gaps}",
-        ja: "投稿のない日: {gaps}",
       },
       dmCode: { ko: "당첨 DM에 {{CODE}}", en: "{{CODE}} in the win DM", ja: "当選DMに {{CODE}}" },
       dmCodeMissing: {
@@ -888,11 +905,6 @@ export const adminMessages = {
         en: "Could not load posts.",
         ja: "投稿一覧を読み込めませんでした。",
       },
-      coverageWarning: {
-        ko: "⚠ 포스트가 없는 날: {gaps} (이 날은 게시가 건너뜁니다)",
-        en: "⚠ Days without a post: {gaps} (posting is skipped on these days)",
-        ja: "⚠ 投稿のない日: {gaps}（この日は投稿がスキップされます）",
-      },
       columns: {
         label: { ko: "이름", en: "Name", ja: "名前" },
         body: { ko: "본문", en: "Body", ja: "本文" },
@@ -914,7 +926,6 @@ export const adminMessages = {
         activeTo: { ko: "유효 종료 (JST)", en: "Active until (JST)", ja: "有効終了 (JST)" },
       },
       placeholder: {
-        label: { ko: "예: 1주차", en: "e.g. Week 1", ja: "例: 1週目" },
         body: {
           ko: "매일 게시될 트윗 본문입니다. {{LP_URL}} 자리에 응모 링크가 들어갑니다.",
           en: "The tweet body posted each day. {{LP_URL}} is replaced with the entry link.",
@@ -1328,6 +1339,21 @@ export const adminMessages = {
             ja: "このステータスの応募者はいません。",
           },
           flagged: { ko: "대상외", en: "Excluded", ja: "対象外" },
+          freeRewardRequested: {
+            ko: "무상 희망",
+            en: "Free requested",
+            ja: "無償希望",
+          },
+          freeRewardConfirmed: {
+            ko: "무상 ¥0",
+            en: "Free ¥0",
+            ja: "無償 ¥0",
+          },
+          rewardOverride: {
+            ko: "보수 ¥{amount}",
+            en: "Reward ¥{amount}",
+            ja: "報酬 ¥{amount}",
+          },
           representativeSns: {
             ko: "대표 SNS: {snsType} - @{handle}",
             en: "Main SNS: {snsType} - @{handle}",
@@ -1351,6 +1377,31 @@ export const adminMessages = {
             ko: "응모를 승인할까요?",
             en: "Approve this application?",
             ja: "この応募を承認しますか？",
+          },
+          freeReward: {
+            ko: "무상 참여(보수 0원)로 승인",
+            en: "Approve as free participation (¥0 reward)",
+            ja: "無償参加（報酬0円）として承認",
+          },
+          freeRewardRequested: {
+            ko: "인플루언서가 무상 참여를 희망했습니다.",
+            en: "The influencer asked to participate for free.",
+            ja: "インフルエンサーが無償参加を希望しています。",
+          },
+          rewardLabel: {
+            ko: "확정 보수 (엔)",
+            en: "Confirmed reward (JPY)",
+            ja: "確定報酬（円）",
+          },
+          rewardTotalHint: {
+            ko: "비워두면 캠페인 보수 설정대로 지급됩니다. 입력한 금액은 참여 SNS 수와 무관한 이 응모의 보수 총액이며, 정산에 그대로 반영됩니다.",
+            en: "Leave empty to use the campaign's reward settings. The amount entered is the total reward for this application regardless of how many channels they joined, and it is carried into settlement as-is.",
+            ja: "空欄の場合はキャンペーンの報酬設定どおりに支払われます。入力した金額は参加SNS数に関わらずこの応募の報酬「合計額」であり、精算にそのまま反映されます。",
+          },
+          rewardInvalid: {
+            ko: "확정 보수는 0 이상의 정수로 입력해 주세요.",
+            en: "Enter the confirmed reward as an integer of 0 or more.",
+            ja: "確定報酬は0以上の整数で入力してください。",
           },
         },
         rejectDialog: {
@@ -1739,6 +1790,24 @@ export const adminMessages = {
           },
           noAttachments: { ko: "첨부 이미지 없음", en: "No attached images", ja: "添付画像なし" },
           submittedUrls: { ko: "제출 URL", en: "Submitted URLs", ja: "提出URL" },
+          postVideos: {
+            ko: "제출 동영상·사진",
+            en: "Submitted videos and photos",
+            ja: "提出動画・写真",
+          },
+          copyLink: { ko: "링크 복사", en: "Copy link", ja: "リンクをコピー" },
+          videoUrlUnavailable: {
+            ko: "첨부 링크를 만들 수 없습니다",
+            en: "Could not build the attachment link",
+            ja: "添付リンクを作成できません",
+          },
+          metaAdCode: {
+            ko: "META 광고코드",
+            en: "META ad code",
+            ja: "META広告コード",
+          },
+          copy: { ko: "복사", en: "Copy", ja: "コピー" },
+          copied: { ko: "복사됨", en: "Copied", ja: "コピーしました" },
           extraReviewUrls: {
             ko: "추가 리뷰 URL",
             en: "Additional review URLs",
@@ -1903,6 +1972,11 @@ export const adminMessages = {
             ko: "관리자 태그 변경",
             en: "Admin tags updated",
             ja: "管理者タグ変更",
+          },
+          influencerProfileUpdate: {
+            ko: "회원정보 대리 수정",
+            en: "Profile updated by admin",
+            ja: "会員情報の代理修正",
           },
           influencerTagDelete: {
             ko: "관리자 태그 삭제",
@@ -2312,6 +2386,36 @@ export const adminMessages = {
           ja: "PNG・JPEG・WebP、5MB以下",
         },
         uploading: { ko: "업로드 중...", en: "Uploading...", ja: "アップロード中..." },
+        submissionOptionsLabel: {
+          ko: "추가 제출 항목",
+          en: "Additional submission items",
+          ja: "追加提出項目",
+        },
+        submissionOptionsHint: {
+          ko: "2차 광고 집행용 소재를 투고 URL과 함께 회수할 때만 켭니다.",
+          en: "Enable only when collecting assets for secondary ad campaigns along with the post URL.",
+          ja: "二次広告出稿用の素材を投稿URLと一緒に回収する場合のみオンにします。",
+        },
+        videoSubmissionLabel: {
+          ko: "동영상·사진 파일 제출",
+          en: "Video and photo file submission",
+          ja: "動画・写真ファイル提出",
+        },
+        videoSubmissionHint: {
+          ko: "투고 URL 입력란 아래에 동영상·사진 파일 첨부란이 노출됩니다.",
+          en: "Shows a video and photo upload area below the post URL fields.",
+          ja: "投稿URL入力欄の下に動画・写真ファイル添付欄が表示されます。",
+        },
+        metaAdCodeLabel: {
+          ko: "META 광고코드 제출",
+          en: "META ad code submission",
+          ja: "META広告コード提出",
+        },
+        metaAdCodeHint: {
+          ko: "Instagram으로 참여한 응모자의 투고 URL 입력란 아래에 파트너십 광고코드 입력란이 노출됩니다. 2차 광고 집행에 사용합니다.",
+          en: "Shows a partnership ad code field below the post URL for applicants participating via Instagram. Used for secondary ad campaigns.",
+          ja: "Instagramで参加した応募者の投稿URL入力欄の下にパートナーシップ広告コード入力欄が表示されます。二次広告出稿に使用します。",
+        },
         surveySelectLabel: {
           ko: "연결할 앙케이트",
           en: "Linked survey",
@@ -2440,9 +2544,9 @@ export const adminMessages = {
           ja: "参加除外キャンペーン",
         },
         excludedHint: {
-          ko: "여기서 선택한 캠페인에 참여 완료(제출물 승인)한 인플루언서는 이 캠페인에 응모할 수 없습니다. 응모만 하고 완료하지 않은 경우는 응모할 수 있습니다.",
-          en: "Influencers who have completed participation (submission approved) in the campaigns selected here cannot apply to this campaign. Those who only applied without completing can still apply.",
-          ja: "ここで選択したキャンペーンに参加完了（提出物承認）したインフルエンサーは、このキャンペーンに応募できません。応募のみで完了していない場合は応募できます。",
+          ko: "여기서 선택한 캠페인에 선정(응모 승인)된 인플루언서는 이 캠페인에 응모할 수 없습니다. 응모만 하고 선정되지 않은 경우는 응모할 수 있습니다. 양쪽 모두 심사 중이면, 먼저 승인한 쪽이 확정되고 다른 쪽은 승인할 수 없습니다.",
+          en: "Influencers selected (application approved) for the campaigns chosen here cannot apply to this campaign. Those who applied without being selected can still apply. If both are under review, whichever is approved first stands and the other cannot be approved.",
+          ja: "ここで選択したキャンペーンに当選（応募承認）したインフルエンサーは、このキャンペーンに応募できません。応募のみで当選していない場合は応募できます。両方が審査中の場合、先に承認した方が確定し、もう一方は承認できません。",
         },
         saving: { ko: "저장 중…", en: "Saving…", ja: "保存中…" },
         saveDraft: { ko: "임시저장", en: "Save draft", ja: "下書き保存" },
@@ -3425,6 +3529,61 @@ export const adminMessages = {
           ja: "配送先住所による居住地",
         },
       },
+      gender: {
+        label: { ko: "성별", en: "Gender", ja: "性別" },
+        female: { ko: "여", en: "F", ja: "女" },
+        male: { ko: "남", en: "M", ja: "男" },
+        unset: { ko: "미설정", en: "Not set", ja: "未設定" },
+        chipEmpty: { ko: "+ 성별", en: "+ Gender", ja: "+ 性別" },
+        filterTitle: {
+          ko: "성별",
+          en: "Gender",
+          ja: "性別",
+        },
+      },
+      profileTab: {
+        birthDate: { ko: "생년월일", en: "Date of birth", ja: "生年月日" },
+        addressCountry: { ko: "주소 국가", en: "Address country", ja: "住所の国" },
+        countryJp: { ko: "일본", en: "Japan", ja: "日本" },
+        countryKr: { ko: "한국", en: "South Korea", ja: "韓国" },
+        prefecture: {
+          ko: "시·도 / 都道府県",
+          en: "Prefecture / Province",
+          ja: "都道府県・市道",
+        },
+        city: { ko: "시·군·구 / 市区町村", en: "City", ja: "市区町村" },
+        addressLine1: {
+          ko: "도로명 주소 / 番地",
+          en: "Street address",
+          ja: "番地",
+        },
+        addressLine2: {
+          ko: "상세 주소 / 建物名",
+          en: "Address line 2",
+          ja: "建物名・部屋番号",
+        },
+        emailReadOnly: {
+          ko: "이메일은 로그인 ID 라 수정할 수 없습니다",
+          en: "Email is the login ID and cannot be changed",
+          ja: "メールアドレスはログインIDのため変更できません",
+        },
+        saved: { ko: "저장했습니다", en: "Saved", ja: "保存しました" },
+        invalid: {
+          ko: "입력값을 확인해주세요",
+          en: "Please check the entered values",
+          ja: "入力内容をご確認ください",
+        },
+        loadFailed: {
+          ko: "회원 정보를 불러오지 못했습니다",
+          en: "Failed to load the profile",
+          ja: "会員情報を読み込めませんでした",
+        },
+        saveFailed: {
+          ko: "저장하지 못했습니다",
+          en: "Failed to save",
+          ja: "保存できませんでした",
+        },
+      },
       tagFilter: {
         chipEmpty: { ko: "+ 태그", en: "+ Tag", ja: "+ タグ" },
         prefix: { ko: "태그", en: "Tag", ja: "タグ" },
@@ -3510,6 +3669,7 @@ export const adminMessages = {
         },
         tabMemo: { ko: "메모", en: "Memo", ja: "メモ" },
         tabHistory: { ko: "히스토리", en: "History", ja: "履歴" },
+        tabProfile: { ko: "회원정보", en: "Profile", ja: "会員情報" },
         memoListTitle: { ko: "작성된 메모", en: "Memos", ja: "メモ" },
         memoEmpty: {
           ko: "작성된 메모가 없습니다.",
@@ -4498,6 +4658,16 @@ export const adminMessages = {
         applicationRate: { ko: "응모율(%)", en: "Application rate (%)", ja: "応募率(%)" },
         postUrl: { ko: "게시물 URL", en: "Post URL", ja: "投稿URL" },
         submittedAt: { ko: "제출일", en: "Submitted on", ja: "提出日" },
+        metaAdCode: {
+          ko: "META 광고코드",
+          en: "META ad code",
+          ja: "META広告コード",
+        },
+        videoUrls: {
+          ko: "동영상·사진 링크",
+          en: "Video and photo links",
+          ja: "動画・写真リンク",
+        },
         managers: { ko: "담당자", en: "Managers", ja: "担当者" },
       },
       downloadDialog: {

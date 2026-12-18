@@ -56,8 +56,15 @@ export async function getApplicationCounts(
   };
 }
 
-export async function approveApplication(id: string): Promise<AdminApplication> {
-  const res = await api.post(`/campaign-applications/${encodeURIComponent(id)}/approve`);
+export async function approveApplication(
+  id: string,
+  /** 이 응모의 확정 보수(0 = 무상). null 이면 캠페인 보수 설정대로. */
+  rewardOverrideJpy: number | null,
+): Promise<AdminApplication> {
+  const res = await api.post(
+    `/campaign-applications/${encodeURIComponent(id)}/approve`,
+    { rewardOverrideJpy },
+  );
   return AdminApplicationSchema.parse(res.data);
 }
 

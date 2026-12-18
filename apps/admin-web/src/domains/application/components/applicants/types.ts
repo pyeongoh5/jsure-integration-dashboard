@@ -7,6 +7,7 @@ import type {
   ApplicationStatus,
   CampaignCategory,
   CampaignSubType,
+  Gender,
   Residence,
   SnsAccountSubType,
 } from "@jsure/shared";
@@ -65,6 +66,8 @@ export type Applicant = {
   tags: string[];
   /** 배송지 기준 거주지 — 선정 전 발송 가능 여부 판단용. */
   residence: Residence;
+  /** 성별. null 은 미설정 — 성별 항목 도입 전 가입자. */
+  gender: Gender | null;
   campaignId: string;
   campaign: string;
   category: CampaignCategory;
@@ -72,6 +75,11 @@ export type Applicant = {
   orderNumber: string | null;
   /** 가구매 실결제 금액(JPY) — 인플루언서 제출값. 도입 전 응모는 null. */
   actualPaymentJpy: number | null;
+  /**
+   * 이 응모만의 확정 보수(JPY). null 이면 캠페인 보수 설정대로.
+   * 0 = 무상 — 승인 전이면 인플루언서의 희망, 승인 후면 확정이다.
+   */
+  rewardOverrideJpy: number | null;
   media: Media[];
   /** 응모가 선택한 서브타입 옵션 (INSTAGRAM 이면 FEED/REELS). */
   selectedOptions: ApplicationOption[];

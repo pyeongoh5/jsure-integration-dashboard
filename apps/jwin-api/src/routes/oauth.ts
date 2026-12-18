@@ -53,7 +53,13 @@ export async function oauthRoutes(app: FastifyInstance) {
       data: { state, kind: 'brand', codeVerifier, campaignId: accountId },
     });
     return reply.redirect(
-      buildAuthorizeUrl({ redirectUri: brandRedirect, scopes: BRAND_SCOPES, state, codeChallenge }),
+      buildAuthorizeUrl({
+        redirectUri: brandRedirect,
+        scopes: BRAND_SCOPES,
+        state,
+        codeChallenge,
+        app: 'brand',
+      }),
     );
   });
 
@@ -68,7 +74,7 @@ export async function oauthRoutes(app: FastifyInstance) {
       }
       const saved = { accountId: savedState.campaignId, codeVerifier: savedState.codeVerifier };
 
-      const tokens = await exchangeCode(code, brandRedirect, saved.codeVerifier);
+      const tokens = await exchangeCode(code, brandRedirect, saved.codeVerifier, 'brand');
       const me = await getMe(tokens.accessToken);
 
       const targetAccount = await prisma.brandXAccount.findUnique({
@@ -129,7 +135,14 @@ export async function oauthRoutes(app: FastifyInstance) {
       data: { state, kind: 'user', codeVerifier, redirectTo: req.query.redirectTo ?? '/' },
     });
     return reply.redirect(
-      buildAuthorizeUrl({ redirectUri: userRedirect, scopes: USER_SCOPES, state, codeChallenge }),
+      // 응모 로그인은 브랜드 연동과 다른 X 앱으로 받는다 — config.ts X_USER_CLIENT_ID 참조
+      buildAuthorizeUrl({
+        redirectUri: userRedirect,
+        scopes: USER_SCOPES,
+        state,
+        codeChallenge,
+        app: 'user',
+      }),
     );
   });
 
@@ -144,7 +157,7 @@ export async function oauthRoutes(app: FastifyInstance) {
         return reply.redirect(`${config().WEB_BASE_URL}/login/failed`);
       }
 
-      const tokens = await exchangeCode(code, userRedirect, saved.codeVerifier);
+      const tokens = await exchangeCode(code, userRedirect, saved.codeVerifier, 'user');
       const me = await getMe(tokens.accessToken);
 
       const user = await prisma.user.upsert({

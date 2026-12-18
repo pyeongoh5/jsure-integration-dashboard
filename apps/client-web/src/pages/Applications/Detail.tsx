@@ -34,7 +34,11 @@ import {
   applicationSubTypeTags,
 } from "@/domains/application";
 import { useCampaign } from "@/domains/campaign";
-import { postUrls, type AttachmentUploadInput } from "@jsure/shared";
+import {
+  postUrls,
+  type AttachmentUploadInput,
+  type PostVideoUploadInput,
+} from "@jsure/shared";
 import { PageHeader } from "@/components/composites/PageHeader";
 import { PrimaryButton } from "@/components/composites/PrimaryButton";
 import { t } from "@i18n";
@@ -82,10 +86,14 @@ export function ApplicationDetail() {
     mutationFn: ({
       posts,
       crossPosts,
+      videos,
+      metaAdCode,
     }: {
       posts: { subType: CampaignSubType; url: string }[];
       crossPosts: CrossPostInput[];
-    }) => submitSubmission(id, posts, crossPosts),
+      videos: PostVideoUploadInput[]; // new
+      metaAdCode: string | undefined; // new
+    }) => submitSubmission(id, posts, crossPosts, videos, metaAdCode),
     onSuccess: () => invalidate(),
   });
   const order = useMutation({
@@ -167,6 +175,10 @@ export function ApplicationDetail() {
   }
 
   const stage = data.displayStage;
+  // 재제출 때 이미 올린 동영상을 되살리기 위한 것 — 응답에는 리뷰 스크린샷도 함께 온다.
+  const submittedVideos = data.attachments.filter(
+    (attachment) => attachment.kind === "POST_VIDEO",
+  );
   // 반려 후 재제출 — 이미 낸 스크린샷·리뷰 URL 을 그대로 되살려 고칠 것만 고치게 한다.
   const submittedScreenshots = toUploadedAttachments(data.attachments);
   const submittedReviewUrls = extractReviewUrls(
@@ -304,6 +316,7 @@ export function ApplicationDetail() {
 
         {stage === "POSTING" && (
           <PostSubmitForm
+            applicationId={data.id}
             subTypes={data.subTypes}
             initial={Object.fromEntries(
               data.posts
@@ -311,8 +324,12 @@ export function ApplicationDetail() {
                 .map((p) => [p.subType, p.url ?? ""]),
             )}
             initialCrossPosts={data.crossPosts}
-            onSubmit={async (posts, crossPosts) => {
-              await post.mutateAsync({ posts, crossPosts });
+            videoSubmissionEnabled={data.videoSubmissionEnabled}
+            metaAdCodeEnabled={data.metaAdCodeEnabled}
+            initialVideos={submittedVideos}
+            initialMetaAdCode={data.metaAdCode}
+            onSubmit={async (posts, crossPosts, videos, metaAdCode) => {
+              await post.mutateAsync({ posts, crossPosts, videos, metaAdCode });
             }}
             submitting={post.isPending}
             postingDeadlineAt={data.postingDeadlineAt}
@@ -351,6 +368,7 @@ export function ApplicationDetail() {
               </div>
             )}
             <PostSubmitForm
+              applicationId={data.id}
               subTypes={data.subTypes}
               initial={Object.fromEntries(
                 data.posts
@@ -358,8 +376,12 @@ export function ApplicationDetail() {
                   .map((p) => [p.subType, p.url ?? ""]),
               )}
               initialCrossPosts={data.crossPosts}
-              onSubmit={async (posts, crossPosts) => {
-                await post.mutateAsync({ posts, crossPosts });
+              videoSubmissionEnabled={data.videoSubmissionEnabled}
+              metaAdCodeEnabled={data.metaAdCodeEnabled}
+              initialVideos={submittedVideos}
+              initialMetaAdCode={data.metaAdCode}
+              onSubmit={async (posts, crossPosts, videos, metaAdCode) => {
+                await post.mutateAsync({ posts, crossPosts, videos, metaAdCode });
               }}
               submitting={post.isPending}
               postingDeadlineAt={data.postingDeadlineAt}

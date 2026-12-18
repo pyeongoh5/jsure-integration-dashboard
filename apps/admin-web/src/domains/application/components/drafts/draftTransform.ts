@@ -93,6 +93,7 @@ export function toDraftReview(
     })),
     reviewUrls: extractReviewUrls(qooPost?.submissionData ?? null),
     crossPosts: submission.crossPosts,
+    metaAdCode: submission.metaAdCode,
     surveyResponse: submission.surveyResponse,
     submittedAt: formatRelative(latestSubmittedAt, now, language),
     insightSubmitted,

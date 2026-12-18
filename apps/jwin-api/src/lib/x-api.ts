@@ -39,6 +39,23 @@ export const USER_SCOPES = [
   'offline.access',
 ].join(' ');
 
+/**
+ * 어느 X 앱의 자격증명으로 OAuth 를 처리할지.
+ *  - brand: 브랜드 계정 연동(게시·DM). X_CLIENT_ID
+ *  - user : 응모자 로그인(검증용 읽기). X_USER_CLIENT_ID — 미설정이면 brand 로 대체
+ *
+ * 토큰은 발급한 앱의 자격증명으로만 갱신된다. 발급·갱신 양쪽에 같은 kind 를 넘긴다.
+ */
+export type XAppKind = 'brand' | 'user';
+
+function appCredentials(kind: XAppKind): { clientId: string; clientSecret: string } {
+  const c = config();
+  if (kind === 'user' && c.X_USER_CLIENT_ID && c.X_USER_CLIENT_SECRET) {
+    return { clientId: c.X_USER_CLIENT_ID, clientSecret: c.X_USER_CLIENT_SECRET };
+  }
+  return { clientId: c.X_CLIENT_ID, clientSecret: c.X_CLIENT_SECRET };
+}
+
 export interface TokenSet {
   accessToken: string;
   refreshToken: string;
@@ -104,10 +121,11 @@ export function buildAuthorizeUrl(opts: {
   scopes: string;
   state: string;
   codeChallenge: string;
+  app: XAppKind;
 }): string {
   const p = new URLSearchParams({
     response_type: 'code',
-    client_id: config().X_CLIENT_ID,
+    client_id: appCredentials(opts.app).clientId,
     redirect_uri: opts.redirectUri,
     scope: opts.scopes,
     state: opts.state,
@@ -117,10 +135,10 @@ export function buildAuthorizeUrl(opts: {
   return `${AUTH_URL}?${p.toString()}`;
 }
 
-async function tokenRequest(body: URLSearchParams): Promise<TokenSet> {
-  const basic = Buffer.from(`${config().X_CLIENT_ID}:${config().X_CLIENT_SECRET}`).toString(
-    'base64',
-  );
+async function tokenRequest(body: URLSearchParams, app: XAppKind): Promise<TokenSet> {
+  const { clientId, clientSecret } = appCredentials(app);
+  body.set('client_id', clientId);
+  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
   const res = await fetchWithTimeout(TOKEN_URL, {
     method: 'POST',
     headers: {
@@ -144,25 +162,30 @@ async function tokenRequest(body: URLSearchParams): Promise<TokenSet> {
   };
 }
 
-export function exchangeCode(code: string, redirectUri: string, codeVerifier: string) {
+export function exchangeCode(
+  code: string,
+  redirectUri: string,
+  codeVerifier: string,
+  app: XAppKind,
+) {
   return tokenRequest(
     new URLSearchParams({
       grant_type: 'authorization_code',
       code,
       redirect_uri: redirectUri,
       code_verifier: codeVerifier,
-      client_id: config().X_CLIENT_ID,
     }),
+    app,
   );
 }
 
-export function refreshTokens(refreshToken: string) {
+export function refreshTokens(refreshToken: string, app: XAppKind) {
   return tokenRequest(
     new URLSearchParams({
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
-      client_id: config().X_CLIENT_ID,
     }),
+    app,
   );
 }
 

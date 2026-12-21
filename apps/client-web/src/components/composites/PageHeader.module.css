@@ -22,6 +22,12 @@
   font-weight: var(--font-weight-semibold);
   color: #111;
   font-size: var(--font-size-lg);
+  /* 긴 제목이 헤더를 밀어내지 않도록 한 줄로 자른다. grid 의 1fr 은 기본
+     min-width: auto 라 내용만큼 벌어지므로 0 으로 낮춰야 줄어든다. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .back {

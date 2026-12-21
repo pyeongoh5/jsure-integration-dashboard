@@ -424,15 +424,14 @@ export function Apply() {
       </div>
     );
   }
-  // 응모는 캠페인 단위 1건 — 취소 이력 포함 재응모 불가.
+  // 진행 중인 응모는 캠페인당 1건. 승인 전 취소 건은 hasApplied 에 잡히지
+  // 않으므로 여기서 막히지 않고 재응모 폼이 그대로 열린다.
   if (campaign.data.hasApplied) {
     return (
       <div>
         <PageHeader showBack />
         <div style={{ padding: 60, textAlign: "center", color: "#6b7280" }}>
-          {campaign.data.hasCancelled
-            ? t("pages.campaignDetail.cancelledNotice")
-            : t("pages.apply.alreadyAppliedNotice")}
+          {t("pages.apply.alreadyAppliedNotice")}
         </div>
       </div>
     );

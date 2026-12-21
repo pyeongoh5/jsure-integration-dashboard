@@ -259,12 +259,12 @@ export function CampaignDetail() {
       </div>
 
       <div className={styles.cta}>
-        {data.hasApplied && !data.hasCancelled && ( // 응모 이력은 캠페인 단위 1건
+        {data.hasApplied && !data.hasCancelled && ( // 진행 중인 응모는 캠페인당 1건
           <PrimaryButton onClick={() => nav("/applications")}>
             {t("pages.campaignDetail.viewApplications")}
           </PrimaryButton>
         )}
-        {!data.hasApplied && ( // 취소 이력 포함 재응모 불가
+        {!data.hasApplied && ( // 승인 전 취소했다면 hasApplied 가 false 라 다시 열린다
           <PrimaryButton disabled={closure.closed} onClick={() => nav(`/campaigns/${data.id}/apply`)}>
             {closure.reason === "full"
               ? t("pages.campaignDetail.ctaFull")

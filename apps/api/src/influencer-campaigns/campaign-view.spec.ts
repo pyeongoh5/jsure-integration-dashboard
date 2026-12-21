@@ -43,6 +43,7 @@ function makeService(createManyImpl?: () => Promise<unknown>) {
     },
     campaignApplication: {
       count: async () => 0,
+      findFirst: async () => null,
       findUnique: async () => null,
       findMany: async () => [],
     },

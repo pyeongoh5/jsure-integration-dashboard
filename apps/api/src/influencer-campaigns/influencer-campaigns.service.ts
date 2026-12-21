@@ -270,15 +270,11 @@ export class InfluencerCampaignsService {
     });
 
     const [existing, priorSelections] = await Promise.all([
-      // 취소된 응모도 재응모 불가 대상. 취소 여부는 별도로 구분해 UI 에서
-      // 안내 문구를 달리 표시할 수 있게 한다.
-      this.prisma.campaignApplication.findUnique({
-        where: {
-          campaignId_influencerId: {
-            campaignId: row.id,
-            influencerId: args.influencerId,
-          },
-        },
+      // 취소 후 재응모가 열려 있어 한 캠페인에 여러 행이 쌓인다 — 현재 상태를
+      // 말해주는 건 가장 최근 1건이다.
+      this.prisma.campaignApplication.findFirst({
+        where: { campaignId: row.id, influencerId: args.influencerId },
+        orderBy: { appliedAt: "desc" },
         select: { status: true },
       }),
       // 선정된 이력만 제외 대상 — 응모·반려·취소 이력은 차단하지 않는다.
@@ -339,7 +335,9 @@ export class InfluencerCampaignsService {
       guideline,
       referenceMediaUrls: row.referenceMediaUrls,
       cautions,
-      hasApplied: existing !== null,
+      // 진행 중인 응모가 있을 때만 "응모함"이다. 취소 상태면 false 가 되어
+      // 응모 버튼이 다시 열린다 — 재응모를 허용하는 쪽이 이 플래그의 기준이다.
+      hasApplied: existing !== null && existing.status !== "CANCELLED",
       hasCancelled: existing?.status === "CANCELLED",
       excludedSubTypes: excludedCampaignSubTypes,
       fullSubTypes,

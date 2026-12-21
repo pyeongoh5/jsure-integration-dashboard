@@ -67,6 +67,7 @@ import {
   selectProductOptions,
 } from "../common/product-options";
 import { parseSurveyQuestions } from "../common/survey-questions";
+import { dropSupersededCancellations } from "./superseded-cancellations";
 
 /** 응모 후 인플루언서가 직접 취소할 수 있는 기간(2일, 밀리초). */
 const CANCEL_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
@@ -491,12 +492,16 @@ export class InfluencerApplicationsService {
   async listForInfluencer(
     influencerId: string,
   ): Promise<InfluencerApplication[]> {
-    // 취소된 응모도 재응모 불가 이력으로 노출되어야 하므로 목록에 포함.
-    const rows = await this.prisma.campaignApplication.findMany({
-      where: { influencerId },
-      orderBy: { appliedAt: "desc" },
-      include: INCLUDE,
-    });
+    // 취소한 응모도 본인에게는 이력으로 보여준다. 단 같은 캠페인에 다시 응모해
+    // 진행 중인 건이 있으면 그 캠페인의 취소 행은 뺀다 — "취소됨"과 "응모중"이
+    // 나란히 보이면 지금 상태가 무엇인지 읽히지 않는다.
+    const rows = dropSupersededCancellations(
+      await this.prisma.campaignApplication.findMany({
+        where: { influencerId },
+        orderBy: { appliedAt: "desc" },
+        include: INCLUDE,
+      }),
+    );
     const surveyIds = rows
       .map((row) => row.campaign.surveyId)
       .filter((surveyId): surveyId is string => surveyId !== null);
@@ -706,9 +711,12 @@ export class InfluencerApplicationsService {
       }
     }
 
-    // 한 캠페인에는 (취소 이력 포함) 1회만 응모할 수 있다.
-    const existing = await this.prisma.campaignApplication.findUnique({
-      where: { campaignId_influencerId: { campaignId, influencerId } },
+    // 한 캠페인에 동시에 진행할 수 있는 응모는 1건이다. 취소 건은 이력으로만
+    // 남으므로 승인 전에 취소했다면 다시 응모할 수 있다 — 무상으로 응모했다가
+    // 유상으로 바꾸려는 경우가 실제로 있어서다. 같은 규칙을 DB 도 부분 유니크
+    // 인덱스(campaign_applications_one_active_per_influencer)로 막는다.
+    const existing = await this.prisma.campaignApplication.findFirst({
+      where: { campaignId, influencerId, status: { not: "CANCELLED" } },
       select: { id: true },
     });
     if (existing) {

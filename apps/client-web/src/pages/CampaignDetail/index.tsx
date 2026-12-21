@@ -130,7 +130,7 @@ export function CampaignDetail() {
       <PageHeader showBack title={data.title} />
       {/* 스크롤에 따라 언마운트하면 퇴장 애니메이션이 재생될 틈이 없다 —
           띄울 조건에서는 계속 마운트해 두고 보임 여부만 CSS 로 전환한다. */}
-      {data.hasCancelled && !noticeDismissed && (
+      {data.hasCancelled && !data.hasApplied && !noticeDismissed && (
         <Toast
           message={t("pages.campaignDetail.cancelledNotice")}
           variant="info"
@@ -291,7 +291,14 @@ export function CampaignDetail() {
             {t("pages.campaignDetail.viewApplications")}
           </PrimaryButton>
         )}
-        {!data.hasApplied && ( // 승인 전 취소했다면 hasApplied 가 false 라 다시 열린다
+        {/* 취소됐는데도 hasApplied 라면 어드민이 걷어낸 건이다 — 다시 응모할 수
+            없으므로 버튼 대신 이유를 알려준다. */}
+        {data.hasApplied && data.hasCancelled && (
+          <p className={styles.blockedNotice}>
+            {t("pages.campaignDetail.forceCancelledNotice")}
+          </p>
+        )}
+        {!data.hasApplied && ( // 본인이 승인 전에 취소했다면 hasApplied 가 false 라 다시 열린다
           <PrimaryButton disabled={closure.closed} onClick={() => nav(`/campaigns/${data.id}/apply`)}>
             {closure.reason === "full"
               ? t("pages.campaignDetail.ctaFull")

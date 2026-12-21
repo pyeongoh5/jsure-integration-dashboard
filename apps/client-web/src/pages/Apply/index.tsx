@@ -424,14 +424,16 @@ export function Apply() {
       </div>
     );
   }
-  // 진행 중인 응모는 캠페인당 1건. 승인 전 취소 건은 hasApplied 에 잡히지
-  // 않으므로 여기서 막히지 않고 재응모 폼이 그대로 열린다.
+  // 본인이 승인 전에 취소한 건은 hasApplied 에 잡히지 않아 재응모 폼이 그대로
+  // 열린다. 여기서 막히는 건 진행 중이거나 어드민이 걷어낸 경우뿐이다.
   if (campaign.data.hasApplied) {
     return (
       <div>
         <PageHeader showBack />
         <div style={{ padding: 60, textAlign: "center", color: "#6b7280" }}>
-          {t("pages.apply.alreadyAppliedNotice")}
+          {campaign.data.hasCancelled
+            ? t("pages.campaignDetail.forceCancelledNotice")
+            : t("pages.apply.alreadyAppliedNotice")}
         </div>
       </div>
     );

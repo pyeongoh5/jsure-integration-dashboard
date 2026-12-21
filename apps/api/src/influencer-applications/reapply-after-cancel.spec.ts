@@ -104,28 +104,38 @@ function makeService(activeApplication: { id: string } | null) {
 const apply = (service: InfluencerApplicationsService) =>
   service.create(INFLUENCER_ID, CAMPAIGN_ID, ["SURVEY"], [], [], [APPLY_IMAGE]);
 
-describe("create — 승인 전 취소 후 재응모", () => {
-  it("취소 건만 있으면 다시 응모할 수 있다", async () => {
-    // 취소 행은 중복 검사에서 제외되므로 findFirst 가 아무것도 못 찾는다.
-    const { service, create, findFirst } = makeService(null);
+describe("create — 본인이 승인 전에 취소한 건의 재응모", () => {
+  it("사유 없는 취소(본인 취소)만 남아 있으면 다시 응모할 수 있다", async () => {
+    // 본인 취소 행은 중복 검사 조건에 걸리지 않아 findFirst 가 빈손으로 돌아온다.
+    const { service, create } = makeService(null);
 
     await apply(service);
 
     expect(create).toHaveBeenCalled();
-    // 취소 상태를 제외한 조건으로 찾아야 재응모가 열린다.
+  });
+
+  it("진행 중이거나 어드민이 취소한 건은 중복 검사에 걸리게 조회한다", async () => {
+    const { service, findFirst } = makeService(null);
+
+    await apply(service);
+
+    // 재응모가 열리는 건 "취소 + 사유 없음" 하나뿐이고 나머지는 모두 걸려야 한다.
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           campaignId: CAMPAIGN_ID,
           influencerId: INFLUENCER_ID,
-          status: { not: "CANCELLED" },
+          OR: [
+            { status: { not: "CANCELLED" } },
+            { status: "CANCELLED", cancelReasonCategory: { not: null } },
+          ],
         }),
       }),
     );
   });
 
-  it("진행 중인 응모가 있으면 거절한다", async () => {
-    const { service, create } = makeService({ id: "app-active" });
+  it("중복 검사에 걸리는 행이 있으면 거절한다", async () => {
+    const { service, create } = makeService({ id: "app-blocking" });
 
     await expect(apply(service)).rejects.toMatchObject({
       response: { code: "ALREADY_APPLIED" },

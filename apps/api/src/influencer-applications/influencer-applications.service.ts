@@ -711,12 +711,27 @@ export class InfluencerApplicationsService {
       }
     }
 
-    // 한 캠페인에 동시에 진행할 수 있는 응모는 1건이다. 취소 건은 이력으로만
-    // 남으므로 승인 전에 취소했다면 다시 응모할 수 있다 — 무상으로 응모했다가
-    // 유상으로 바꾸려는 경우가 실제로 있어서다. 같은 규칙을 DB 도 부분 유니크
-    // 인덱스(campaign_applications_one_active_per_influencer)로 막는다.
+    // 다시 응모할 수 있는 건 "본인이 승인 전에 취소한" 응모뿐이다 — 무상으로
+    // 응모했다가 유상으로 바꾸려는 경우가 실제로 있어서다. 어드민이 사유를 남겨
+    // 걷어낸 건(강제 취소)은 다시 들어올 수 없어야 하므로 여기서 함께 막는다.
+    //
+    // 둘을 가르는 건 cancelReasonCategory 다. 강제 취소는 사유가 필수 입력이고
+    // (forceCancel), 본인 취소는 사유를 남기지 않는다(cancel) — 그래서 사유가
+    // 비어 있는 취소만 본인 취소다. 본인 취소에 사유를 받게 되면 이 판정이 조용히
+    // 무너지므로 그때는 취소 시점 상태를 따로 기록해야 한다.
+    //
+    // "진행 중인 응모는 캠페인당 1건"은 DB 도 부분 유니크 인덱스
+    // (campaign_applications_one_active_per_influencer)로 막는다. 강제 취소 건의
+    // 재응모 차단은 데이터 정합성이 아니라 운영 정책이라 여기서만 본다.
     const existing = await this.prisma.campaignApplication.findFirst({
-      where: { campaignId, influencerId, status: { not: "CANCELLED" } },
+      where: {
+        campaignId,
+        influencerId,
+        OR: [
+          { status: { not: "CANCELLED" } },
+          { status: "CANCELLED", cancelReasonCategory: { not: null } },
+        ],
+      },
       select: { id: true },
     });
     if (existing) {

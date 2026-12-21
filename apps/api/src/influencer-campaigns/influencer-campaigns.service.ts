@@ -275,7 +275,7 @@ export class InfluencerCampaignsService {
       this.prisma.campaignApplication.findFirst({
         where: { campaignId: row.id, influencerId: args.influencerId },
         orderBy: { appliedAt: "desc" },
-        select: { status: true },
+        select: { status: true, cancelReasonCategory: true },
       }),
       // 선정된 이력만 제외 대상 — 응모·반려·취소 이력은 차단하지 않는다.
       priorSelectionsOnExcluded(this.prisma, {
@@ -335,9 +335,13 @@ export class InfluencerCampaignsService {
       guideline,
       referenceMediaUrls: row.referenceMediaUrls,
       cautions,
-      // 진행 중인 응모가 있을 때만 "응모함"이다. 취소 상태면 false 가 되어
-      // 응모 버튼이 다시 열린다 — 재응모를 허용하는 쪽이 이 플래그의 기준이다.
-      hasApplied: existing !== null && existing.status !== "CANCELLED",
+      // 재응모가 막혀 있으면 "응모함"이다 — create 의 중복 검사와 같은 기준이라
+      // 버튼이 보이는데 눌렀더니 거절당하는 일이 없다. 본인이 승인 전에 취소한
+      // 건(사유 없는 취소)만 false 가 되어 응모 버튼이 다시 열린다.
+      hasApplied:
+        existing !== null &&
+        (existing.status !== "CANCELLED" ||
+          existing.cancelReasonCategory !== null),
       hasCancelled: existing?.status === "CANCELLED",
       excludedSubTypes: excludedCampaignSubTypes,
       fullSubTypes,

@@ -265,6 +265,15 @@
   min-width: 0;
 }
 
+/* 버튼이 설 자리에 대신 놓이는 안내 — 어드민이 취소해 재응모가 막힌 경우. */
+.blockedNotice {
+  align-self: center;
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 /* 헤더(48px) 아래로 내려 뒤로가기 버튼과 제목을 가리지 않게 한다.
    클래스를 두 번 겹쳐 Toast.module.css 의 .root 보다 우선순위를 높인다 —
    둘 다 단일 클래스면 번들 내 규칙 순서가 승패를 가르는데, 그 순서는

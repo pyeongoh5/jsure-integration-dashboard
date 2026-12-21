@@ -1,7 +1,15 @@
 <!doctype html>
-<html lang="ko">
+<!--
+  translate="no" + notranslate: 브라우저 자동 번역을 막는다.
+  화면 문구는 i18n 이 jp/kr 를 모두 제공하므로 번역기가 보탤 게 없는데,
+  번역기가 DOM 텍스트 노드를 직접 갈아끼우면 React 가 그 노드를 더는 갱신하지
+  못한다 — 은행 선택처럼 조건부로 글자가 바뀌는 자리가 값이 바뀌어도 옛 문구로
+  멈춰 버린다.
+-->
+<html lang="ko" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <meta name="google" content="notranslate" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"

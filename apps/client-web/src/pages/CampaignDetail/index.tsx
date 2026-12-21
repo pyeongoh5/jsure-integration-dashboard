@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   SUB_TYPE_LABEL,
@@ -14,6 +15,7 @@ import {
 } from "@/domains/campaign";
 import { PageHeader } from "../../components/composites/PageHeader";
 import { PrimaryButton } from "../../components/composites/PrimaryButton";
+import { Toast } from "../../components/composites/Toast";
 import { t } from "@i18n";
 import styles from "./CampaignDetail.module.css";
 import { SNS_ICON } from "@/domains/campaign/snsIcon";
@@ -94,6 +96,15 @@ export function CampaignDetail() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const { data, isLoading, isError } = useCampaign(id);
+  // 취소 안내 토스트는 최상단에서만 띄운다 — 본문을 읽는 동안 떠 있으면 가린다.
+  const [atTop, setAtTop] = useState(() => window.scrollY === 0);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY === 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   if (isLoading) {
     return (
@@ -117,6 +128,22 @@ export function CampaignDetail() {
   return (
     <div className={styles.cdetail}>
       <PageHeader showBack title={data.title} />
+      {/* 스크롤에 따라 언마운트하면 퇴장 애니메이션이 재생될 틈이 없다 —
+          띄울 조건에서는 계속 마운트해 두고 보임 여부만 CSS 로 전환한다. */}
+      {data.hasCancelled && !noticeDismissed && (
+        <Toast
+          message={t("pages.campaignDetail.cancelledNotice")}
+          variant="info"
+          autoDismissMs={0}
+          onDismiss={() => setNoticeDismissed(true)}
+          className={[
+            styles.cancelledToast,
+            atTop ? "" : styles.cancelledToastHidden,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        />
+      )}
       <div
         className={styles.hero}
         style={data.thumbnailUrl ? { backgroundImage: `url(${data.thumbnailUrl})` } : undefined}
@@ -272,11 +299,6 @@ export function CampaignDetail() {
                 ? t("pages.campaignDetail.ctaClosed")
                 : t("pages.campaignDetail.ctaApply")}
           </PrimaryButton>
-        )}
-        {data.hasCancelled && (
-          <p className={styles.cancelledNotice}>
-            {t("pages.campaignDetail.cancelledNotice")}
-          </p>
         )}
       </div>
     </div>

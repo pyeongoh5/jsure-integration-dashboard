@@ -439,6 +439,19 @@ export function Apply() {
     );
   }
 
+  // 참여 제외 캠페인에 선정된 이력은 SNS 와 무관하게 응모 자체를 막는다 — 서버
+  // 가드와 같은 기준이라, 폼을 채우고 제출했다가 거절당하는 일이 없다.
+  if (campaign.data.excluded) {
+    return (
+      <div>
+        <PageHeader showBack />
+        <div style={{ padding: 60, textAlign: "center", color: "#6b7280" }}>
+          {t("pages.campaignDetail.excludedNotice")}
+        </div>
+      </div>
+    );
+  }
+
   const followerByMySns = new Map(
     me.data?.snsAccounts.map((a) => [a.snsType, a.followerCount]) ?? [],
   );
@@ -501,14 +514,13 @@ export function Apply() {
               <ul className={styles.snsPick}>
                 {campaign.data.recruits.map((r) => {
                   const isQualifying = qualifying.includes(r.subType);
-                  const isExcluded = campaign.data.excludedSubTypes.includes(r.subType);
                   const myFollowers = (followerByMySns as Map<CampaignSubType, number>).get(
                     r.subType,
                   );
                   const isSelected = selectedSns.has(r.subType);
                   const isRequired = r.isRequired;
                   const isFull = campaign.data.fullSubTypes.includes(r.subType);
-                  const disabled = !isQualifying || isExcluded || isRequired || isFull; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
+                  const disabled = !isQualifying || isRequired || isFull; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
                   return (
                     <li key={r.subType}>
                       <label
@@ -523,17 +535,12 @@ export function Apply() {
                           />
                           <div className={styles.snsName}>
                             {SNS_LABEL[r.subType]}
-                            {isExcluded && (
-                              <span style={{ marginLeft: 8, color: "#ef4444", fontSize: 11 }}>
-                                {t("pages.apply.excludedTag")}
-                              </span>
-                            )}
-                            {isRequired && !isExcluded && (
+                            {isRequired && (
                               <span style={{ marginLeft: 8, color: "#2563eb", fontSize: 11 }}>
                                 {t("pages.apply.requiredBadge")}
                               </span>
                             )}
-                            {isFull && !isExcluded && (
+                            {isFull && (
                               <span style={{ marginLeft: 8, color: "#6b7280", fontSize: 11 }}>
                                 {t("pages.apply.fullTag")}
                               </span>
@@ -576,7 +583,7 @@ export function Apply() {
                                 )}
                                 {myFollowers === undefined && t("pages.apply.notRegistered")}
                               </span>
-                              {isQualifying && !isExcluded && (
+                              {isQualifying && (
                                 <span className={styles.snsCondOk}> {/* new */}
                                   <i className="fa-solid fa-check" aria-hidden="true" />
                                   {t("pages.apply.qualified")}

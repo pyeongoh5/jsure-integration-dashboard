@@ -23,10 +23,7 @@ import {
 } from "../campaigns/option-capacity";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import {
-  excludedSubTypes,
-  priorSelectionsOnExcluded,
-} from "../campaigns/campaign-exclusion";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 import { parseCampaignProductOptions } from "../common/product-options";
 
 const NEW_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -284,12 +281,6 @@ export class InfluencerCampaignsService {
         bidirectional: false,
       }),
     ]);
-    const recruitedCampaignSubTypes = new Set(
-      row.recruits.map((recruit) => recruit.subType),
-    );
-    const excludedCampaignSubTypes = Array.from(
-      excludedSubTypes(priorSelections),
-    ).filter((subType) => recruitedCampaignSubTypes.has(subType));
 
     // 서브타입·옵션별 슬롯 점유를 집계해, 각자 정원이 찬 서브타입/옵션을 모은다.
     // 선택 서브타입은 여기서 "선택 마감"으로 표시된다.
@@ -343,7 +334,8 @@ export class InfluencerCampaignsService {
         (existing.status !== "CANCELLED" ||
           existing.cancelReasonCategory !== null),
       hasCancelled: existing?.status === "CANCELLED",
-      excludedSubTypes: excludedCampaignSubTypes,
+      // 제외 캠페인 선정 이력이 있으면 SNS 와 무관하게 응모 버튼 자체가 닫힌다.
+      excluded: priorSelections.length > 0,
       fullSubTypes,
       fullOptions,
       publishStartAt: row.publishStartAt ? row.publishStartAt.toISOString() : null,

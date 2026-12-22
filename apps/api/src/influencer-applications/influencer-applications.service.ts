@@ -36,10 +36,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import {
-  excludedSubTypes,
-  priorSelectionsOnExcluded,
-} from "../campaigns/campaign-exclusion";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 import {
   applyImagePrefix,
   SUBMISSION_VIDEO_PREFIX,
@@ -741,15 +738,19 @@ export class InfluencerApplicationsService {
       });
     }
 
-    // 제외 캠페인에 "같은 SNS"로 이미 선정된 이력이 있으면 그 SNS 응모만 차단.
+    // 제외 캠페인에 선정된 이력이 있으면 SNS 와 무관하게 응모 자체를 막는다.
     // 응모만 하고 선정되지 않은(대기·반려·취소) 경우는 응모 허용.
-    const excludedCampaignSubTypes = excludedSubTypes(
-      await priorSelectionsOnExcluded(this.prisma, {
-        campaignId,
-        influencerId,
-        bidirectional: false,
-      }),
-    );
+    const priorSelections = await priorSelectionsOnExcluded(this.prisma, {
+      campaignId,
+      influencerId,
+      bidirectional: false,
+    });
+    if (priorSelections.length > 0) {
+      throw new BadRequestException({
+        code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
+        message: "참여 제외 캠페인에 이미 선정된 이력이 있어 응모할 수 없습니다",
+      });
+    }
 
     if (campaign.category === "SNS") {
       const influencerSns = await this.prisma.influencerSnsAccount.findMany({
@@ -842,17 +843,6 @@ export class InfluencerApplicationsService {
       parseCampaignProductOptions(campaign.productOptions),
       productOptionsInput,
     );
-
-    const blockedByExclusion = subTypes.filter((subType) =>
-      excludedCampaignSubTypes.has(subType),
-    );
-    if (blockedByExclusion.length > 0) {
-      throw new BadRequestException({
-        code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
-        message:
-          "동일 유형의 캠페인에 이미 선정된 이력이 있어 이 SNS 로는 응모할 수 없습니다",
-      });
-    }
 
     // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수다 — 무엇을 올릴지는 캠페인 본문에 적힌다.
     if (campaign.category === "SURVEY" && attachmentsInput.length < 1) {

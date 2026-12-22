@@ -298,7 +298,13 @@ export function CampaignDetail() {
             {t("pages.campaignDetail.forceCancelledNotice")}
           </p>
         )}
-        {!data.hasApplied && ( // 본인이 승인 전에 취소했다면 hasApplied 가 false 라 다시 열린다
+        {/* 참여 제외 캠페인에 선정된 이력이 있으면 응모 버튼 대신 이유를 알려준다. */}
+        {!data.hasApplied && data.excluded && (
+          <p className={styles.blockedNotice}>
+            {t("pages.campaignDetail.excludedNotice")}
+          </p>
+        )}
+        {!data.hasApplied && !data.excluded && ( // 본인이 승인 전에 취소했다면 hasApplied 가 false 라 다시 열린다
           <PrimaryButton disabled={closure.closed} onClick={() => nav(`/campaigns/${data.id}/apply`)}>
             {closure.reason === "full"
               ? t("pages.campaignDetail.ctaFull")

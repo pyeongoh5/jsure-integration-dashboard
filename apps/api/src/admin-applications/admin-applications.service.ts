@@ -317,9 +317,7 @@ export class AdminApplicationsService {
       influencerId: existing.influencerId,
       bidirectional: true,
     });
-    const conflict = priorSelections.find((prior) =>
-      prior.subTypes.some((subType) => existing.subTypes.includes(subType)),
-    );
+    const conflict = priorSelections[0];
     if (conflict) {
       throw new BadRequestException(
         `참여 제외 관계인 "${conflict.campaignTitle}" 캠페인에 이미 선정된 인플루언서라 승인할 수 없습니다`,

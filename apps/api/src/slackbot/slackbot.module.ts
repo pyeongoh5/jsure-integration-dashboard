@@ -3,6 +3,7 @@ import { AdminApplicationsModule } from "../admin-applications/admin-application
 import { SlackAgentService } from "./slack-agent.service";
 import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
+import { SlackbotCorrectionService } from "./slackbot-correction.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 
@@ -18,6 +19,11 @@ import { SlackbotPolicyService } from "./slackbot-policy.service";
   // 어드민 화면 숫자는 화면이 쓰는 함수로 센다 — 같은 집계를 SQL 로 다시 짜면 어긋난다.
   imports: [AdminApplicationsModule],
   controllers: [SlackEventsController, SlackbotMcpController],
-  providers: [SlackbotQueryService, SlackbotPolicyService, SlackAgentService],
+  providers: [
+    SlackbotQueryService,
+    SlackbotPolicyService,
+    SlackbotCorrectionService,
+    SlackAgentService,
+  ],
 })
 export class SlackbotModule {}

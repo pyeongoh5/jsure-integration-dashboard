@@ -1007,3 +1007,29 @@ model BuilderSurveyResponse {
   @@index([surveyId])
   @@map("builder_survey_responses")
 }
+
+/// 봇이 틀린 답을 했다고 사람이 짚어준 기록.
+///
+/// 지적은 그때그때 스레드에서 흩어져 사라진다. 모아 두면 어떤 질문이 반복해서
+/// 틀리는지 보이고, 그게 정책 문서와 지침을 고칠 근거가 된다.
+/// 기대값(expected)은 없을 수 있다 — "그거 틀렸어" 만 올 때도 받아 둔다.
+model SlackbotCorrection {
+  id          String    @id @default(cuid())
+  /// "<channel>:<thread_ts>" — 슬랙에서 원문 대화를 되찾는 열쇠.
+  threadKey   String
+  slackUserId String?
+  /// 틀린 답을 부른 원래 질문. 스레드 맥락이 유실됐으면 비어 있다.
+  question    String
+  /// 봇이 했던 답.
+  answer      String
+  /// 사람이 적어준 지적 원문.
+  correction  String
+  /// 맞는 값이 함께 적혀 있었다면. 없을 수 있다.
+  expected    String?
+  /// 반영을 마친 시각. null 이면 아직 안 본 건.
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([resolvedAt, createdAt])
+  @@map("slackbot_corrections")
+}

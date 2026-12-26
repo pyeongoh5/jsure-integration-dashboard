@@ -3,10 +3,12 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AdminApplicationsService } from "../admin-applications/admin-applications.service";
 import { runScreenCount, screenCountMenu } from "./screen-counts";
+import { SlackbotCorrectionService } from "./slackbot-correction.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import {
   buildInstructions,
+  correctionToolDescription,
   policyToolDescription,
   queryToolDescription,
   runPolicyTool,
@@ -44,6 +46,7 @@ export class SlackAgentService {
     private readonly policy: SlackbotPolicyService,
     private readonly query: SlackbotQueryService,
     private readonly admin: AdminApplicationsService,
+    private readonly corrections: SlackbotCorrectionService,
   ) {
     const apiKey = config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
@@ -62,7 +65,11 @@ export class SlackAgentService {
    * threadKey 가 같으면 직전 대화를 이어받는다. "몇 개야" 다음의 "어떤건지 알려줘"
    * 처럼 앞을 가리키는 질문에 답하려면 맥락이 필요하다.
    */
-  async answer(question: string, threadKey: string): Promise<string> {
+  async answer(
+    question: string,
+    threadKey: string,
+    slackUserId?: string,
+  ): Promise<string> {
     if (!this.anthropic) {
       // 모델을 거치지 않는 경로라 페르소나도 언어 판단도 적용되지 않는다.
       // 읽는 사람이 한국어일지 일본어일지 모르므로 둘 다 적는다.
@@ -99,7 +106,11 @@ export class SlackAgentService {
       messages.push({ role: "assistant", content: response.content });
       messages.push({
         role: "user",
-        content: await this.runTools(response.content),
+        content: await this.runTools(response.content, {
+          threadKey,
+          slackUserId,
+          correction: question,
+        }),
       });
     }
 
@@ -147,6 +158,20 @@ export class SlackAgentService {
         },
       },
       {
+        name: "report_correction",
+        description: correctionToolDescription(),
+        input_schema: {
+          type: "object",
+          properties: {
+            expected: {
+              type: "string",
+              description:
+                "사람이 알려준 맞는 값. 값이 함께 오지 않았으면 넘기지 않는다.",
+            },
+          },
+        },
+      },
+      {
         name: "screen_count",
         description: screenCountToolDescription(screenCountMenu()),
         input_schema: {
@@ -188,6 +213,7 @@ export class SlackAgentService {
 
   private async runTools(
     content: Anthropic.ContentBlock[],
+    context: { threadKey: string; slackUserId?: string; correction: string },
   ): Promise<Anthropic.ToolResultBlockParam[]> {
     const calls = content.filter(
       (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
@@ -196,7 +222,7 @@ export class SlackAgentService {
     return Promise.all(
       calls.map(async (call) => {
         const input = (call.input ?? {}) as Record<string, unknown>;
-        const outcome = await this.runTool(call.name, input);
+        const outcome = await this.runTool(call.name, input, context);
 
         return {
           type: "tool_result" as const,
@@ -211,13 +237,47 @@ export class SlackAgentService {
   private async runTool(
     name: string,
     input: Record<string, unknown>,
+    context: { threadKey: string; slackUserId?: string; correction: string },
   ): Promise<{ text: string; isError?: boolean }> {
     if (name === "policy") return runPolicyTool(this.policy, asText(input.topic));
+    if (name === "report_correction") {
+      return this.recordCorrection(input, context);
+    }
     if (name === "screen_count") {
       this.logger.log(`화면 숫자 조회 :: ${asText(input.name) ?? "(목록)"}`);
       return runScreenCount(this.admin, asText(input.name));
     }
     return runQueryTool(this.query, asText(input.sql));
+  }
+
+  /**
+   * 무엇을 묻고 무엇이라 답했는지는 스레드 기록에서 가져온다 — 모델이 옮겨 적게
+   * 하면 그 과정에서 또 바뀐다. 지적 원문은 지금 들어온 메시지 그대로 쓴다.
+   */
+  private async recordCorrection(
+    input: Record<string, unknown>,
+    context: { threadKey: string; slackUserId?: string; correction: string },
+  ): Promise<{ text: string; isError?: boolean }> {
+    const { question, answer } = this.memory.lastExchange(context.threadKey);
+    try {
+      await this.corrections.record({
+        threadKey: context.threadKey,
+        slackUserId: context.slackUserId,
+        question,
+        answer,
+        correction: context.correction,
+        expected: asText(input.expected),
+      });
+    } catch (error) {
+      this.logger.error(`정정을 기록하지 못했다: ${String(error)}`);
+      return { text: "기록에 실패했다. 사용자에게 그대로 알릴 것.", isError: true };
+    }
+    return {
+      text: [
+        "기록했다. 사용자에게 받았다고 짧게 답할 것.",
+        "그 자리에서 고쳐 답하려 들지 말 것 — 틀린 이유를 모른 채 다시 답하면 또 틀린다.",
+      ].join("\n"),
+    };
   }
 
   private collectText(response: Anthropic.Message): string {

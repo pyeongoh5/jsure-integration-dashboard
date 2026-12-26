@@ -53,3 +53,34 @@ describe("ThreadMemory", () => {
     expect(memory.get("c")).toHaveLength(2);
   });
 });
+
+describe("ThreadMemory.lastExchange", () => {
+  it("정정 기록에 넣을 직전 질문과 답을 돌려준다", () => {
+    const memory = new ThreadMemory();
+    memory.append("C1:1.1", "응모자 관리 몇 건이야", "7,950건이에요.");
+
+    expect(memory.lastExchange("C1:1.1")).toEqual({
+      question: "응모자 관리 몇 건이야",
+      answer: "7,950건이에요.",
+    });
+  });
+
+  it("여러 번 주고받았으면 가장 마지막 것만 본다", () => {
+    const memory = new ThreadMemory();
+    memory.append("C1:1.1", "첫 질문", "첫 답");
+    memory.append("C1:1.1", "둘째 질문", "둘째 답");
+
+    expect(memory.lastExchange("C1:1.1")).toEqual({
+      question: "둘째 질문",
+      answer: "둘째 답",
+    });
+  });
+
+  // 재배포로 맥락이 날아가도 지적 자체는 받아 둬야 한다 — 거절하면 자료가 사라진다.
+  it("맥락이 없으면 빈 문자열을 준다", () => {
+    expect(new ThreadMemory().lastExchange("없는스레드")).toEqual({
+      question: "",
+      answer: "",
+    });
+  });
+});

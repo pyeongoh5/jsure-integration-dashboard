@@ -92,7 +92,7 @@ export class SlackEventsController {
 
     const text = question
       ? await this.agent
-          .answer(question, `${channel}:${threadTs}`)
+          .answer(question, `${channel}:${threadTs}`, event.user)
           .catch(
             (error: unknown) =>
               `답하지 못했습니다: ${error instanceof Error ? error.message : String(error)}`,

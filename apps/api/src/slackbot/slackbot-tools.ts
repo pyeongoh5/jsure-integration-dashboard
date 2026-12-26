@@ -161,6 +161,23 @@ export function policyToolDescription(categoryMenu: string): string {
   ].join("\n");
 }
 
+export function correctionToolDescription(): string {
+  return [
+    "사람이 '그 답은 틀렸다' 고 짚어줬을 때 그 내용을 기록한다.",
+    "",
+    "다음 같은 말이 오면 **반드시** 이 툴을 부른다. 변명하거나 그냥 다시 조회하지 말고 먼저 기록한다.",
+    "- '그건 잘못된 답인 것 같아', '틀렸어', '그 숫자 아니야'",
+    "- 'それは違います', '間違っています'",
+    "- 맞는 값을 함께 알려주는 경우: '245건이야', '実際は22件です'",
+    "",
+    "맞는 값이 없어도 기록한다 — '틀렸다' 는 말만 와도 그 자체가 자료다.",
+    "앞의 질문과 답은 서버가 스레드에서 가져오므로 넘기지 않는다.",
+    "",
+    "기록한 뒤에는 짧게 받았다고만 말한다. 그 자리에서 고쳐 답하려 들지 않는다 —",
+    "틀린 이유를 모른 채 다시 답하면 또 틀린다. 사람이 다시 물으면 그때 조회한다.",
+  ].join("\n");
+}
+
 export function screenCountToolDescription(menu: string): string {
   return [
     "어드민 화면에 찍히는 숫자를 화면이 쓰는 그 함수로 직접 센다.",

@@ -3,7 +3,7 @@ import { AdminApplicationsModule } from "../admin-applications/admin-application
 import { SlackAgentService } from "./slack-agent.service";
 import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
-import { SlackbotCorrectionService } from "./slackbot-correction.service";
+import { SlackbotHistoryService } from "./slackbot-history.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 
@@ -22,7 +22,7 @@ import { SlackbotPolicyService } from "./slackbot-policy.service";
   providers: [
     SlackbotQueryService,
     SlackbotPolicyService,
-    SlackbotCorrectionService,
+    SlackbotHistoryService,
     SlackAgentService,
   ],
 })

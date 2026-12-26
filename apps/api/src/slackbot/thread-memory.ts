@@ -23,17 +23,6 @@ export class ThreadMemory {
     return this.threads.get(key) ?? [];
   }
 
-  /** 정정 기록에 넣을 "무엇을 묻고 무엇이라 답했는지". 없으면 빈 문자열. */
-  lastExchange(key: string): { question: string; answer: string } {
-    const turns = this.get(key);
-    const answer = turns.at(-1);
-    const question = turns.at(-2);
-    return {
-      question: question?.role === "user" ? question.content : "",
-      answer: answer?.role === "assistant" ? answer.content : "",
-    };
-  }
-
   append(key: string, question: string, answer: string): void {
     const turns = [
       ...this.get(key),

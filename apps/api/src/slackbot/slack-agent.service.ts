@@ -3,7 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AdminApplicationsService } from "../admin-applications/admin-applications.service";
 import { runScreenCount, screenCountMenu } from "./screen-counts";
-import { SlackbotCorrectionService } from "./slackbot-correction.service";
+import { SlackbotHistoryService } from "./slackbot-history.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import {
@@ -46,7 +46,7 @@ export class SlackAgentService {
     private readonly policy: SlackbotPolicyService,
     private readonly query: SlackbotQueryService,
     private readonly admin: AdminApplicationsService,
-    private readonly corrections: SlackbotCorrectionService,
+    private readonly history: SlackbotHistoryService,
   ) {
     const apiKey = config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
@@ -100,6 +100,13 @@ export class SlackAgentService {
       if (response.stop_reason !== "tool_use") {
         const text = this.collectText(response) || "알 수 없음.";
         this.memory.append(threadKey, question, text);
+        // 기록이 실패해도 답은 나가야 한다 — 서비스 안에서 삼킨다.
+        await this.history.recordExchange({
+          threadKey,
+          slackUserId,
+          question,
+          answer: text,
+        });
         return text;
       }
 
@@ -251,26 +258,31 @@ export class SlackAgentService {
   }
 
   /**
-   * 무엇을 묻고 무엇이라 답했는지는 스레드 기록에서 가져온다 — 모델이 옮겨 적게
-   * 하면 그 과정에서 또 바뀐다. 지적 원문은 지금 들어온 메시지 그대로 쓴다.
+   * 어느 답에 붙는 지적인지는 DB 에서 찾는다 — 프로세스 메모리에 기대면 재배포 뒤
+   * 들어온 지적이 갈 곳을 잃는다. 지적 원문은 지금 들어온 메시지 그대로 쓴다.
    */
   private async recordCorrection(
     input: Record<string, unknown>,
-    context: { threadKey: string; slackUserId?: string; correction: string },
+    context: { threadKey: string; correction: string },
   ): Promise<{ text: string; isError?: boolean }> {
-    const { question, answer } = this.memory.lastExchange(context.threadKey);
     try {
-      await this.corrections.record({
+      const attached = await this.history.recordCorrection({
         threadKey: context.threadKey,
-        slackUserId: context.slackUserId,
-        question,
-        answer,
         correction: context.correction,
         expected: asText(input.expected),
       });
+      if (!attached) {
+        return {
+          text: "이 스레드에 짚을 답이 없다. 어떤 답이 틀렸는지 되물을 것.",
+          isError: true,
+        };
+      }
     } catch (error) {
       this.logger.error(`정정을 기록하지 못했다: ${String(error)}`);
-      return { text: "기록에 실패했다. 사용자에게 그대로 알릴 것.", isError: true };
+      return {
+        text: "기록에 실패했다. 사용자에게 그대로 알릴 것.",
+        isError: true,
+      };
     }
     return {
       text: [

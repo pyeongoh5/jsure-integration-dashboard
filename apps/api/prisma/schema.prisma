@@ -1008,28 +1008,29 @@ model BuilderSurveyResponse {
   @@map("builder_survey_responses")
 }
 
-/// 봇이 틀린 답을 했다고 사람이 짚어준 기록.
+/// 봇이 주고받은 질문과 답 한 쌍. 사람이 "틀렸다" 고 짚으면 그 행에 표시가 붙는다.
 ///
-/// 지적은 그때그때 스레드에서 흩어져 사라진다. 모아 두면 어떤 질문이 반복해서
-/// 틀리는지 보이고, 그게 정책 문서와 지침을 고칠 근거가 된다.
-/// 기대값(expected)은 없을 수 있다 — "그거 틀렸어" 만 올 때도 받아 둔다.
-model SlackbotCorrection {
+/// 질문을 전부 남기는 이유는 두 가지다. 어떤 걸 묻는지 알아야 무엇을 문서로 옮길지
+/// 정할 수 있고, 정정이 들어왔을 때 어느 질문에 붙는지를 프로세스 메모리가 아니라
+/// 여기서 찾을 수 있다 — 재배포로 스레드 맥락이 날아가도 연결이 끊기지 않는다.
+model SlackbotExchange {
   id          String    @id @default(cuid())
   /// "<channel>:<thread_ts>" — 슬랙에서 원문 대화를 되찾는 열쇠.
   threadKey   String
   slackUserId String?
-  /// 틀린 답을 부른 원래 질문. 스레드 맥락이 유실됐으면 비어 있다.
   question    String
-  /// 봇이 했던 답.
   answer      String
-  /// 사람이 적어준 지적 원문.
-  correction  String
-  /// 맞는 값이 함께 적혀 있었다면. 없을 수 있다.
-  expected    String?
-  /// 반영을 마친 시각. null 이면 아직 안 본 건.
-  resolvedAt  DateTime?
   createdAt   DateTime  @default(now())
 
-  @@index([resolvedAt, createdAt])
-  @@map("slackbot_corrections")
+  /// 사람이 적어준 지적 원문. null 이면 아무도 틀렸다고 하지 않은 답이다.
+  correction   String?
+  /// 맞는 값이 함께 적혀 있었다면. 지적만 오고 값이 없을 수 있다.
+  expected     String?
+  correctedAt  DateTime?
+  /// 반영을 마친 시각. 지적이 있는데 null 이면 아직 안 본 건이다.
+  resolvedAt   DateTime?
+
+  @@index([threadKey, createdAt])
+  @@index([correctedAt, resolvedAt])
+  @@map("slackbot_exchanges")
 }

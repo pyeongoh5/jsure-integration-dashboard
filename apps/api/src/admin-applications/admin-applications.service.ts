@@ -29,6 +29,8 @@ import {
   type CampaignSubType,
   type CancelReasonCategory,
   type CrossPostPlatform,
+  EMPTY_APPLICANT_FILTER,
+  parseSubmissionFilterParams,
   SurveyAnswersSchema,
   SurveyQuestionsSchema,
 } from "@jsure/shared";
@@ -1394,33 +1396,34 @@ export class AdminApplicationsService {
 
   /**
    * 응모자 관리 페이지의 테이블 로우 수와 동일.
-   * CANCELLED/COMPLETED/REVIEW_SUBMITTED 제외 — applicant-filter.sql.ts 의
-   * view-status 규칙이 걸러내는 상태와 같아야 한다(posts 존재 여부로 유추하면
-   * 검토 전환 전에 제출물만 먼저 생기는 케이스에서 어긋난다).
+   *
+   * 목록과 같은 WHERE 를 그대로 쓴다. 조건을 따로 적어두면 view-status 규칙표가
+   * 바뀔 때 배지만 안 따라가 어긋난다 — 검토 배지(pendingReviewCount)에서
+   * 실제로 벌어졌던 문제라 같은 패턴으로 맞춘다.
    */
   async appliedCount(): Promise<{ count: number }> {
-    const count = await this.prisma.campaignApplication.count({
-      where: {
-        status: { notIn: ["CANCELLED", "COMPLETED", "REVIEW_SUBMITTED"] },
-      },
-    });
-    return { count };
+    const where = buildApplicantWhereSql(EMPTY_APPLICANT_FILTER);
+    const rows = await this.prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT COUNT(*)::bigint AS count ${APPLICANT_FROM_SQL}
+      WHERE ${where}
+    `;
+    return { count: Number(rows[0]?.count ?? 0) };
   }
 
   /**
-   * 검토 페이지의 테이블 로우 수와 동일. 정산 흐름에 들어간 응모는 제외.
-   * submission-filter.sql.ts 와 같이 강제 취소(CANCELLED) 건도 제외한다 —
-   * 제출물이 남아 있어도 검수 대상이 아니기 때문.
+   * 검토 페이지의 테이블 로우 수와 동일.
+   *
+   * 목록과 같은 WHERE 를 그대로 쓴다. 조건을 따로 적어두면 한쪽만 바뀌어 배지와
+   * 화면이 어긋나는데, 실제로 벌어졌다 — 배지 114 / 목록 111. 취소된 응모를
+   * 배지만 세고, 검수 상태가 PENDING·REJECTED 인 정산 진입분을 목록만 세고 있었다.
    */
   async pendingReviewCount(): Promise<{ count: number }> {
-    const count = await this.prisma.campaignApplication.count({
-      where: {
-        posts: { some: {} },
-        settlement: null,
-        status: { not: "CANCELLED" },
-      },
-    });
-    return { count };
+    const where = buildSubmissionWhereSql(parseSubmissionFilterParams({}));
+    const rows = await this.prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT COUNT(*)::bigint AS count ${SUBMISSION_FROM_SQL}
+      WHERE ${where}
+    `;
+    return { count: Number(rows[0]?.count ?? 0) };
   }
 
   /** PENDING Settlement 들을 COMPLETED 로. ids 가 비어있으면 모든 PENDING 대상. */

@@ -23,7 +23,7 @@ import {
 } from "@/domains/application";
 import { extractApiErrorMessage } from "@/lib/api";
 import { ScrollTable, SnsHandleCell } from "@/components/composites";
-import { FilterChipBar } from "@/components/composites/FilterChip";
+import { FilterChipBar, SingleSelectFilterChip } from "@/components/composites/FilterChip";
 import { Button } from "@/components/ui";
 import styles from "./Payouts.module.css";
 
@@ -479,36 +479,6 @@ export function Payouts() {
               onChange={(e) => setMonth(e.target.value)}
             />
           </label>
-          <select
-            className={styles.monthInput}
-            value={categoryFilter ?? ""}
-            onChange={(event) => {
-              const value = event.target.value;
-              setCategoryFilter(value === "" ? null : (value as CampaignCategory));
-            }}
-            aria-label={t("pages.payouts.categoryFilterAria")}
-          >
-            <option value="">{t("pages.payouts.allCategories")}</option>
-            {CATEGORY_FILTER_OPTIONS.map((option) => (
-              <option key={option.key} value={option.key}>
-                {t(option.label)}
-              </option>
-            ))}
-          </select>
-          {/* new */}
-          <select
-            className={styles.monthInput}
-            value={bankCountryFilter ?? ""}
-            onChange={(event) => {
-              const value = event.target.value;
-              setBankCountryFilter(value === "" ? null : (value as "JP" | "KR"));
-            }}
-            aria-label={t("pages.payouts.bankCountryFilterAria")}
-          >
-            <option value="">{t("pages.payouts.allBankCountries")}</option>
-            <option value="JP">{t(BANK_COUNTRY_LABEL_KEY.JP)}</option>
-            <option value="KR">{t(BANK_COUNTRY_LABEL_KEY.KR)}</option>
-          </select>
           <Button
             variant="success"
             size="md"
@@ -542,6 +512,29 @@ export function Payouts() {
             onCampaignChange={setCampaignId}
             popoverTitle={t("pages.payouts.campaignPopoverTitle")}
             emptyMessage={t("pages.payouts.campaignPopoverEmpty")}
+          />
+          <SingleSelectFilterChip
+            emptyLabel={t("domains.application.applicants.categoryFilter.chipEmpty")}
+            labelPrefix={t("domains.application.applicants.categoryFilter.prefix")}
+            popoverTitle={t("domains.application.applicants.categoryFilter.title")}
+            options={CATEGORY_FILTER_OPTIONS.map((option) => ({
+              key: option.key,
+              label: t(option.label),
+            }))}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+          />
+          {/* new */}
+          <SingleSelectFilterChip
+            emptyLabel={t("pages.payouts.bankCountryFilter.chipEmpty")}
+            labelPrefix={t("pages.payouts.bankCountryFilter.prefix")}
+            popoverTitle={t("pages.payouts.bankCountryFilter.title")}
+            options={(["JP", "KR"] as const).map((country) => ({
+              key: country,
+              label: t(BANK_COUNTRY_LABEL_KEY[country]),
+            }))}
+            value={bankCountryFilter}
+            onChange={setBankCountryFilter}
           />
         </FilterChipBar>
       </div>

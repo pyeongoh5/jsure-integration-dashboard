@@ -4716,12 +4716,12 @@ export const adminMessages = {
         en: "Shows items whose insights were submitted in the selected month.",
         ja: "選択した月内にインサイトが提出された件が表示されます。",
       },
-      categoryFilterAria: { ko: "카테고리 필터", en: "Category filter", ja: "カテゴリーフィルター" },
-      allCategories: { ko: "전체 카테고리", en: "All categories", ja: "すべてのカテゴリー" },
       // new
-      bankCountryFilterAria: { ko: "계좌 국가 필터", en: "Bank country filter", ja: "口座国フィルター" },
-      // new
-      allBankCountries: { ko: "전체 국가", en: "All countries", ja: "すべての国" },
+      bankCountryFilter: {
+        chipEmpty: { ko: "+ 국가", en: "+ Country", ja: "+ 国" },
+        prefix: { ko: "국가", en: "Country", ja: "国" },
+        title: { ko: "계좌 국가 선택", en: "Select bank country", ja: "口座国選択" },
+      },
       campaignPopoverTitle: {
         ko: "캠페인 선택 (이 달 정산 대상)",
         en: "Select campaign (settlements this month)",

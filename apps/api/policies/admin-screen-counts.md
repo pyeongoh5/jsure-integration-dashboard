@@ -24,29 +24,37 @@ WHERE a.status NOT IN ('CANCELLED', 'COMPLETED')
 
 `status = 'APPLIED'` 로 세면 한참 작은 수가 나온다. 이 둘을 바꿔 쓰면 안 된다.
 
-## 검토 배지
+## 검토
 
-**제출물이 있고 아직 정산에 들어가지 않은 응모의 수.**
+**제출물이 있고 아직 검토 화면에 남아 있는 응모의 수.**
 
 ```sql
 SELECT count(*) FROM campaign_applications a
 WHERE EXISTS (
     SELECT 1 FROM submitted_posts p WHERE p.application_id = a.id
   )
-  AND NOT EXISTS (
-    SELECT 1 FROM settlements s WHERE s.application_id = a.id
+  AND a.status <> 'CANCELLED'
+  AND (
+    a.submission_review_status IN ('PENDING', 'REJECTED')
+    OR (
+      a.submission_review_status = 'APPROVED'
+      AND NOT EXISTS (
+        SELECT 1 FROM settlements s WHERE s.application_id = a.id
+      )
+    )
   );
 ```
 
-두 가지를 주의한다.
+정산 유무가 **검수 상태에 따라서만** 걸린다. 승인된 건은 정산이 생기면 화면에서
+빠지지만, 검토 대기·반려 건은 정산이 있어도 남는다. "정산이 없는 건" 으로 단순화하면
+숫자가 어긋난다.
 
-**세는 단위가 응모다.** 투고물(`submitted_posts`) 행이 아니다. 한 응모에 게시물이
+**세는 단위는 응모다.** 투고물(`submitted_posts`) 행이 아니다. 한 응모에 게시물이
 여러 건 달릴 수 있어 투고물을 세면 수가 크게 부풀려진다.
 
-**`submission_review_status` 를 쓰지 않는다.** 그 값이 `PENDING` 이어도 이미 정산에
-들어갔으면 화면에서는 빠진다. 검토 배지의 기준은 정산 유무다.
+**강제 취소 건은 뺀다.** 취소해도 제출물은 남지만 검수 대상이 아니다.
 
-## 두 배지는 겹치지 않는다
+## 두 숫자는 겹치지 않는다
 
 제출물 유무로 갈린다 — 없으면 응모자 관리, 있으면 검토. 더해서 "전체 처리 대기"
 같은 하나의 숫자로 만들지 않는다.

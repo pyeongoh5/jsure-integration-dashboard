@@ -29,6 +29,7 @@ import {
   type CampaignSubType,
   type CancelReasonCategory,
   type CrossPostPlatform,
+  parseSubmissionFilterParams,
   SurveyAnswersSchema,
   SurveyQuestionsSchema,
 } from "@jsure/shared";
@@ -1407,12 +1408,20 @@ export class AdminApplicationsService {
     return { count };
   }
 
-  /** 검토 페이지의 테이블 로우 수와 동일. 정산 흐름에 들어간 응모는 제외. */
+  /**
+   * 검토 페이지의 테이블 로우 수와 동일.
+   *
+   * 목록과 같은 WHERE 를 그대로 쓴다. 조건을 따로 적어두면 한쪽만 바뀌어 배지와
+   * 화면이 어긋나는데, 실제로 벌어졌다 — 배지 114 / 목록 111. 취소된 응모를
+   * 배지만 세고, 검수 상태가 PENDING·REJECTED 인 정산 진입분을 목록만 세고 있었다.
+   */
   async pendingReviewCount(): Promise<{ count: number }> {
-    const count = await this.prisma.campaignApplication.count({
-      where: { posts: { some: {} }, settlement: null },
-    });
-    return { count };
+    const where = buildSubmissionWhereSql(parseSubmissionFilterParams({}));
+    const rows = await this.prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT COUNT(*)::bigint AS count ${SUBMISSION_FROM_SQL}
+      WHERE ${where}
+    `;
+    return { count: Number(rows[0]?.count ?? 0) };
   }
 
   /** PENDING Settlement 들을 COMPLETED 로. ids 가 비어있으면 모든 PENDING 대상. */

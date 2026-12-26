@@ -10,6 +10,7 @@ import {
   runPolicyTool,
   runQueryTool,
   SLACK_FORMAT_NOTE,
+  SLACK_PERSONA,
 } from "./slackbot-tools";
 import { ThreadMemory } from "./thread-memory";
 
@@ -59,7 +60,8 @@ export class SlackAgentService {
    */
   async answer(question: string, threadKey: string): Promise<string> {
     if (!this.anthropic) {
-      return "지금은 답할 수 없습니다. 관리자에게 문의해 주세요.";
+      // 모델을 거치지 않는 경로라 페르소나가 적용되지 않는다. 여기서 직접 맞춘다.
+      return "지금은 퐁이가 답할 수 없어요. 관리자에게 알려 주세요.";
     }
 
     const messages: Anthropic.MessageParam[] = [
@@ -73,7 +75,7 @@ export class SlackAgentService {
         max_tokens: MAX_TOKENS,
         system: buildInstructions(
           this.policy.categoryMenu(),
-          SLACK_FORMAT_NOTE,
+          SLACK_PERSONA + SLACK_FORMAT_NOTE,
         ),
         tools: this.toolDefinitions(),
         messages,
@@ -93,7 +95,7 @@ export class SlackAgentService {
     }
 
     this.logger.warn(`툴 왕복 ${MAX_TURNS}회를 넘겨 중단했다: ${question}`);
-    return "알 수 없음 — 조회가 끝나지 않았습니다. 질문을 조금 좁혀서 다시 물어봐 주세요.";
+    return "퐁이가 찾다가 길을 잃었어요. 질문을 조금 좁혀서 다시 물어봐 주세요.";
   }
 
   private toolDefinitions(): Anthropic.Tool[] {

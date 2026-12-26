@@ -20,6 +20,7 @@
     "seed:line-templates": "ts-node -T prisma/seeds/line-templates.seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-s3": "^3.1057.0",
     "@aws-sdk/s3-request-presigner": "^3.1057.0",
     "@jsure/shared": "workspace:*",

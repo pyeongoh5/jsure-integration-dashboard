@@ -1,16 +1,20 @@
 import { Module } from "@nestjs/common";
+import { SlackAgentService } from "./slack-agent.service";
+import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 
 /**
- * 슬랙봇용 MCP 서버.
+ * 운영 데이터 질의응답. 입구가 둘이고 뒤는 같다.
+ * - /api/slack/events : 슬랙 봇(@pongyi) — 모델 호출까지 우리가 한다
+ * - /api/mcp          : MCP 서버 — Claude Desktop·Claude Code 가 붙는다
  *
  * PrismaModule 을 쓰지 않는다 — 앱 런타임 롤이 아니라 읽기 전용 slackbot_ro 로
  * 붙어야 하므로 SlackbotQueryService 가 자기 클라이언트를 따로 만든다.
  */
 @Module({
-  controllers: [SlackbotMcpController],
-  providers: [SlackbotQueryService, SlackbotPolicyService],
+  controllers: [SlackEventsController, SlackbotMcpController],
+  providers: [SlackbotQueryService, SlackbotPolicyService, SlackAgentService],
 })
 export class SlackbotModule {}

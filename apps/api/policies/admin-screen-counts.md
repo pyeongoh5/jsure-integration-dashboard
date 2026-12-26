@@ -54,6 +54,44 @@ WHERE EXISTS (
 
 **강제 취소 건은 뺀다.** 취소해도 제출물은 남지만 검수 대상이 아니다.
 
+## 검토 화면의 상태 필터
+
+상태 칩을 걸어도 위의 기본 조건(제출물 있음 + 취소 아님)은 그대로 남는다.
+거기에 아래 규칙 하나가 더해질 뿐이다.
+
+| 화면 상태 | 추가 조건 |
+|---|---|
+| 검토 대기 | `submission_review_status = 'PENDING'` |
+| 반려 | `REJECTED` 이고 인사이트 미제출 게시물이 있음 |
+| 반려(되돌릴 수 없음) | `REJECTED` 이고 모든 게시물 인사이트 제출됨 |
+| 인사이트 대기 | `APPROVED` + 인사이트 미제출 있음 + 정산 없음 |
+| 인사이트 제출됨 | `APPROVED` + 모든 인사이트 제출 + 정산 없음 |
+
+예: "검토 대기" 칩을 건 화면의 숫자는
+
+```sql
+SELECT count(*) FROM campaign_applications a
+WHERE EXISTS (SELECT 1 FROM submitted_posts p WHERE p.application_id = a.id)
+  AND a.status <> 'CANCELLED'
+  AND a.submission_review_status = 'PENDING';
+```
+
+## 함정 — submission_review_status 만으로 세지 않는다
+
+**이 컬럼의 기본값이 `PENDING` 이다.** 응모가 만들어지는 순간부터 그 값이고,
+투고물을 한 건도 올리지 않은 응모까지 전부 `PENDING` 이다. 그냥 세면 수천 건이 나온다.
+
+실제로 "투고 검토가 필요한 건" 을 묻는 질문에 이렇게 갈렸다:
+
+| 센 방식 | 결과 |
+|---|---|
+| `submission_review_status = 'PENDING'` 만 | 8,163 — **전부 틀림** |
+| 제출물 존재까지 더함 | 24 — 취소 건이 섞임 |
+| 제출물 존재 + 취소 제외 | **22 — 화면과 같음** |
+
+`submission_review_status` 는 항상 **제출물 존재**, **취소 제외** 와 함께 쓴다.
+둘 중 하나라도 빠지면 틀린 숫자가 나온다.
+
 ## 두 숫자는 겹치지 않는다
 
 제출물 유무로 갈린다 — 없으면 응모자 관리, 있으면 검토. 더해서 "전체 처리 대기"

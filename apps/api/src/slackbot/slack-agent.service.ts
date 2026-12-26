@@ -64,8 +64,12 @@ export class SlackAgentService {
    */
   async answer(question: string, threadKey: string): Promise<string> {
     if (!this.anthropic) {
-      // 모델을 거치지 않는 경로라 페르소나가 적용되지 않는다. 여기서 직접 맞춘다.
-      return "지금은 퐁이가 답할 수 없어요. 관리자에게 알려 주세요.";
+      // 모델을 거치지 않는 경로라 페르소나도 언어 판단도 적용되지 않는다.
+      // 읽는 사람이 한국어일지 일본어일지 모르므로 둘 다 적는다.
+      return [
+        "지금은 퐁이가 답할 수 없어요. 관리자에게 알려 주세요.",
+        "今はポンイがお答えできません。管理者にお知らせください。",
+      ].join("\n");
     }
 
     const messages: Anthropic.MessageParam[] = [
@@ -100,7 +104,10 @@ export class SlackAgentService {
     }
 
     this.logger.warn(`툴 왕복 ${MAX_TURNS}회를 넘겨 중단했다: ${question}`);
-    return "퐁이가 찾다가 길을 잃었어요. 질문을 조금 좁혀서 다시 물어봐 주세요.";
+    return [
+      "퐁이가 찾다가 길을 잃었어요. 질문을 조금 좁혀서 다시 물어봐 주세요.",
+      "ポンイが探している途中で迷子になりました。質問を少し絞ってもう一度聞いてください。",
+    ].join("\n");
   }
 
   /**

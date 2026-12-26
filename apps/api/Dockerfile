@@ -25,6 +25,9 @@ COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
 COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
+# 봇이 업무 규칙을 읽는 원본. webpack 번들에 들어가지 않아 따로 복사해야 한다 —
+# 빠뜨리면 운영에서만 "등록된 정책이 없다" 고 답한다.
+COPY --from=builder /app/apps/api/policies ./apps/api/policies
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 
 WORKDIR /app/apps/api

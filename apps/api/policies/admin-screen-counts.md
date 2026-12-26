@@ -13,14 +13,14 @@ keywords: 응모자 관리, 검토, 배지, 사이드바, 숫자, 건수, 몇 �
 
 ```sql
 SELECT count(*) FROM campaign_applications a
-JOIN campaigns c ON c.id = a."campaignId"
+JOIN campaigns c ON c.id = a.campaign_id
 WHERE
   -- 승인대기
   a.status = 'APPLIED'
   -- 승인·배송전 (배송 있는 카테고리, 미수령)
-  OR (a.status = 'APPROVED' AND c.category <> 'FAKE_PURCHASE' AND a."receivedAt" IS NULL)
+  OR (a.status = 'APPROVED' AND c.category <> 'FAKE_PURCHASE' AND a.received_at IS NULL)
   -- 배송중 (미수령)
-  OR (a.status = 'SHIPPED' AND c.category <> 'FAKE_PURCHASE' AND a."receivedAt" IS NULL);
+  OR (a.status = 'SHIPPED' AND c.category <> 'FAKE_PURCHASE' AND a.received_at IS NULL);
 ```
 
 응모자 관리 **목록의 total(7,950)과는 다른 숫자다.** 목록은 승인대기부터 반려까지

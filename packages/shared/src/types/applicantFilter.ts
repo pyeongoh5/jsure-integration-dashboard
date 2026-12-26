@@ -24,6 +24,13 @@ export const ApplicantViewStatusSchema = z.enum([
 ]);
 export type ApplicantViewStatus = z.infer<typeof ApplicantViewStatusSchema>;
 
+/**
+ * 어드민이 지금 버튼을 눌러야 넘어가는 상태 — 나머지(수령/투고/주문/리뷰 대기, 반려)는
+ * 응모자 쪽 행동을 기다리거나 이미 종료된 건이라 어드민 액션이 없다.
+ */
+export const APPLICANT_ACTION_REQUIRED_VIEW_STATUSES: readonly ApplicantViewStatus[] =
+  ["APPLIED", "PRE_SHIP", "SHIPPING"];
+
 export type ApplicantViewStatusRule = {
   viewStatus: ApplicantViewStatus;
   /** 캠페인 카테고리 조건. */

@@ -9,19 +9,27 @@ keywords: 응모자 관리, 검토, 배지, 사이드바, 숫자, 건수, 몇 �
 
 ## 응모자 관리 배지
 
-**검토 제출·정산 완료·취소를 제외한, 응모자 관리 목록에 노출되는 응모의 수.**
+**어드민이 지금 처리해야 하는 응모의 수 — 응모자 관리 목록 전체(7,950건)가 아니다.**
 
 ```sql
 SELECT count(*) FROM campaign_applications a
-WHERE a.status NOT IN ('CANCELLED', 'COMPLETED', 'REVIEW_SUBMITTED');
+JOIN campaigns c ON c.id = a."campaignId"
+WHERE
+  -- 승인대기
+  a.status = 'APPLIED'
+  -- 승인·배송전 (배송 있는 카테고리, 미수령)
+  OR (a.status = 'APPROVED' AND c.category <> 'FAKE_PURCHASE' AND a."receivedAt" IS NULL)
+  -- 배송중 (미수령)
+  OR (a.status = 'SHIPPED' AND c.category <> 'FAKE_PURCHASE' AND a."receivedAt" IS NULL);
 ```
 
-`APPLIED` 만 세는 것이 **아니다.** 승인·발송·배송완료·주문제출까지 전부 들어간다.
+응모자 관리 **목록의 total(7,950)과는 다른 숫자다.** 목록은 승인대기부터 반려까지
+8개 view-status 전부를 노출하는데, 그중 수령대기·투고대기·주문대기·리뷰대기·반려는
+응모자(인플루언서) 쪽이 다음 행동을 해야 넘어가거나 이미 종료된 상태라 어드민이
+지금 누를 버튼이 없다. 배지는 그 3개(승인대기/승인·배송전/배송중)만 센다.
 
-`status = 'APPLIED'` 로 세면 한참 작은 수가 나온다. 이 둘을 바꿔 쓰면 안 된다.
-
-제출물(`submitted_posts`) 존재 여부로 거르지 않는다 — 검토 전환(`REVIEW_SUBMITTED`)
-전에 제출물만 먼저 생기는 케이스가 있어, `NOT EXISTS` 로 세면 목록보다 적게 나온다.
+`status = 'APPLIED'` 만 세면 안 되고, 목록 total(위 '두 숫자는 겹치지 않는다'의
+응모자 관리 쪽)과도 혼동하면 안 된다 — 셋 다 다른 숫자다.
 
 ## 검토
 

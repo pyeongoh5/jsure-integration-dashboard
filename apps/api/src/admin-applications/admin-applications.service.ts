@@ -29,6 +29,7 @@ import {
   type CampaignSubType,
   type CancelReasonCategory,
   type CrossPostPlatform,
+  APPLICANT_ACTION_REQUIRED_VIEW_STATUSES,
   EMPTY_APPLICANT_FILTER,
   parseSubmissionFilterParams,
   SurveyAnswersSchema,
@@ -1395,14 +1396,17 @@ export class AdminApplicationsService {
   }
 
   /**
-   * 응모자 관리 페이지의 테이블 로우 수와 동일.
-   *
-   * 목록과 같은 WHERE 를 그대로 쓴다. 조건을 따로 적어두면 view-status 규칙표가
-   * 바뀔 때 배지만 안 따라가 어긋난다 — 검토 배지(pendingReviewCount)에서
-   * 실제로 벌어졌던 문제라 같은 패턴으로 맞춘다.
+   * 어드민이 지금 처리해야 하는 응모 수 — 응모자 관리 목록 전체(7,950건 같은 수)가
+   * 아니라 승인대기·승인·배송전·배송중 3개 view-status 만 센다. 나머지는 응모자 쪽
+   * 행동을 기다리거나 이미 종료된 건이라 사이드바 배지 의미(지금 처리할 일이 몇 건인가)에
+   * 안 맞는다. 목록과 같은 WHERE 빌더(buildApplicantWhereSql)를 그대로 써서
+   * view-status 규칙표가 바뀌어도 같이 움직인다.
    */
   async appliedCount(): Promise<{ count: number }> {
-    const where = buildApplicantWhereSql(EMPTY_APPLICANT_FILTER);
+    const where = buildApplicantWhereSql({
+      ...EMPTY_APPLICANT_FILTER,
+      viewStatuses: [...APPLICANT_ACTION_REQUIRED_VIEW_STATUSES],
+    });
     const rows = await this.prisma.$queryRaw<{ count: bigint }[]>`
       SELECT COUNT(*)::bigint AS count ${APPLICANT_FROM_SQL}
       WHERE ${where}

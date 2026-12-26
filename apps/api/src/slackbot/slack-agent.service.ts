@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AdminApplicationsService } from "../admin-applications/admin-applications.service";
+import { parseExplicitCorrection } from "./explicit-correction";
 import { runScreenCount, screenCountMenu } from "./screen-counts";
 import { SlackbotHistoryService } from "./slackbot-history.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
@@ -78,6 +79,11 @@ export class SlackAgentService {
         "今はポンイがお答えできません。管理者にお知らせください。",
       ].join("\n");
     }
+
+    // "정정 ..." 은 모델을 거치지 않는다. 사람이 확실히 남기려고 쓰는 말이라
+    // 판정이 흔들릴 여지를 두지 않는다 — 토큰도 들지 않는다.
+    const explicit = parseExplicitCorrection(question);
+    if (explicit) return this.saveExplicitCorrection(threadKey, explicit);
 
     const messages: Anthropic.MessageParam[] = [
       ...this.memory.get(threadKey),
@@ -255,6 +261,34 @@ export class SlackAgentService {
       return runScreenCount(this.admin, asText(input.name));
     }
     return runQueryTool(this.query, asText(input.sql));
+  }
+
+  private async saveExplicitCorrection(
+    threadKey: string,
+    correction: string,
+  ): Promise<string> {
+    try {
+      const attached = await this.history.recordCorrection({
+        threadKey,
+        correction,
+      });
+      if (!attached) {
+        return [
+          "이 스레드에는 아직 퐁이가 한 답이 없어요. 어떤 답이 틀렸는지 알려주세요.",
+          "このスレッドにはまだポンイの回答がありません。どの回答が違うか教えてください。",
+        ].join("\n");
+      }
+    } catch (error) {
+      this.logger.error(`정정을 기록하지 못했다: ${String(error)}`);
+      return [
+        "기록에 실패했어요. 관리자에게 알려 주세요.",
+        "記録に失敗しました。管理者にお知らせください。",
+      ].join("\n");
+    }
+    return [
+      "기록했어요. 확인해서 고칠게요.",
+      "記録しました。確認して直します。",
+    ].join("\n");
   }
 
   /**

@@ -1,7 +1,13 @@
+import type { ApplicationStatus } from "@jsure/shared";
 import { dropSupersededCancellations } from "./superseded-cancellations";
 
-const row = (id: string, campaignId: string, status: string) =>
-  ({ id, campaignId, status }) as never;
+// as never 로 캐스트하면 제네릭 T 까지 never 로 추론돼 반환값에서 .id 를 못 읽는다.
+// 실제 타입을 주면 캐스트 없이 통과하고, 잘못된 status 문자열도 컴파일에서 걸린다.
+const row = (id: string, campaignId: string, status: ApplicationStatus) => ({
+  id,
+  campaignId,
+  status,
+});
 
 describe("dropSupersededCancellations", () => {
   it("재응모한 캠페인의 취소 행은 뺀다", () => {

@@ -68,18 +68,19 @@ export class SlackAgentService {
       ...this.memory.get(threadKey),
       { role: "user", content: question },
     ];
+    // 루프를 돌아도 글자 하나 달라지지 않아야 캐시가 맞는다. 밖에서 한 번만 만든다.
+    const system = this.systemPrompt();
+    const tools = this.toolDefinitions();
 
     for (let turn = 0; turn < MAX_TURNS; turn += 1) {
       const response = await this.anthropic.messages.create({
         model: MODEL,
         max_tokens: MAX_TOKENS,
-        system: buildInstructions(
-          this.policy.categoryMenu(),
-          SLACK_PERSONA + SLACK_FORMAT_NOTE,
-        ),
-        tools: this.toolDefinitions(),
+        system,
+        tools,
         messages,
       });
+      this.logUsage(response.usage);
 
       if (response.stop_reason !== "tool_use") {
         const text = this.collectText(response) || "알 수 없음.";
@@ -96,6 +97,26 @@ export class SlackAgentService {
 
     this.logger.warn(`툴 왕복 ${MAX_TURNS}회를 넘겨 중단했다: ${question}`);
     return "퐁이가 찾다가 길을 잃었어요. 질문을 조금 좁혀서 다시 물어봐 주세요.";
+  }
+
+  /**
+   * 지침과 툴 정의는 질문이 달라져도 똑같다. 그런데 툴 왕복마다 통째로 다시 올라가고,
+   * query 툴 설명에는 뷰 9개의 스키마가 통으로 들어 있어 여기가 입력 토큰의 대부분이다.
+   *
+   * 마지막 툴에 캐시 지점을 찍으면 그 앞(지침 + 툴 전체)이 한 덩어리로 캐시된다.
+   * 첫 호출은 1.25배로 쓰고 이어지는 왕복은 0.1배로 읽는다 — 6왕복 기준 약 70% 절감.
+   * 질문 사이 간격이 멀어 캐시가 식어도 손해는 첫 호출의 0.25배뿐이다.
+   */
+  private systemPrompt(): Anthropic.TextBlockParam[] {
+    return [
+      {
+        type: "text",
+        text: buildInstructions(
+          this.policy.categoryMenu(),
+          SLACK_PERSONA + SLACK_FORMAT_NOTE,
+        ),
+      },
+    ];
   }
 
   private toolDefinitions(): Anthropic.Tool[] {
@@ -128,8 +149,17 @@ export class SlackAgentService {
           },
           required: ["sql"],
         },
+        cache_control: { type: "ephemeral" },
       },
     ];
+  }
+
+  /** 캐시가 실제로 맞고 있는지 확인할 수 있어야 한다 — 안 맞으면 조용히 비싸진다. */
+  private logUsage(usage: Anthropic.Usage): void {
+    this.logger.log(
+      `토큰 입력 ${usage.input_tokens} / 캐시 기록 ${usage.cache_creation_input_tokens ?? 0}` +
+        ` / 캐시 적중 ${usage.cache_read_input_tokens ?? 0} / 출력 ${usage.output_tokens}`,
+    );
   }
 
   private async runTools(

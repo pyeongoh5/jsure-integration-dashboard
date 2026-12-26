@@ -24,6 +24,7 @@ import { LineTemplatesModule } from "./line-templates/line-templates.module";
 import { LineMessagingModule } from "./influencer-auth/line-messaging.module";
 import { AdminMeModule } from "./admin-me/admin-me.module";
 import { BuilderSurveysModule } from "./builder-surveys/builder-surveys.module";
+import { SlackbotModule } from "./slackbot/slackbot.module";
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { BuilderSurveysModule } from "./builder-surveys/builder-surveys.module";
     LineTemplatesModule,
     AdminMeModule,
     BuilderSurveysModule,
+    SlackbotModule,
   ],
 })
 export class AppModule {}

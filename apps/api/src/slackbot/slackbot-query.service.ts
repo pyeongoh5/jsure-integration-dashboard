@@ -10,6 +10,11 @@ import { capRows, toJsonSafe, type CappedRows } from "./cap-rows";
 
 export type QueryResult = CappedRows;
 
+/** 로그 한 줄에 들어가도록 줄바꿈과 연속 공백을 접는다. */
+function oneLine(sql: string): string {
+  return sql.replace(/\s+/g, " ").trim();
+}
+
 /**
  * 슬랙봇 전용 읽기 연결.
  *
@@ -68,8 +73,22 @@ export class SlackbotQueryService implements OnModuleInit, OnModuleDestroy {
       throw new Error("슬랙봇 조회가 설정되지 않았다(SLACKBOT_DATABASE_URL).");
     }
 
-    const raw = await this.client.$queryRawUnsafe<unknown[]>(sql);
-    return capRows((toJsonSafe(raw) as unknown[]) ?? []);
+    // 답에서 과정을 숨기는 것과 서버에 기록을 남기는 것은 별개다. 숫자가 틀렸을 때
+    // 무슨 질의가 돌았는지 모르면 원인을 못 찾는다 — 실제로 못 찾아서 애먹었다.
+    const startedAt = Date.now();
+    let raw: unknown[];
+    try {
+      raw = await this.client.$queryRawUnsafe<unknown[]>(sql);
+    } catch (error) {
+      // 실패한 질의야말로 봐야 한다 — 모델이 고쳐 쓰며 맴돌면 여기만 반복해서 찍힌다.
+      this.logger.warn(`질의 실패 :: ${oneLine(sql)} :: ${String(error)}`);
+      throw error;
+    }
+    const result = capRows((toJsonSafe(raw) as unknown[]) ?? []);
+    this.logger.log(
+      `질의 ${result.rowCount}행 ${Date.now() - startedAt}ms :: ${oneLine(sql)}`,
+    );
+    return result;
   }
 
   /** botview 의 뷰·컬럼·주석을 읽어 사람이 읽을 수 있는 스키마 문서로 만든다. */

@@ -1,6 +1,7 @@
 import {
   Controller,
   Headers,
+  Logger,
   HttpCode,
   Post,
   RawBodyRequest,
@@ -38,6 +39,8 @@ type SlackEnvelope = {
  */
 @Controller("slack")
 export class SlackEventsController {
+  private readonly logger = new Logger(SlackEventsController.name);
+
   constructor(
     private readonly config: ConfigService,
     private readonly agent: SlackAgentService,
@@ -83,6 +86,8 @@ export class SlackEventsController {
     if (!channel) return;
 
     const question = stripMentions(event.text ?? "");
+    // 로그에서 질의·토큰과 묶어 보려면 어떤 질문이었는지가 있어야 한다.
+    this.logger.log(`질문 :: ${question}`);
     const threadTs = event.thread_ts ?? event.ts;
 
     const text = question

@@ -214,6 +214,7 @@ export class SlackAgentService {
   ): Promise<{ text: string; isError?: boolean }> {
     if (name === "policy") return runPolicyTool(this.policy, asText(input.topic));
     if (name === "screen_count") {
+      this.logger.log(`화면 숫자 조회 :: ${asText(input.name) ?? "(목록)"}`);
       return runScreenCount(this.admin, asText(input.name));
     }
     return runQueryTool(this.query, asText(input.sql));

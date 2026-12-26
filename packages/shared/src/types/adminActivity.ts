@@ -49,6 +49,9 @@ export const AdminActivityActionSchema = z.enum([
   "INFLUENCER_FLAG_SET",
   "INFLUENCER_FLAG_CLEAR",
   "INFLUENCER_TAGS_UPDATE",
+  // 어드민이 상세 팝업에서 회원 프로필을 대리 수정. 바뀐 필드명만 metadata 에
+  // 남긴다 — 값은 PII 라서 로그에 싣지 않는다.
+  "INFLUENCER_PROFILE_UPDATE",
   // 태그 마스터 삭제. 복구 단서가 이 로그뿐이라 라벨과 영향 인원을 metadata 에 남긴다.
   "INFLUENCER_TAG_DELETE",
   "INFLUENCER_WITHDRAW",

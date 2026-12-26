@@ -9,6 +9,7 @@ import {
 } from "@jsure/shared";
 import type {
   AdminInfluencer,
+  GenderFilter,
   InfluencerFilter,
   InfluencerSort,
   Residence,
@@ -20,6 +21,8 @@ import {
   InfluencerTagManageDialog,
   InfluencerTagFilterChip,
   InfluencerWithdrawDialog,
+  GENDER_LABEL_KEY,
+  GenderFilterChip,
   RESIDENCE_LABEL_KEY,
   ResidenceFilterChip,
   WithdrawalFilterChip,
@@ -142,6 +145,7 @@ export function Influencers() {
     null,
   );
   const [residenceFilter, setResidenceFilter] = useState<Residence | null>(null);
+  const [genderFilter, setGenderFilter] = useState<GenderFilter | null>(null);
   const [followerSort, setFollowerSort] = useState<InfluencerSort | null>(null);
   const [withdrawalFilter, setWithdrawalFilter] =
     useState<WithdrawalFilter | null>(() =>
@@ -171,6 +175,7 @@ export function Influencers() {
         tagIds: [...tagFilter].sort(),
         minFollowers: minFollowersFilter,
         residence: residenceFilter,
+        gender: genderFilter,
         query: debouncedQuery,
         withdrawal: withdrawalFilter,
       }),
@@ -179,6 +184,7 @@ export function Influencers() {
       tagFilter,
       minFollowersFilter,
       residenceFilter,
+      genderFilter,
       debouncedQuery,
       withdrawalFilter,
     ],
@@ -330,6 +336,7 @@ export function Influencers() {
             value={residenceFilter}
             onChange={setResidenceFilter}
           />
+          <GenderFilterChip value={genderFilter} onChange={setGenderFilter} />
           <InfluencerTagFilterChip value={tagFilter} onChange={setTagFilter} />
           <WithdrawalFilterChip
             value={withdrawalFilter}
@@ -390,6 +397,7 @@ export function Influencers() {
                 <tr>
                   <th>{t("common.name")}</th>
                   <th style={{ width: 80 }}>{t("domains.influencer.residence.label")}</th>
+                  <th style={{ width: 60 }}>{t("domains.influencer.gender.label")}</th>
                   <th>{t("pages.influencers.table.emailPhone")}</th>
                   <th
                     aria-sort={
@@ -466,6 +474,13 @@ export function Influencers() {
                       </div>
                     </td>
                     <td>{t(RESIDENCE_LABEL_KEY[r.residence])}</td>
+                    <td>
+                      {r.gender ? (
+                        t(GENDER_LABEL_KEY[r.gender])
+                      ) : (
+                        <span className={styles.emptyCell}>—</span>
+                      )}
+                    </td>
                     <td>
                       {/*
                         탈퇴 회원은 이메일·전화가 모두 비어 — 가 두 줄로 겹친다.

@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { ApplicationStatusSchema, type ApplicationStatus } from "./application.js";
 import { CampaignCategorySchema, type CampaignCategory } from "./campaign.js";
-import { CampaignSubTypeSchema, type CampaignSubType } from "./influencer.js";
+import {
+  CampaignSubTypeSchema,
+  GenderFilterSchema,
+  type CampaignSubType,
+} from "./influencer.js";
 import { ResidenceSchema } from "./residence.js";
 
 /**
@@ -169,6 +173,8 @@ export const ApplicantFilterSchema = z.object({
   tagIds: z.array(z.string()).default([]),
   /** 배송지 기준 거주지. null 이면 전체. 판정 규칙은 residenceOf. */
   residence: ResidenceSchema.nullable().default(null),
+  /** 응모자의 성별. null 이면 전체. UNSET 은 성별을 아직 입력하지 않은 회원. */
+  gender: GenderFilterSchema.nullable().default(null),
   /** 이름·인플루언서 id·SNS 핸들 부분일치 검색어. */
   query: z.string().default(""),
   /**
@@ -199,6 +205,7 @@ export function applicantFilterToParams(
   }
   if (filter.tagIds.length > 0) params.tags = filter.tagIds.join(",");
   if (filter.residence) params.residence = filter.residence;
+  if (filter.gender) params.gender = filter.gender;
   if (filter.query.trim()) params.q = filter.query.trim();
   if (filter.overdueOnly) params.overdue = "1";
   return params;
@@ -237,6 +244,9 @@ export function parseApplicantFilterParams(
     tagIds: splitList(raw.tags),
     residence: ResidenceSchema.safeParse(raw.residence).success
       ? raw.residence
+      : null,
+    gender: GenderFilterSchema.safeParse(raw.gender).success
+      ? raw.gender
       : null,
     query: typeof raw.q === "string" ? raw.q : "",
     overdueOnly: raw.overdue === "1",

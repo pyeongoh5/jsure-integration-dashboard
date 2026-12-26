@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   SUB_TYPE_LABEL,
@@ -14,6 +15,7 @@ import {
 } from "@/domains/campaign";
 import { PageHeader } from "../../components/composites/PageHeader";
 import { PrimaryButton } from "../../components/composites/PrimaryButton";
+import { Toast } from "../../components/composites/Toast";
 import { t } from "@i18n";
 import styles from "./CampaignDetail.module.css";
 import { SNS_ICON } from "@/domains/campaign/snsIcon";
@@ -94,6 +96,15 @@ export function CampaignDetail() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const { data, isLoading, isError } = useCampaign(id);
+  // 취소 안내 토스트는 최상단에서만 띄운다 — 본문을 읽는 동안 떠 있으면 가린다.
+  const [atTop, setAtTop] = useState(() => window.scrollY === 0);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY === 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   if (isLoading) {
     return (
@@ -117,6 +128,22 @@ export function CampaignDetail() {
   return (
     <div className={styles.cdetail}>
       <PageHeader showBack title={data.title} />
+      {/* 스크롤에 따라 언마운트하면 퇴장 애니메이션이 재생될 틈이 없다 —
+          띄울 조건에서는 계속 마운트해 두고 보임 여부만 CSS 로 전환한다. */}
+      {data.hasCancelled && !data.hasApplied && !noticeDismissed && (
+        <Toast
+          message={t("pages.campaignDetail.cancelledNotice")}
+          variant="info"
+          autoDismissMs={0}
+          onDismiss={() => setNoticeDismissed(true)}
+          className={[
+            styles.cancelledToast,
+            atTop ? "" : styles.cancelledToastHidden,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        />
+      )}
       <div
         className={styles.hero}
         style={data.thumbnailUrl ? { backgroundImage: `url(${data.thumbnailUrl})` } : undefined}
@@ -259,12 +286,25 @@ export function CampaignDetail() {
       </div>
 
       <div className={styles.cta}>
-        {data.hasApplied && !data.hasCancelled && ( // 응모 이력은 캠페인 단위 1건
+        {data.hasApplied && !data.hasCancelled && ( // 진행 중인 응모는 캠페인당 1건
           <PrimaryButton onClick={() => nav("/applications")}>
             {t("pages.campaignDetail.viewApplications")}
           </PrimaryButton>
         )}
-        {!data.hasApplied && ( // 취소 이력 포함 재응모 불가
+        {/* 취소됐는데도 hasApplied 라면 어드민이 걷어낸 건이다 — 다시 응모할 수
+            없으므로 버튼 대신 이유를 알려준다. */}
+        {data.hasApplied && data.hasCancelled && (
+          <p className={styles.blockedNotice}>
+            {t("pages.campaignDetail.forceCancelledNotice")}
+          </p>
+        )}
+        {/* 참여 제외 캠페인에 선정된 이력이 있으면 응모 버튼 대신 이유를 알려준다. */}
+        {!data.hasApplied && data.excluded && (
+          <p className={styles.blockedNotice}>
+            {t("pages.campaignDetail.excludedNotice")}
+          </p>
+        )}
+        {!data.hasApplied && !data.excluded && ( // 본인이 승인 전에 취소했다면 hasApplied 가 false 라 다시 열린다
           <PrimaryButton disabled={closure.closed} onClick={() => nav(`/campaigns/${data.id}/apply`)}>
             {closure.reason === "full"
               ? t("pages.campaignDetail.ctaFull")
@@ -272,11 +312,6 @@ export function CampaignDetail() {
                 ? t("pages.campaignDetail.ctaClosed")
                 : t("pages.campaignDetail.ctaApply")}
           </PrimaryButton>
-        )}
-        {data.hasCancelled && (
-          <p className={styles.cancelledNotice}>
-            {t("pages.campaignDetail.cancelledNotice")}
-          </p>
         )}
       </div>
     </div>

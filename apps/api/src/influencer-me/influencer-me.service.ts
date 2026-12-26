@@ -35,6 +35,7 @@ export class InfluencerMeService {
           ...(input.birthDate === undefined
             ? {}
             : { birthDate: new Date(`${input.birthDate}T00:00:00Z`) }),
+          ...(input.gender === undefined ? {} : { gender: input.gender }),
         },
       });
     } catch (error) {

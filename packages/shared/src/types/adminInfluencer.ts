@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   AddressCountrySchema,
   CampaignSubTypeSchema,
+  GenderSchema,
+  InfluencerAddressSchema,
   SnsAccountSubTypeSchema,
 } from "./influencer.js";
 import { CampaignCategorySchema } from "./campaign.js";
@@ -15,6 +17,7 @@ import {
 } from "./application.js";
 import { AttachmentSchema, InsightAttachmentInputSchema } from "./uploads.js";
 import { InfluencerWithdrawalSchema } from "./influencerWithdrawal.js";
+import { UpdateInfluencerProfileRequestSchema } from "./influencerAuth.js";
 import { SurveyAnswersSchema, SurveyQuestionsSchema } from "./builderSurvey.js";
 
 export { PostReviewStatusSchema };
@@ -64,6 +67,11 @@ export const AdminInfluencerSchema = z.object({
    */
   residence: ResidenceSchema.default("NONE"),
   /**
+   * 성별. null 은 미설정(성별 항목 도입 전 가입자).
+   * default 는 이 필드가 없는 구 API 와의 배포 갭 대비.
+   */
+  gender: GenderSchema.nullable().default(null),
+  /**
    * 지금까지 제출한 추가 공유(크로스포스팅) 누적 건수. 선정 우대 판단용.
    * default 는 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
    */
@@ -103,6 +111,40 @@ export type AdminInfluencerExportResponse = z.infer<
 
 /** 한 번에 내보낼 수 있는 최대 인원수 — 메모리 보호용 상한. */
 export const INFLUENCER_EXPORT_MAX_ROWS = 20000;
+
+/**
+ * 어드민 상세 팝업의 프로필 섹션이 읽는 값. 목록 행(AdminInfluencerSchema)과 달리
+ * 수정 폼을 채울 원본 값이라 주소를 파생값(residence)이 아니라 그대로 싣는다.
+ * email 은 로그인 ID 겸 unique 키라 조회 전용 — 수정 요청에는 들어가지 않는다.
+ */
+export const AdminInfluencerProfileSchema = z.object({
+  id: z.string(),
+  // AdminInfluencerSchema.email 과 같은 이유로 형식 검증 없음
+  email: z.string(),
+  name: z.string(),
+  nameKana: z.string().nullable(),
+  phone: z.string(),
+  birthDate: z.string().nullable(),
+  /** null 은 미설정 — 대리 입력이 필요한 회원. */
+  gender: GenderSchema.nullable(),
+  address: AdminInfluencerAddressSchema,
+});
+export type AdminInfluencerProfile = z.infer<
+  typeof AdminInfluencerProfileSchema
+>;
+
+/**
+ * 어드민 대리 수정 요청. 본인 수정(UpdateInfluencerProfileRequestSchema)과 같은
+ * 검증 규칙을 쓰되 email 만 뺀다 — 어드민이 로그인 ID 를 바꿀 수 있으면 계정을
+ * 넘겨받는 경로가 된다. 주소를 포함하므로 거주지 필터 값도 함께 바뀐다.
+ */
+export const UpdateAdminInfluencerProfileRequestSchema =
+  UpdateInfluencerProfileRequestSchema.omit({ email: true }).extend({
+    address: InfluencerAddressSchema,
+  });
+export type UpdateAdminInfluencerProfileRequest = z.infer<
+  typeof UpdateAdminInfluencerProfileRequestSchema
+>;
 
 export const AdminApplicationSchema = z.object({
   id: z.string(),
@@ -150,6 +192,8 @@ export const AdminApplicationSchema = z.object({
      * 가능 여부만 알면 된다. default 는 이 필드가 없는 구 API 와의 배포 갭 대비.
      */
     residence: ResidenceSchema.default("NONE"),
+    /** 성별. null 은 미설정. default 는 이 필드가 없는 구 API 와의 배포 갭 대비. */
+    gender: GenderSchema.nullable().default(null),
     snsAccounts: z.array(AdminInfluencerSnsAccountSchema),
   }),
 });

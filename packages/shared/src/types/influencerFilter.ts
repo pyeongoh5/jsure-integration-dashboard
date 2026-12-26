@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SnsAccountSubTypeSchema } from "./influencer.js";
+import { GenderFilterSchema, SnsAccountSubTypeSchema } from "./influencer.js";
 import type { SnsAccountSubType } from "./influencer.js";
 import { ResidenceSchema } from "./residence.js";
 
@@ -24,6 +24,8 @@ export const InfluencerFilterSchema = z.object({
   minFollowers: z.number().int().nonnegative().nullable().default(null),
   /** 배송지 기준 거주지. null 이면 전체. 판정 규칙은 residenceOf. */
   residence: ResidenceSchema.nullable().default(null),
+  /** 성별. null 이면 전체. UNSET 은 성별을 아직 입력하지 않은 회원. */
+  gender: GenderFilterSchema.nullable().default(null),
   /** 이름·이메일·SNS 핸들 부분일치 검색어. */
   query: z.string().default(""),
   /**
@@ -50,6 +52,7 @@ export function influencerFilterToParams(
     params.minFollowers = String(filter.minFollowers);
   }
   if (filter.residence) params.residence = filter.residence;
+  if (filter.gender) params.gender = filter.gender;
   if (filter.query.trim()) params.q = filter.query.trim();
   if (filter.withdrawal) params.withdrawal = filter.withdrawal;
   return params;
@@ -93,6 +96,9 @@ export function parseInfluencerFilterParams(
         : null,
     residence: ResidenceSchema.safeParse(raw.residence).success
       ? raw.residence
+      : null,
+    gender: GenderFilterSchema.safeParse(raw.gender).success
+      ? raw.gender
       : null,
     query: typeof raw.q === "string" ? raw.q : "",
     withdrawal: WithdrawalFilterSchema.safeParse(raw.withdrawal).success

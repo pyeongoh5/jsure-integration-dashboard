@@ -2,13 +2,14 @@ import { useNavigate } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { GenderSchema } from "@jsure/shared";
 import { Input } from "@/components/ui";
 import { t } from "@i18n";
 import { FormField } from "@/components/composites";
 import labeledInputStyles from "@/components/composites/LabeledInput.module.css";
 import { WizardFooter } from "@/components/composites/WizardFooter/WizardFooter";
 import { useSignup } from "../../context/SignupContext";
-import { AddressFormFields, AddressZodSchema } from "@/domains/me";
+import { AddressFormFields, AddressZodSchema, GenderField } from "@/domains/me";
 
 const KANA_RE = /^[゠-ヿ　\sー]+$/;
 const BIRTH_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,6 +32,10 @@ const schema = z.object({
       (value) => BIRTH_RE.test(value) && value <= TODAY_YMD,
       t("pages.signup.profile.birthDateInvalid"),
     ),
+  // new — 신규 가입은 필수. 미선택이면 빈 문자열이라 enum 검증에서 걸린다.
+  gender: z.enum(GenderSchema.options, {
+    errorMap: () => ({ message: t("pages.signup.profile.genderRequired") }),
+  }),
   address: AddressZodSchema,
 });
 type Values = z.infer<typeof schema>;
@@ -45,6 +50,8 @@ export function SignupProfile() {
       nameKana: draft.profile.nameKana,
       phone: draft.profile.phone,
       birthDate: draft.profile.birthDate,
+      // 미선택(빈 문자열)은 값이 없는 것으로 둬 필수 검증이 걸리게 한다. // new
+      gender: draft.profile.gender || undefined, // new
       address: {
         country: draft.profile.addressCountry,
         postalCode: draft.profile.postalCode,
@@ -62,6 +69,7 @@ export function SignupProfile() {
       nameKana: values.nameKana,
       phone: values.phone,
       birthDate: values.birthDate,
+      gender: values.gender, // new
       addressCountry: values.address.country,
       postalCode: values.address.postalCode,
       prefecture: values.address.prefecture,
@@ -137,6 +145,8 @@ export function SignupProfile() {
             />
           )}
         </FormField>
+
+        <GenderField /> {/* new */}
 
         <AddressFormFields prefix="address" />
 

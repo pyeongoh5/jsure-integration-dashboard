@@ -1151,8 +1151,9 @@ export const InfluencerCampaignDetailSchema =
     hasApplied: z.boolean(),
     /** 이 캠페인 응모를 인플루언서가 직접 취소했는지 — 재응모 불가 안내용 */
     hasCancelled: z.boolean(),
-    /** 과거 응모 이력(제외 캠페인) 때문에 이 캠페인에서 응모할 수 없는 서브타입 목록 */
-    excludedSubTypes: z.array(CampaignSubTypeSchema),
+    /** 참여 제외 캠페인에 선정된 이력이 있어 이 캠페인에 응모할 수 없는지 */
+    // 이 필드를 아직 내려주지 않는 구 API 와의 배포 갭 대비.
+    excluded: z.boolean().default(false),
     /** 정원이 모두 찬 서브타입 목록 — 선택 서브타입 "선택 마감" 표시용 */
     fullSubTypes: z.array(CampaignSubTypeSchema),
     /**

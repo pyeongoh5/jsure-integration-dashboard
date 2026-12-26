@@ -23,7 +23,7 @@ import {
 } from "@/domains/application";
 import { extractApiErrorMessage } from "@/lib/api";
 import { ScrollTable, SnsHandleCell } from "@/components/composites";
-import { FilterChipBar } from "@/components/composites/FilterChip";
+import { FilterChipBar, SingleSelectFilterChip } from "@/components/composites/FilterChip";
 import { Button } from "@/components/ui";
 import styles from "./Payouts.module.css";
 
@@ -252,6 +252,9 @@ export function Payouts() {
   const [month, setMonth] = useState<string>(currentJstMonth);
   const [categoryFilter, setCategoryFilter] =
     useState<CampaignCategory | null>(null);
+  // new
+  const [bankCountryFilter, setBankCountryFilter] =
+    useState<"JP" | "KR" | null>(null);
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null);
@@ -304,6 +307,12 @@ export function Payouts() {
     const keyword = query.trim().replace(/^@/, "").toLowerCase();
     return state.rows.filter((row) => {
       if (categoryFilter !== null && row.campaign.category !== categoryFilter) return false;
+      // new
+      if (
+        bankCountryFilter !== null &&
+        row.influencer.bankAccount?.bankCountry !== bankCountryFilter
+      )
+        return false;
       if (campaignId !== null && row.campaign.id !== campaignId) return false;
       if (keyword === "") return true;
       const handles = row.influencer.snsAccounts.map((account) => account.handle);
@@ -311,7 +320,7 @@ export function Payouts() {
         value.toLowerCase().includes(keyword),
       );
     });
-  }, [state, categoryFilter, campaignId, query]);
+  }, [state, categoryFilter, bankCountryFilter, campaignId, query]);
 
   const pendingRows = useMemo(
     () => visibleRows.filter((r) => r.status === "PENDING"),
@@ -470,22 +479,6 @@ export function Payouts() {
               onChange={(e) => setMonth(e.target.value)}
             />
           </label>
-          <select
-            className={styles.monthInput}
-            value={categoryFilter ?? ""}
-            onChange={(event) => {
-              const value = event.target.value;
-              setCategoryFilter(value === "" ? null : (value as CampaignCategory));
-            }}
-            aria-label={t("pages.payouts.categoryFilterAria")}
-          >
-            <option value="">{t("pages.payouts.allCategories")}</option>
-            {CATEGORY_FILTER_OPTIONS.map((option) => (
-              <option key={option.key} value={option.key}>
-                {t(option.label)}
-              </option>
-            ))}
-          </select>
           <Button
             variant="success"
             size="md"
@@ -519,6 +512,29 @@ export function Payouts() {
             onCampaignChange={setCampaignId}
             popoverTitle={t("pages.payouts.campaignPopoverTitle")}
             emptyMessage={t("pages.payouts.campaignPopoverEmpty")}
+          />
+          <SingleSelectFilterChip
+            emptyLabel={t("domains.application.applicants.categoryFilter.chipEmpty")}
+            labelPrefix={t("domains.application.applicants.categoryFilter.prefix")}
+            popoverTitle={t("domains.application.applicants.categoryFilter.title")}
+            options={CATEGORY_FILTER_OPTIONS.map((option) => ({
+              key: option.key,
+              label: t(option.label),
+            }))}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+          />
+          {/* new */}
+          <SingleSelectFilterChip
+            emptyLabel={t("pages.payouts.bankCountryFilter.chipEmpty")}
+            labelPrefix={t("pages.payouts.bankCountryFilter.prefix")}
+            popoverTitle={t("pages.payouts.bankCountryFilter.title")}
+            options={(["JP", "KR"] as const).map((country) => ({
+              key: country,
+              label: t(BANK_COUNTRY_LABEL_KEY[country]),
+            }))}
+            value={bankCountryFilter}
+            onChange={setBankCountryFilter}
           />
         </FilterChipBar>
       </div>

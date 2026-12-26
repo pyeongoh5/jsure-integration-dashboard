@@ -23,10 +23,7 @@ import {
 } from "../campaigns/option-capacity";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import {
-  excludedSubTypes,
-  priorSelectionsOnExcluded,
-} from "../campaigns/campaign-exclusion";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 import { parseCampaignProductOptions } from "../common/product-options";
 
 const NEW_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -270,16 +267,12 @@ export class InfluencerCampaignsService {
     });
 
     const [existing, priorSelections] = await Promise.all([
-      // 취소된 응모도 재응모 불가 대상. 취소 여부는 별도로 구분해 UI 에서
-      // 안내 문구를 달리 표시할 수 있게 한다.
-      this.prisma.campaignApplication.findUnique({
-        where: {
-          campaignId_influencerId: {
-            campaignId: row.id,
-            influencerId: args.influencerId,
-          },
-        },
-        select: { status: true },
+      // 취소 후 재응모가 열려 있어 한 캠페인에 여러 행이 쌓인다 — 현재 상태를
+      // 말해주는 건 가장 최근 1건이다.
+      this.prisma.campaignApplication.findFirst({
+        where: { campaignId: row.id, influencerId: args.influencerId },
+        orderBy: { appliedAt: "desc" },
+        select: { status: true, cancelReasonCategory: true },
       }),
       // 선정된 이력만 제외 대상 — 응모·반려·취소 이력은 차단하지 않는다.
       priorSelectionsOnExcluded(this.prisma, {
@@ -288,12 +281,6 @@ export class InfluencerCampaignsService {
         bidirectional: false,
       }),
     ]);
-    const recruitedCampaignSubTypes = new Set(
-      row.recruits.map((recruit) => recruit.subType),
-    );
-    const excludedCampaignSubTypes = Array.from(
-      excludedSubTypes(priorSelections),
-    ).filter((subType) => recruitedCampaignSubTypes.has(subType));
 
     // 서브타입·옵션별 슬롯 점유를 집계해, 각자 정원이 찬 서브타입/옵션을 모은다.
     // 선택 서브타입은 여기서 "선택 마감"으로 표시된다.
@@ -339,9 +326,16 @@ export class InfluencerCampaignsService {
       guideline,
       referenceMediaUrls: row.referenceMediaUrls,
       cautions,
-      hasApplied: existing !== null,
+      // 재응모가 막혀 있으면 "응모함"이다 — create 의 중복 검사와 같은 기준이라
+      // 버튼이 보이는데 눌렀더니 거절당하는 일이 없다. 본인이 승인 전에 취소한
+      // 건(사유 없는 취소)만 false 가 되어 응모 버튼이 다시 열린다.
+      hasApplied:
+        existing !== null &&
+        (existing.status !== "CANCELLED" ||
+          existing.cancelReasonCategory !== null),
       hasCancelled: existing?.status === "CANCELLED",
-      excludedSubTypes: excludedCampaignSubTypes,
+      // 제외 캠페인 선정 이력이 있으면 SNS 와 무관하게 응모 버튼 자체가 닫힌다.
+      excluded: priorSelections.length > 0,
       fullSubTypes,
       fullOptions,
       publishStartAt: row.publishStartAt ? row.publishStartAt.toISOString() : null,

@@ -51,9 +51,9 @@ export function PostTemplateAddDialog({
     else if (bodyText.length > BODY_MAX_LENGTH) {
       next.bodyText = t("jwin.postTemplate.error.bodyTooLong", { max: BODY_MAX_LENGTH });
     }
-    if (cardTitle.trim() && mediaUrls.length < 1) {
-      next.cardTitle = t("jwin.postTemplate.error.cardNeedsImage");
-    }
+    // 캐러셀 헤드라인은 필수다 — 비워 두면 조용히 일반 첨부 포스트로 나간다
+    if (!cardTitle.trim()) next.cardTitle = t("jwin.postTemplate.error.cardTitleRequired");
+    else if (mediaUrls.length < 1) next.cardTitle = t("jwin.postTemplate.error.cardNeedsImage");
     return next;
   };
 
@@ -63,17 +63,15 @@ export function PostTemplateAddDialog({
       setErrors(invalid);
       return;
     }
-    if (cardTitle.trim()) {
-      const ratioIssue = await checkCarouselRatios(mediaUrls);
-      if (ratioIssue) {
-        setErrors({
-          cardTitle:
-            ratioIssue === "MISMATCH"
-              ? t("jwin.postTemplate.error.cardRatioMismatch")
-              : t("jwin.postTemplate.error.cardRatioUnsupported"),
-        });
-        return;
-      }
+    const ratioIssue = await checkCarouselRatios(mediaUrls);
+    if (ratioIssue) {
+      setErrors({
+        cardTitle:
+          ratioIssue === "MISMATCH"
+            ? t("jwin.postTemplate.error.cardRatioMismatch")
+            : t("jwin.postTemplate.error.cardRatioUnsupported"),
+      });
+      return;
     }
     setSaving(true);
     setErrors({});
@@ -82,7 +80,7 @@ export function PostTemplateAddDialog({
       label: label.trim(),
       bodyText,
       mediaUrls,
-      cardTitle: cardTitle.trim() || undefined,
+      cardTitle: cardTitle.trim(),
     });
     setSaving(false);
     if (failure) {
@@ -147,7 +145,7 @@ export function PostTemplateAddDialog({
         />
 
         <div className={styles.field}>
-          <JwinFieldLabel>{t("jwin.postTemplate.field.cardTitle")}</JwinFieldLabel>
+          <JwinFieldLabel required>{t("jwin.postTemplate.field.cardTitle")}</JwinFieldLabel>
           <Input
             value={cardTitle}
             onChange={setCardTitle}

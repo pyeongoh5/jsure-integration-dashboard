@@ -36,10 +36,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { VISIBLE_PUBLISHED_CAMPAIGN_WHERE } from "../campaigns/published-campaign";
 import { audienceVisibleWhere } from "../campaigns/campaign-audience";
-import {
-  excludedSubTypes,
-  priorSelectionsOnExcluded,
-} from "../campaigns/campaign-exclusion";
+import { priorSelectionsOnExcluded } from "../campaigns/campaign-exclusion";
 import {
   applyImagePrefix,
   SUBMISSION_VIDEO_PREFIX,
@@ -67,6 +64,7 @@ import {
   selectProductOptions,
 } from "../common/product-options";
 import { parseSurveyQuestions } from "../common/survey-questions";
+import { dropSupersededCancellations } from "./superseded-cancellations";
 
 /** 응모 후 인플루언서가 직접 취소할 수 있는 기간(2일, 밀리초). */
 const CANCEL_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
@@ -491,12 +489,16 @@ export class InfluencerApplicationsService {
   async listForInfluencer(
     influencerId: string,
   ): Promise<InfluencerApplication[]> {
-    // 취소된 응모도 재응모 불가 이력으로 노출되어야 하므로 목록에 포함.
-    const rows = await this.prisma.campaignApplication.findMany({
-      where: { influencerId },
-      orderBy: { appliedAt: "desc" },
-      include: INCLUDE,
-    });
+    // 취소한 응모도 본인에게는 이력으로 보여준다. 단 같은 캠페인에 다시 응모해
+    // 진행 중인 건이 있으면 그 캠페인의 취소 행은 뺀다 — "취소됨"과 "응모중"이
+    // 나란히 보이면 지금 상태가 무엇인지 읽히지 않는다.
+    const rows = dropSupersededCancellations(
+      await this.prisma.campaignApplication.findMany({
+        where: { influencerId },
+        orderBy: { appliedAt: "desc" },
+        include: INCLUDE,
+      }),
+    );
     const surveyIds = rows
       .map((row) => row.campaign.surveyId)
       .filter((surveyId): surveyId is string => surveyId !== null);
@@ -706,9 +708,27 @@ export class InfluencerApplicationsService {
       }
     }
 
-    // 한 캠페인에는 (취소 이력 포함) 1회만 응모할 수 있다.
-    const existing = await this.prisma.campaignApplication.findUnique({
-      where: { campaignId_influencerId: { campaignId, influencerId } },
+    // 다시 응모할 수 있는 건 "본인이 승인 전에 취소한" 응모뿐이다 — 무상으로
+    // 응모했다가 유상으로 바꾸려는 경우가 실제로 있어서다. 어드민이 사유를 남겨
+    // 걷어낸 건(강제 취소)은 다시 들어올 수 없어야 하므로 여기서 함께 막는다.
+    //
+    // 둘을 가르는 건 cancelReasonCategory 다. 강제 취소는 사유가 필수 입력이고
+    // (forceCancel), 본인 취소는 사유를 남기지 않는다(cancel) — 그래서 사유가
+    // 비어 있는 취소만 본인 취소다. 본인 취소에 사유를 받게 되면 이 판정이 조용히
+    // 무너지므로 그때는 취소 시점 상태를 따로 기록해야 한다.
+    //
+    // "진행 중인 응모는 캠페인당 1건"은 DB 도 부분 유니크 인덱스
+    // (campaign_applications_one_active_per_influencer)로 막는다. 강제 취소 건의
+    // 재응모 차단은 데이터 정합성이 아니라 운영 정책이라 여기서만 본다.
+    const existing = await this.prisma.campaignApplication.findFirst({
+      where: {
+        campaignId,
+        influencerId,
+        OR: [
+          { status: { not: "CANCELLED" } },
+          { status: "CANCELLED", cancelReasonCategory: { not: null } },
+        ],
+      },
       select: { id: true },
     });
     if (existing) {
@@ -718,15 +738,19 @@ export class InfluencerApplicationsService {
       });
     }
 
-    // 제외 캠페인에 "같은 SNS"로 이미 선정된 이력이 있으면 그 SNS 응모만 차단.
+    // 제외 캠페인에 선정된 이력이 있으면 SNS 와 무관하게 응모 자체를 막는다.
     // 응모만 하고 선정되지 않은(대기·반려·취소) 경우는 응모 허용.
-    const excludedCampaignSubTypes = excludedSubTypes(
-      await priorSelectionsOnExcluded(this.prisma, {
-        campaignId,
-        influencerId,
-        bidirectional: false,
-      }),
-    );
+    const priorSelections = await priorSelectionsOnExcluded(this.prisma, {
+      campaignId,
+      influencerId,
+      bidirectional: false,
+    });
+    if (priorSelections.length > 0) {
+      throw new BadRequestException({
+        code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
+        message: "참여 제외 캠페인에 이미 선정된 이력이 있어 응모할 수 없습니다",
+      });
+    }
 
     if (campaign.category === "SNS") {
       const influencerSns = await this.prisma.influencerSnsAccount.findMany({
@@ -819,17 +843,6 @@ export class InfluencerApplicationsService {
       parseCampaignProductOptions(campaign.productOptions),
       productOptionsInput,
     );
-
-    const blockedByExclusion = subTypes.filter((subType) =>
-      excludedCampaignSubTypes.has(subType),
-    );
-    if (blockedByExclusion.length > 0) {
-      throw new BadRequestException({
-        code: "EXCLUDED_BY_PREVIOUS_APPLICATION",
-        message:
-          "동일 유형의 캠페인에 이미 선정된 이력이 있어 이 SNS 로는 응모할 수 없습니다",
-      });
-    }
 
     // 앙케이트 캠페인은 응모 시 이미지 첨부가 필수다 — 무엇을 올릴지는 캠페인 본문에 적힌다.
     if (campaign.category === "SURVEY" && attachmentsInput.length < 1) {

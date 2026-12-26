@@ -424,15 +424,29 @@ export function Apply() {
       </div>
     );
   }
-  // 응모는 캠페인 단위 1건 — 취소 이력 포함 재응모 불가.
+  // 본인이 승인 전에 취소한 건은 hasApplied 에 잡히지 않아 재응모 폼이 그대로
+  // 열린다. 여기서 막히는 건 진행 중이거나 어드민이 걷어낸 경우뿐이다.
   if (campaign.data.hasApplied) {
     return (
       <div>
         <PageHeader showBack />
         <div style={{ padding: 60, textAlign: "center", color: "#6b7280" }}>
           {campaign.data.hasCancelled
-            ? t("pages.campaignDetail.cancelledNotice")
+            ? t("pages.campaignDetail.forceCancelledNotice")
             : t("pages.apply.alreadyAppliedNotice")}
+        </div>
+      </div>
+    );
+  }
+
+  // 참여 제외 캠페인에 선정된 이력은 SNS 와 무관하게 응모 자체를 막는다 — 서버
+  // 가드와 같은 기준이라, 폼을 채우고 제출했다가 거절당하는 일이 없다.
+  if (campaign.data.excluded) {
+    return (
+      <div>
+        <PageHeader showBack />
+        <div style={{ padding: 60, textAlign: "center", color: "#6b7280" }}>
+          {t("pages.campaignDetail.excludedNotice")}
         </div>
       </div>
     );
@@ -500,14 +514,13 @@ export function Apply() {
               <ul className={styles.snsPick}>
                 {campaign.data.recruits.map((r) => {
                   const isQualifying = qualifying.includes(r.subType);
-                  const isExcluded = campaign.data.excludedSubTypes.includes(r.subType);
                   const myFollowers = (followerByMySns as Map<CampaignSubType, number>).get(
                     r.subType,
                   );
                   const isSelected = selectedSns.has(r.subType);
                   const isRequired = r.isRequired;
                   const isFull = campaign.data.fullSubTypes.includes(r.subType);
-                  const disabled = !isQualifying || isExcluded || isRequired || isFull; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
+                  const disabled = !isQualifying || isRequired || isFull; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
                   return (
                     <li key={r.subType}>
                       <label
@@ -522,17 +535,12 @@ export function Apply() {
                           />
                           <div className={styles.snsName}>
                             {SNS_LABEL[r.subType]}
-                            {isExcluded && (
-                              <span style={{ marginLeft: 8, color: "#ef4444", fontSize: 11 }}>
-                                {t("pages.apply.excludedTag")}
-                              </span>
-                            )}
-                            {isRequired && !isExcluded && (
+                            {isRequired && (
                               <span style={{ marginLeft: 8, color: "#2563eb", fontSize: 11 }}>
                                 {t("pages.apply.requiredBadge")}
                               </span>
                             )}
-                            {isFull && !isExcluded && (
+                            {isFull && (
                               <span style={{ marginLeft: 8, color: "#6b7280", fontSize: 11 }}>
                                 {t("pages.apply.fullTag")}
                               </span>
@@ -575,7 +583,7 @@ export function Apply() {
                                 )}
                                 {myFollowers === undefined && t("pages.apply.notRegistered")}
                               </span>
-                              {isQualifying && !isExcluded && (
+                              {isQualifying && (
                                 <span className={styles.snsCondOk}> {/* new */}
                                   <i className="fa-solid fa-check" aria-hidden="true" />
                                   {t("pages.apply.qualified")}

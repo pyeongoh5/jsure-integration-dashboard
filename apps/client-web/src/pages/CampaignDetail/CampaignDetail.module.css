@@ -265,10 +265,40 @@
   min-width: 0;
 }
 
-.cancelledNotice {
+/* 버튼이 설 자리에 대신 놓이는 안내 — 어드민이 취소해 재응모가 막힌 경우. */
+.blockedNotice {
   align-self: center;
   margin: 0;
   text-align: center;
   font-size: var(--font-size-sm);
-  color: var(--color-danger, #ef4444);
+  color: var(--color-text-muted);
+}
+
+/* 헤더(48px) 아래로 내려 뒤로가기 버튼과 제목을 가리지 않게 한다.
+   클래스를 두 번 겹쳐 Toast.module.css 의 .root 보다 우선순위를 높인다 —
+   둘 다 단일 클래스면 번들 내 규칙 순서가 승패를 가르는데, 그 순서는
+   import 구조가 바뀌면 같이 뒤집힌다. */
+.cancelledToast.cancelledToast {
+  top: calc(env(safe-area-inset-top, 0) + 48px + var(--space-2));
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s;
+}
+
+/* 숨김은 사라지는 모습이 보이도록 전환으로 처리한다. visibility 만 지연시켜
+   페이드가 끝난 뒤에 꺼지게 하면, 투명해진 뒤에도 클릭을 먹거나 스크린리더에
+   읽히는 일이 없다. */
+.cancelledToastHidden.cancelledToastHidden {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    visibility 0s linear 200ms;
 }

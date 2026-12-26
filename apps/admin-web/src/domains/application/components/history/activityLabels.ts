@@ -59,6 +59,8 @@ export const ACTIVITY_ACTION_LABEL: Record<
     "domains.application.history.actions.influencerFlagClear",
   INFLUENCER_TAGS_UPDATE:
     "domains.application.history.actions.influencerTagsUpdate",
+  INFLUENCER_PROFILE_UPDATE:
+    "domains.application.history.actions.influencerProfileUpdate",
   INFLUENCER_TAG_DELETE:
     "domains.application.history.actions.influencerTagDelete",
   INFLUENCER_WITHDRAW: "domains.application.history.actions.influencerWithdraw",

@@ -8,6 +8,7 @@ export const adminMessages = {
     loading: { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" },
     itemCount: { ko: "{count}건", en: "{count} items", ja: "{count}件" },
     apply: { ko: "적용", en: "Apply", ja: "適用" },
+    save: { ko: "저장", en: "Save", ja: "保存" },
     retry: { ko: "다시 시도", en: "Retry", ja: "再試行" },
     name: { ko: "이름", en: "Name", ja: "名前" },
     email: { ko: "이메일", en: "Email", ja: "メールアドレス" },
@@ -953,9 +954,9 @@ export const adminMessages = {
           ja: "この素材はキャンペーン期間中、毎日投稿されます。素材は参加ごとに1件で、期間は個別に指定しません。",
         },
         cardTitle: {
-          ko: "입력하면 캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",
-          en: "If set, the post becomes a 2-slide carousel — slide 1 links to the entry page, slide 2 to the rules page. With one image it is reused on both slides; a second image becomes the rules slide.",
-          ja: "入力するとカルーセルカード（2枚）で投稿されます。1枚目は応募ページ、2枚目は応募規約ページに繋がります。画像が1枚なら両方に同じ画像を使い、2枚なら2枚目が規約スライドになります。",
+          ko: "캐러셀 카드(2장)로 게시됩니다 — 1번 슬라이드는 응모 페이지, 2번 슬라이드는 응모 규약 페이지로 연결됩니다. 이미지가 1장이면 두 슬라이드에 같은 이미지를 쓰고, 2장이면 2번째가 규약 슬라이드 이미지가 됩니다.",
+          en: "The post is published as a 2-slide carousel — slide 1 links to the entry page, slide 2 to the rules page. With one image it is reused on both slides; a second image becomes the rules slide.",
+          ja: "カルーセルカード（2枚）で投稿されます。1枚目は応募ページ、2枚目は応募規約ページに繋がります。画像が1枚なら両方に同じ画像を使い、2枚なら2枚目が規約スライドになります。",
         },
       },
       error: {
@@ -994,6 +995,11 @@ export const adminMessages = {
           ko: "캐러셀 카드는 이미지가 1장 이상 필요합니다.",
           en: "A carousel card requires at least one image.",
           ja: "カルーセルカードには画像が1枚以上必要です。",
+        },
+        cardTitleRequired: {
+          ko: "캐러셀 헤드라인을 입력하세요.",
+          en: "Enter a carousel headline.",
+          ja: "カルーセルの見出しを入力してください。",
         },
         editFailed: {
           ko: "포스트 수정에 실패했습니다.",
@@ -1966,6 +1972,11 @@ export const adminMessages = {
             ko: "관리자 태그 변경",
             en: "Admin tags updated",
             ja: "管理者タグ変更",
+          },
+          influencerProfileUpdate: {
+            ko: "회원정보 대리 수정",
+            en: "Profile updated by admin",
+            ja: "会員情報の代理修正",
           },
           influencerTagDelete: {
             ko: "관리자 태그 삭제",
@@ -3518,6 +3529,61 @@ export const adminMessages = {
           ja: "配送先住所による居住地",
         },
       },
+      gender: {
+        label: { ko: "성별", en: "Gender", ja: "性別" },
+        female: { ko: "여", en: "F", ja: "女" },
+        male: { ko: "남", en: "M", ja: "男" },
+        unset: { ko: "미설정", en: "Not set", ja: "未設定" },
+        chipEmpty: { ko: "+ 성별", en: "+ Gender", ja: "+ 性別" },
+        filterTitle: {
+          ko: "성별",
+          en: "Gender",
+          ja: "性別",
+        },
+      },
+      profileTab: {
+        birthDate: { ko: "생년월일", en: "Date of birth", ja: "生年月日" },
+        addressCountry: { ko: "주소 국가", en: "Address country", ja: "住所の国" },
+        countryJp: { ko: "일본", en: "Japan", ja: "日本" },
+        countryKr: { ko: "한국", en: "South Korea", ja: "韓国" },
+        prefecture: {
+          ko: "시·도 / 都道府県",
+          en: "Prefecture / Province",
+          ja: "都道府県・市道",
+        },
+        city: { ko: "시·군·구 / 市区町村", en: "City", ja: "市区町村" },
+        addressLine1: {
+          ko: "도로명 주소 / 番地",
+          en: "Street address",
+          ja: "番地",
+        },
+        addressLine2: {
+          ko: "상세 주소 / 建物名",
+          en: "Address line 2",
+          ja: "建物名・部屋番号",
+        },
+        emailReadOnly: {
+          ko: "이메일은 로그인 ID 라 수정할 수 없습니다",
+          en: "Email is the login ID and cannot be changed",
+          ja: "メールアドレスはログインIDのため変更できません",
+        },
+        saved: { ko: "저장했습니다", en: "Saved", ja: "保存しました" },
+        invalid: {
+          ko: "입력값을 확인해주세요",
+          en: "Please check the entered values",
+          ja: "入力内容をご確認ください",
+        },
+        loadFailed: {
+          ko: "회원 정보를 불러오지 못했습니다",
+          en: "Failed to load the profile",
+          ja: "会員情報を読み込めませんでした",
+        },
+        saveFailed: {
+          ko: "저장하지 못했습니다",
+          en: "Failed to save",
+          ja: "保存できませんでした",
+        },
+      },
       tagFilter: {
         chipEmpty: { ko: "+ 태그", en: "+ Tag", ja: "+ タグ" },
         prefix: { ko: "태그", en: "Tag", ja: "タグ" },
@@ -3603,6 +3669,7 @@ export const adminMessages = {
         },
         tabMemo: { ko: "메모", en: "Memo", ja: "メモ" },
         tabHistory: { ko: "히스토리", en: "History", ja: "履歴" },
+        tabProfile: { ko: "회원정보", en: "Profile", ja: "会員情報" },
         memoListTitle: { ko: "작성된 메모", en: "Memos", ja: "メモ" },
         memoEmpty: {
           ko: "작성된 메모가 없습니다.",
@@ -4649,8 +4716,12 @@ export const adminMessages = {
         en: "Shows items whose insights were submitted in the selected month.",
         ja: "選択した月内にインサイトが提出された件が表示されます。",
       },
-      categoryFilterAria: { ko: "카테고리 필터", en: "Category filter", ja: "カテゴリーフィルター" },
-      allCategories: { ko: "전체 카테고리", en: "All categories", ja: "すべてのカテゴリー" },
+      // new
+      bankCountryFilter: {
+        chipEmpty: { ko: "+ 국가", en: "+ Country", ja: "+ 国" },
+        prefix: { ko: "국가", en: "Country", ja: "国" },
+        title: { ko: "계좌 국가 선택", en: "Select bank country", ja: "口座国選択" },
+      },
       campaignPopoverTitle: {
         ko: "캠페인 선택 (이 달 정산 대상)",
         en: "Select campaign (settlements this month)",

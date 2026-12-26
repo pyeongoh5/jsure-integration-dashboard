@@ -1,8 +1,5 @@
 import { SLOT_CONSUMING_STATUSES } from "@jsure/shared";
-import {
-  excludedSubTypes,
-  priorSelectionsOnExcluded,
-} from "./campaign-exclusion";
+import { priorSelectionsOnExcluded } from "./campaign-exclusion";
 
 /** B 가 A 를 제외 지정: "A 이력이 있으면 B 응모 불가" */
 const EXCLUSION_B_TO_A = { campaignId: "camp-b", excludedCampaignId: "camp-a" };
@@ -11,7 +8,6 @@ function makeTx(args: {
   exclusions: { campaignId: string; excludedCampaignId: string }[];
   applications?: {
     campaignId: string;
-    subTypes: string[];
     campaign: { title: string };
   }[];
 }) {
@@ -71,7 +67,6 @@ describe("priorSelectionsOnExcluded", () => {
       applications: [
         {
           campaignId: "camp-b",
-          subTypes: ["INSTAGRAM"],
           campaign: { title: "B 캠페인" },
         },
       ],
@@ -84,11 +79,7 @@ describe("priorSelectionsOnExcluded", () => {
     });
 
     expect(result).toEqual([
-      {
-        campaignId: "camp-b",
-        campaignTitle: "B 캠페인",
-        subTypes: ["INSTAGRAM"],
-      },
+      { campaignId: "camp-b", campaignTitle: "B 캠페인" },
     ]);
   });
 
@@ -98,7 +89,6 @@ describe("priorSelectionsOnExcluded", () => {
       applications: [
         {
           campaignId: "camp-a",
-          subTypes: ["INSTAGRAM"],
           campaign: { title: "A 캠페인" },
         },
       ],
@@ -110,6 +100,8 @@ describe("priorSelectionsOnExcluded", () => {
       bidirectional: true,
     });
 
-    expect(excludedSubTypes(result)).toEqual(new Set(["INSTAGRAM"]));
+    expect(result).toEqual([
+      { campaignId: "camp-a", campaignTitle: "A 캠페인" },
+    ]);
   });
 });

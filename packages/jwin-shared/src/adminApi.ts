@@ -397,12 +397,16 @@ export const AdminPostTemplateCreateSchema = z
     label: z.string().min(1),
     bodyText: z.string().min(1).max(500),
     mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
-    /** 캐러셀 카드 헤드라인 — 지정하면 미디어 첨부 대신 카드로 게시 (이미지 2장 이상 필요) */
-    cardTitle: z.string().min(1).max(CARD_TITLE_MAX).optional(),
+    /**
+     * 캐러셀 카드 헤드라인 — 필수.
+     * 선택 입력이던 때는 비워 둔 소재가 조용히 일반 첨부 포스트로 나갔다(2026-12-17 실측).
+     * 게시 형태가 입력 누락으로 갈리면 안 되므로 등록에서 막는다.
+     */
+    cardTitle: z.string().min(1).max(CARD_TITLE_MAX),
   })
-  // 카드는 슬라이드 2~6장만 성립 — 1장이면 게시 시점에 조용히 실패하므로 등록에서 막는다
-  .refine((value) => !value.cardTitle || value.mediaUrls.length >= 2, {
-    message: '캐러셀 카드는 이미지가 2장 이상 필요합니다',
+  // 카드는 이미지가 있어야 성립 — 1장이면 두 슬라이드(응모·규약)에 재사용한다
+  .refine((value) => value.mediaUrls.length >= 1, {
+    message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',
     path: ['cardTitle'],
   });
 export type AdminPostTemplateCreate = z.infer<typeof AdminPostTemplateCreateSchema>;
@@ -417,10 +421,10 @@ export const AdminPostTemplatePatchSchema = z
     label: z.string().min(1),
     bodyText: z.string().min(1).max(500),
     mediaUrls: z.array(z.string().url()).max(POST_MEDIA_MAX).default([]),
-    /** 전체 교체 시맨틱 — null 이면 카드 사용 해제 */
-    cardTitle: z.string().min(1).max(CARD_TITLE_MAX).nullable().default(null),
+    /** 등록과 같이 필수 — 정정으로 카드를 해제할 수 있으면 같은 사고가 난다 */
+    cardTitle: z.string().min(1).max(CARD_TITLE_MAX),
   })
-  .refine((value) => !value.cardTitle || value.mediaUrls.length >= 1, {
+  .refine((value) => value.mediaUrls.length >= 1, {
     message: '캐러셀 카드는 이미지가 1장 이상 필요합니다',
     path: ['cardTitle'],
   });

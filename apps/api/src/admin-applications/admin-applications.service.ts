@@ -6,6 +6,7 @@ import {
   SUB_TYPE_OPTION_LABEL,
   snsProfileUrlOrNull,
   type AddressCountry,
+  type Gender,
   residenceOf,
   type AdminActivityLog,
   bankLabel,
@@ -114,6 +115,7 @@ type AdminApplicationRow = {
     flaggedAt: Date | null;
     addressCountry: AddressCountry;
     postalCode: string;
+    gender: Gender | null;
     tagAssignments: { tag: { label: string } }[];
     snsAccounts: { snsType: string; handle: string; followerCount: number }[];
   };
@@ -151,6 +153,7 @@ function toResponse(row: AdminApplicationRow): AdminApplication {
       flagged: row.influencer.flaggedAt !== null,
       tags: toTagLabels(row.influencer.tagAssignments),
       residence: residenceOf(row.influencer),
+      gender: row.influencer.gender,
       snsAccounts: row.influencer.snsAccounts.map((account) => ({
         snsType:
           account.snsType as AdminApplication["influencer"]["snsAccounts"][number]["snsType"],
@@ -184,6 +187,7 @@ const APPLICATION_INCLUDE = {
       // 거주지 판정(residenceOf)에 필요한 두 컬럼. 주소 전체는 목록에 쓰지 않는다.
       addressCountry: true,
       postalCode: true,
+      gender: true,
       tagAssignments: INFLUENCER_TAG_INCLUDE,
       snsAccounts: {
         select: { snsType: true, handle: true, followerCount: true },
@@ -313,9 +317,7 @@ export class AdminApplicationsService {
       influencerId: existing.influencerId,
       bidirectional: true,
     });
-    const conflict = priorSelections.find((prior) =>
-      prior.subTypes.some((subType) => existing.subTypes.includes(subType)),
-    );
+    const conflict = priorSelections[0];
     if (conflict) {
       throw new BadRequestException(
         `참여 제외 관계인 "${conflict.campaignTitle}" 캠페인에 이미 선정된 인플루언서라 승인할 수 없습니다`,
@@ -1694,6 +1696,7 @@ const APPLICANT_EXPORT_SELECT = {
       city: true,
       addressLine1: true,
       addressLine2: true,
+      gender: true,
       memo: true,
       snsAccounts: {
         select: { snsType: true, handle: true, followerCount: true },
@@ -1727,6 +1730,7 @@ type ApplicantExportPrismaRow = {
     city: string;
     addressLine1: string;
     addressLine2: string;
+    gender: Gender | null;
     memo: string | null;
     snsAccounts: { snsType: string; handle: string; followerCount: number }[];
     memos: { comment: string }[];
@@ -1764,6 +1768,7 @@ function toApplicantExportRow(
     memo,
     rejectReason: row.rejectReason,
     residence: residenceOf(row.influencer),
+    gender: row.influencer.gender,
   };
 }
 

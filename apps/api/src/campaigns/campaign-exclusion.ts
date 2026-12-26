@@ -1,9 +1,13 @@
-import { SLOT_CONSUMING_STATUSES, type CampaignSubType } from "@jsure/shared";
+import { SLOT_CONSUMING_STATUSES } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
 
 /**
  * 참여 제외 판정 — 응모 차단·상세 표시·승인 가드가 **모두** 이 조각을 쓴다.
  * 조건을 각자 적으면 "화면엔 선택 가능한데 응모하면 거절" 같은 드리프트가 생긴다.
+ *
+ * 차단 단위는 **캠페인**이다. 선정 이력이 1건이라도 있으면 어떤 SNS 로도 응모할 수
+ * 없다 — 어드민 화면 안내도 "선택한 캠페인에 당선된 사람은 응모 불가"로 읽힌다.
+ * 서브타입 단위로 보면 인스타로 선정된 사람이 X 로 다시 들어와 중복 참여한다.
  *
  * 기준 시점은 **선정 확정(승인)**이다. 투고 완료(제출물 승인)를 기준으로 삼으면
  * 선정 후 배송·투고를 진행 중인 인플루언서가 후속 차수에 중복 선정된다.
@@ -17,7 +21,6 @@ export type PriorSelection = {
   campaignId: string;
   /** 어드민 승인 거절 메시지용 — 어느 캠페인과 충돌하는지 바로 보여야 한다. */
   campaignTitle: string;
-  subTypes: CampaignSubType[];
 };
 
 /**
@@ -63,20 +66,11 @@ export async function priorSelectionsOnExcluded(
     },
     select: {
       campaignId: true,
-      subTypes: true,
       campaign: { select: { title: true } },
     },
   });
   return applications.map((application) => ({
     campaignId: application.campaignId,
     campaignTitle: application.campaign.title,
-    subTypes: application.subTypes as CampaignSubType[],
   }));
-}
-
-/** 선정 이력이 막는 서브타입 집합. 차단은 "같은 SNS"끼리만 걸린다. */
-export function excludedSubTypes(
-  priorSelections: PriorSelection[],
-): Set<CampaignSubType> {
-  return new Set(priorSelections.flatMap((prior) => prior.subTypes));
 }

@@ -1394,23 +1394,31 @@ export class AdminApplicationsService {
 
   /**
    * 응모자 관리 페이지의 테이블 로우 수와 동일.
-   * - CANCELLED/COMPLETED 제외
-   * - 검토 단계로 넘어간(SubmittedPost 존재) 응모 제외
+   * CANCELLED/COMPLETED/REVIEW_SUBMITTED 제외 — applicant-filter.sql.ts 의
+   * view-status 규칙이 걸러내는 상태와 같아야 한다(posts 존재 여부로 유추하면
+   * 검토 전환 전에 제출물만 먼저 생기는 케이스에서 어긋난다).
    */
   async appliedCount(): Promise<{ count: number }> {
     const count = await this.prisma.campaignApplication.count({
       where: {
-        status: { notIn: ["CANCELLED", "COMPLETED"] },
-        posts: { none: {} },
+        status: { notIn: ["CANCELLED", "COMPLETED", "REVIEW_SUBMITTED"] },
       },
     });
     return { count };
   }
 
-  /** 검토 페이지의 테이블 로우 수와 동일. 정산 흐름에 들어간 응모는 제외. */
+  /**
+   * 검토 페이지의 테이블 로우 수와 동일. 정산 흐름에 들어간 응모는 제외.
+   * submission-filter.sql.ts 와 같이 강제 취소(CANCELLED) 건도 제외한다 —
+   * 제출물이 남아 있어도 검수 대상이 아니기 때문.
+   */
   async pendingReviewCount(): Promise<{ count: number }> {
     const count = await this.prisma.campaignApplication.count({
-      where: { posts: { some: {} }, settlement: null },
+      where: {
+        posts: { some: {} },
+        settlement: null,
+        status: { not: "CANCELLED" },
+      },
     });
     return { count };
   }

@@ -7,59 +7,34 @@ keywords: 응모자 관리, 검토, 배지, 사이드바, 숫자, 건수, 몇 �
 어드민 사이드바에 붙는 숫자의 정확한 기준. **사람이 화면에서 보는 수와 봇의 답이
 갈리면 안 된다.** 상태값 이름으로 짐작하지 말고 여기 적힌 조건을 그대로 쓴다.
 
-## 응모자 관리 배지
+## 화면 숫자는 SQL 로 세지 않는다
 
-**어드민이 지금 처리해야 하는 응모의 수 — 응모자 관리 목록 전체(7,950건)가 아니다.**
+사이드바 배지와 목록 상단 건수는 **`screen_count` 툴로 센다.** 화면이 쓰는 함수를
+그대로 부르므로 화면이 바뀌면 답도 같이 바뀐다.
 
-```sql
-SELECT count(*) FROM campaign_applications a
-JOIN campaigns c ON c.id = a.campaign_id
-WHERE
-  -- 승인대기
-  a.status = 'APPLIED'
-  -- 승인·배송전 (배송 있는 카테고리, 미수령)
-  OR (a.status = 'APPROVED' AND c.category <> 'FAKE_PURCHASE' AND a.received_at IS NULL)
-  -- 배송중 (미수령)
-  OR (a.status = 'SHIPPED' AND c.category <> 'FAKE_PURCHASE' AND a.received_at IS NULL);
-```
+여기에 같은 집계를 SQL 로 적어두지 않는다. 적는 순간 두 벌이 되고, 한쪽만 바뀌어
+어긋난다 — 하루에 세 번 그렇게 틀렸다. 정의가 바뀌어서, 컬럼명이 뷰와 달라서,
+문서 절끼리 모순돼서.
 
-응모자 관리 **목록의 total(7,950)과는 다른 숫자다.** 목록은 승인대기부터 반려까지
-8개 view-status 전부를 노출하는데, 그중 수령대기·투고대기·주문대기·리뷰대기·반려는
-응모자(인플루언서) 쪽이 다음 행동을 해야 넘어가거나 이미 종료된 상태라 어드민이
-지금 누를 버튼이 없다. 배지는 그 3개(승인대기/승인·배송전/배송중)만 센다.
+| 묻는 것 | `screen_count` 이름 |
+|---|---|
+| 응모자 관리 배지 | `applicants_badge` |
+| 응모자 관리 목록 건수 | `applicants_list_total` |
+| 검토 배지 | `review_badge` |
+| 검토 목록 건수 | `review_list_total` |
+| 검토 화면 '검토 대기' 칩 | `review_pending_total` |
+| 정산 배지 | `payouts_badge` |
 
-`status = 'APPLIED'` 만 세면 안 되고, 목록 total(위 '두 숫자는 겹치지 않는다'의
-응모자 관리 쪽)과도 혼동하면 안 된다 — 셋 다 다른 숫자다.
+## 숫자들이 서로 다르다는 것
 
-## 검토
+같은 화면에서도 배지와 목록 건수가 다르다. 섞어 쓰면 안 된다.
 
-**제출물이 있고 아직 검토 화면에 남아 있는 응모의 수.**
+- **응모자 관리 배지** — 어드민이 지금 버튼을 눌러야 넘어가는 건(승인대기·승인/배송전·배송중)
+- **응모자 관리 목록 건수** — 반려까지 포함해 화면에 뜨는 전부. 배지보다 훨씬 크다
+- **`status = 'APPLIED'`** — 위 둘 중 어느 것도 아니다. 더 작다
 
-```sql
-SELECT count(*) FROM campaign_applications a
-WHERE EXISTS (
-    SELECT 1 FROM submitted_posts p WHERE p.application_id = a.id
-  )
-  AND a.status <> 'CANCELLED'
-  AND (
-    a.submission_review_status IN ('PENDING', 'REJECTED')
-    OR (
-      a.submission_review_status = 'APPROVED'
-      AND NOT EXISTS (
-        SELECT 1 FROM settlements s WHERE s.application_id = a.id
-      )
-    )
-  );
-```
-
-정산 유무가 **검수 상태에 따라서만** 걸린다. 승인된 건은 정산이 생기면 화면에서
-빠지지만, 검토 대기·반려 건은 정산이 있어도 남는다. "정산이 없는 건" 으로 단순화하면
-숫자가 어긋난다.
-
-**세는 단위는 응모다.** 투고물(`submitted_posts`) 행이 아니다. 한 응모에 게시물이
-여러 건 달릴 수 있어 투고물을 세면 수가 크게 부풀려진다.
-
-**강제 취소 건은 뺀다.** 취소해도 제출물은 남지만 검수 대상이 아니다.
+목록에 뜨지만 배지에 없는 건은 **인플루언서 쪽이 다음 행동을 해야** 넘어가거나 이미
+끝난 상태다 — 수령대기·투고대기·주문대기·리뷰대기·반려.
 
 ## 검토 화면의 상태 필터
 
@@ -74,14 +49,8 @@ WHERE EXISTS (
 | 인사이트 대기 | `APPROVED` + 인사이트 미제출 있음 + 정산 없음 |
 | 인사이트 제출됨 | `APPROVED` + 모든 인사이트 제출 + 정산 없음 |
 
-예: "검토 대기" 칩을 건 화면의 숫자는
-
-```sql
-SELECT count(*) FROM campaign_applications a
-WHERE EXISTS (SELECT 1 FROM submitted_posts p WHERE p.application_id = a.id)
-  AND a.status <> 'CANCELLED'
-  AND a.submission_review_status = 'PENDING';
-```
+위 표는 각 칩이 **무엇을 뜻하는지** 설명하는 것이지 그대로 세라는 뜻이 아니다.
+"검토 대기가 몇 건이야" 에는 `screen_count` 의 `review_pending_total` 을 쓴다.
 
 ## 함정 — submission_review_status 만으로 세지 않는다
 
@@ -110,4 +79,5 @@ WHERE EXISTS (SELECT 1 FROM submitted_posts p WHERE p.application_id = a.id)
 ## 숫자가 안 맞는다는 질문을 받으면
 
 사용자가 "화면에는 7,950인데 왜 다르냐" 고 물으면 필터 조건을 되묻기 전에
-**이 문서의 조건으로 먼저 다시 세어 본다.** 대개 기준이 달라서지 필터 때문이 아니다.
+**`screen_count` 로 먼저 다시 세어 본다.** 대개 필터 때문이 아니라, 배지와 목록처럼
+기준이 다른 숫자를 비교하고 있어서다. 어느 숫자를 보고 있는지부터 확인하고 답한다.

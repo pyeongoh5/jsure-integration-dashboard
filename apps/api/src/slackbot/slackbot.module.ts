@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AdminApplicationsModule } from "../admin-applications/admin-applications.module";
 import { SlackAgentService } from "./slack-agent.service";
 import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
@@ -14,6 +15,8 @@ import { SlackbotPolicyService } from "./slackbot-policy.service";
  * 붙어야 하므로 SlackbotQueryService 가 자기 클라이언트를 따로 만든다.
  */
 @Module({
+  // 어드민 화면 숫자는 화면이 쓰는 함수로 센다 — 같은 집계를 SQL 로 다시 짜면 어긋난다.
+  imports: [AdminApplicationsModule],
   controllers: [SlackEventsController, SlackbotMcpController],
   providers: [SlackbotQueryService, SlackbotPolicyService, SlackAgentService],
 })

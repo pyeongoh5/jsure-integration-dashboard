@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { AdminApplicationsService } from "../admin-applications/admin-applications.service";
+import { runScreenCount, screenCountMenu } from "./screen-counts";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import {
@@ -8,6 +10,7 @@ import {
   policyToolDescription,
   queryToolDescription,
   runPolicyTool,
+  screenCountToolDescription,
   runQueryTool,
   SLACK_FORMAT_NOTE,
   SLACK_PERSONA,
@@ -40,6 +43,7 @@ export class SlackAgentService {
     config: ConfigService,
     private readonly policy: SlackbotPolicyService,
     private readonly query: SlackbotQueryService,
+    private readonly admin: AdminApplicationsService,
   ) {
     const apiKey = config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
@@ -136,6 +140,19 @@ export class SlackAgentService {
         },
       },
       {
+        name: "screen_count",
+        description: screenCountToolDescription(screenCountMenu()),
+        input_schema: {
+          type: "object",
+          properties: {
+            name: {
+              type: "string",
+              description: "셀 숫자의 이름. 모르면 비워서 목록을 받는다.",
+            },
+          },
+        },
+      },
+      {
         name: "query",
         description: queryToolDescription(this.query.describeSchema()),
         input_schema: {
@@ -172,10 +189,7 @@ export class SlackAgentService {
     return Promise.all(
       calls.map(async (call) => {
         const input = (call.input ?? {}) as Record<string, unknown>;
-        const outcome =
-          call.name === "policy"
-            ? runPolicyTool(this.policy, asText(input.topic))
-            : await runQueryTool(this.query, asText(input.sql));
+        const outcome = await this.runTool(call.name, input);
 
         return {
           type: "tool_result" as const,
@@ -185,6 +199,17 @@ export class SlackAgentService {
         };
       }),
     );
+  }
+
+  private async runTool(
+    name: string,
+    input: Record<string, unknown>,
+  ): Promise<{ text: string; isError?: boolean }> {
+    if (name === "policy") return runPolicyTool(this.policy, asText(input.topic));
+    if (name === "screen_count") {
+      return runScreenCount(this.admin, asText(input.name));
+    }
+    return runQueryTool(this.query, asText(input.sql));
   }
 
   private collectText(response: Anthropic.Message): string {

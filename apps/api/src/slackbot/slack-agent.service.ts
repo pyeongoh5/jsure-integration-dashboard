@@ -11,6 +11,7 @@ import {
   runQueryTool,
   SLACK_FORMAT_NOTE,
 } from "./slackbot-tools";
+import { ThreadMemory } from "./thread-memory";
 
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 2048;
@@ -32,6 +33,7 @@ const MAX_TURNS = 6;
 export class SlackAgentService {
   private readonly logger = new Logger(SlackAgentService.name);
   private readonly anthropic: Anthropic | null;
+  private readonly memory = new ThreadMemory();
 
   constructor(
     config: ConfigService,
@@ -51,12 +53,17 @@ export class SlackAgentService {
     return this.anthropic !== null;
   }
 
-  async answer(question: string): Promise<string> {
+  /**
+   * threadKey 가 같으면 직전 대화를 이어받는다. "몇 개야" 다음의 "어떤건지 알려줘"
+   * 처럼 앞을 가리키는 질문에 답하려면 맥락이 필요하다.
+   */
+  async answer(question: string, threadKey: string): Promise<string> {
     if (!this.anthropic) {
       return "지금은 답할 수 없습니다. 관리자에게 문의해 주세요.";
     }
 
     const messages: Anthropic.MessageParam[] = [
+      ...this.memory.get(threadKey),
       { role: "user", content: question },
     ];
 
@@ -73,7 +80,9 @@ export class SlackAgentService {
       });
 
       if (response.stop_reason !== "tool_use") {
-        return this.collectText(response) || "알 수 없음.";
+        const text = this.collectText(response) || "알 수 없음.";
+        this.memory.append(threadKey, question, text);
+        return text;
       }
 
       messages.push({ role: "assistant", content: response.content });

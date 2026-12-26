@@ -4718,6 +4718,10 @@ export const adminMessages = {
       },
       categoryFilterAria: { ko: "카테고리 필터", en: "Category filter", ja: "カテゴリーフィルター" },
       allCategories: { ko: "전체 카테고리", en: "All categories", ja: "すべてのカテゴリー" },
+      // new
+      bankCountryFilterAria: { ko: "계좌 국가 필터", en: "Bank country filter", ja: "口座国フィルター" },
+      // new
+      allBankCountries: { ko: "전체 국가", en: "All countries", ja: "すべての国" },
       campaignPopoverTitle: {
         ko: "캠페인 선택 (이 달 정산 대상)",
         en: "Select campaign (settlements this month)",

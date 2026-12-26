@@ -252,6 +252,9 @@ export function Payouts() {
   const [month, setMonth] = useState<string>(currentJstMonth);
   const [categoryFilter, setCategoryFilter] =
     useState<CampaignCategory | null>(null);
+  // new
+  const [bankCountryFilter, setBankCountryFilter] =
+    useState<"JP" | "KR" | null>(null);
   const [campaignId, setCampaignId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null);
@@ -304,6 +307,12 @@ export function Payouts() {
     const keyword = query.trim().replace(/^@/, "").toLowerCase();
     return state.rows.filter((row) => {
       if (categoryFilter !== null && row.campaign.category !== categoryFilter) return false;
+      // new
+      if (
+        bankCountryFilter !== null &&
+        row.influencer.bankAccount?.bankCountry !== bankCountryFilter
+      )
+        return false;
       if (campaignId !== null && row.campaign.id !== campaignId) return false;
       if (keyword === "") return true;
       const handles = row.influencer.snsAccounts.map((account) => account.handle);
@@ -311,7 +320,7 @@ export function Payouts() {
         value.toLowerCase().includes(keyword),
       );
     });
-  }, [state, categoryFilter, campaignId, query]);
+  }, [state, categoryFilter, bankCountryFilter, campaignId, query]);
 
   const pendingRows = useMemo(
     () => visibleRows.filter((r) => r.status === "PENDING"),
@@ -485,6 +494,20 @@ export function Payouts() {
                 {t(option.label)}
               </option>
             ))}
+          </select>
+          {/* new */}
+          <select
+            className={styles.monthInput}
+            value={bankCountryFilter ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              setBankCountryFilter(value === "" ? null : (value as "JP" | "KR"));
+            }}
+            aria-label={t("pages.payouts.bankCountryFilterAria")}
+          >
+            <option value="">{t("pages.payouts.allBankCountries")}</option>
+            <option value="JP">{t(BANK_COUNTRY_LABEL_KEY.JP)}</option>
+            <option value="KR">{t(BANK_COUNTRY_LABEL_KEY.KR)}</option>
           </select>
           <Button
             variant="success"

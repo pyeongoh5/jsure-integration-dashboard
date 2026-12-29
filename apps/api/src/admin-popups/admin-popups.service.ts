@@ -7,6 +7,7 @@ import type {
 } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { UploadsService } from "../uploads/uploads.service";
+import { derivePopupLinkUrl } from "../common/popup-link-url";
 
 type PopupRow = {
   id: string;
@@ -40,7 +41,7 @@ export class AdminPopupsService {
       imageUrl: await this.uploads.resolveCampaignThumbnailUrl(row.imageUrl),
       bodyText: row.bodyText,
       linkType: row.linkType,
-      linkUrl: row.linkUrl,
+      linkUrl: derivePopupLinkUrl(row),
       campaignId: row.campaignId,
       noticeId: row.noticeId,
       isActive: row.isActive,

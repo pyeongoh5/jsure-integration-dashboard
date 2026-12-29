@@ -9,6 +9,7 @@ import styles from "./LinkTargetPicker.module.css";
 export type LinkTargetPickerResult = {
   id: string;
   title: string;
+  thumbnailUrl?: string | null;
 };
 
 type Props = {
@@ -33,7 +34,11 @@ export function LinkTargetPicker({ open, kind, onSelect, onCancel }: Props) {
     (async () => {
       if (kind === "CAMPAIGN") {
         const campaigns = await listCampaigns();
-        if (!cancelled) setCandidates(campaigns.map((c) => ({ id: c.id, title: c.title })));
+        if (!cancelled) {
+          setCandidates(
+            campaigns.map((c) => ({ id: c.id, title: c.title, thumbnailUrl: c.thumbnailUrl })),
+          );
+        }
       } else {
         const notices = await listNotices();
         if (!cancelled) setCandidates(notices.items.map((n) => ({ id: n.id, title: n.title })));
@@ -66,11 +71,27 @@ export function LinkTargetPicker({ open, kind, onSelect, onCancel }: Props) {
         onChange={(event) => setQuery(event.target.value)}
         autoFocus
       />
-      <div className={styles.list}>
+      <div className={kind === "CAMPAIGN" ? styles.cardGrid : styles.list}>
         {candidates === null ? (
           <div className={styles.empty}>{t("domains.popup.linkPicker.loading")}</div>
         ) : filtered.length === 0 ? (
           <div className={styles.empty}>{t("domains.popup.linkPicker.noResults")}</div>
+        ) : kind === "CAMPAIGN" ? (
+          filtered.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={styles.card}
+              onClick={() => onSelect(item)}
+            >
+              {item.thumbnailUrl ? (
+                <img src={item.thumbnailUrl} alt="" className={styles.cardThumbnail} />
+              ) : (
+                <div className={styles.cardThumbnailEmpty} />
+              )}
+              <span className={styles.cardTitle}>{item.title}</span>
+            </button>
+          ))
         ) : (
           filtered.map((item) => (
             <button

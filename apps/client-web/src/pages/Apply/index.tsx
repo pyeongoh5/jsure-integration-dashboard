@@ -391,12 +391,23 @@ export function Apply() {
     return requiredSubTypes.filter((subType) => !qualifying.includes(subType));
   }, [requiredSubTypes, qualifying]);
 
+  // SNS 캠페인은 응모 1건당 채널 1개만 참여 가능 — 필수 서브타입이 있으면
+  // 그걸로 이미 1개가 채워진 것이므로 선택형 추가는 막는다(아래 disabled 에서 처리).
+  // 필수가 없는 선택형 캠페인은 라디오처럼 1개만 고를 수 있다.
+  const isSnsCampaign = campaign.data?.category === "SNS";
+
   function toggleSns(s: CampaignSubType) {
     if (requiredSubTypes.includes(s)) return; // 필수 서브타입은 해제 불가 방어
     setSelectedSns((prev) => {
       const next = new Set(prev);
-      if (next.has(s)) next.delete(s);
-      else next.add(s);
+      if (next.has(s)) {
+        next.delete(s);
+      } else if (isSnsCampaign && requiredSubTypes.length === 0) {
+        next.clear();
+        next.add(s);
+      } else {
+        next.add(s);
+      }
       return next;
     });
     if (s === "INSTAGRAM") {
@@ -520,7 +531,12 @@ export function Apply() {
                   const isSelected = selectedSns.has(r.subType);
                   const isRequired = r.isRequired;
                   const isFull = campaign.data.fullSubTypes.includes(r.subType);
-                  const disabled = !isQualifying || isRequired || isFull; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
+                  // 필수 서브타입이 있는 SNS 캠페인은 그걸로 채널 1개가 이미 정해진
+                  // 것이라 다른 선택형 서브타입은 고를 수 없다.
+                  const blockedByRequiredLock =
+                    isSnsCampaign && !isRequired && requiredSubTypes.length > 0;
+                  const disabled =
+                    !isQualifying || isRequired || isFull || blockedByRequiredLock; // 필수 서브타입은 해제 불가, 정원 찬 서브타입은 선택 불가
                   return (
                     <li key={r.subType}>
                       <label

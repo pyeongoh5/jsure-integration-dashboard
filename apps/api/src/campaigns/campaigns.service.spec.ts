@@ -590,4 +590,41 @@ describe("CampaignsService — surveyId 연결", () => {
       surveyId: "survey-1",
     });
   });
+
+  describe("SNS 필수 서브타입 1개 제한 (생성 시점만 검증)", () => {
+    const snsRecruits = (required: ("INSTAGRAM" | "TIKTOK")[]) =>
+      (["INSTAGRAM", "TIKTOK"] as const).map((subType) => ({
+        subType,
+        minFollowers: 0,
+        recruitCount: 1,
+        subTypeOptions: subType === "INSTAGRAM" ? ["FEED" as const] : [],
+        insightRequired: true,
+        isRequired: required.includes(subType),
+        productPriceJpy: null,
+        productUrl: null,
+        options: [],
+      }));
+
+    it("필수가 0~1개면 생성된다", async () => {
+      const { service } = makeCampaignService();
+      const input = CreateCampaignRequestSchema.parse({
+        ...validCreateInput,
+        recruits: snsRecruits(["INSTAGRAM"]),
+      });
+
+      await expect(service.create(input, actor)).resolves.toBeDefined();
+    });
+
+    it("필수가 2개면 생성을 막는다", async () => {
+      const { service } = makeCampaignService();
+      const input = CreateCampaignRequestSchema.parse({
+        ...validCreateInput,
+        recruits: snsRecruits(["INSTAGRAM", "TIKTOK"]),
+      });
+
+      await expect(service.create(input, actor)).rejects.toThrow(
+        /필수 서브타입을 1개까지만 설정할 수 있습니다/,
+      );
+    });
+  });
 });

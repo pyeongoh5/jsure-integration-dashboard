@@ -660,6 +660,30 @@ export class InfluencerApplicationsService {
       });
     }
 
+    // SNS 캠페인은 채널 중복 응모를 막는다 — 필수 서브타입은 그대로 전부
+    // 포함하되(기존 복수 필수 캠페인 호환), 필수 외 추가 선택은 허용하지 않는다.
+    // 필수가 없는(선택형) 캠페인은 정확히 1개만 고를 수 있다.
+    if (campaign.category === "SNS") {
+      if (requiredSubTypes.length === 0) {
+        if (subTypes.length !== 1) {
+          throw new BadRequestException({
+            code: "SUBTYPE_LIMIT_EXCEEDED",
+            message: "서브타입은 1개만 선택할 수 있습니다",
+          });
+        }
+      } else {
+        const extraSubTypes = subTypes.filter(
+          (subType) => !requiredSubTypes.includes(subType),
+        );
+        if (extraSubTypes.length > 0) {
+          throw new BadRequestException({
+            code: "SUBTYPE_LIMIT_EXCEEDED",
+            message: "필수 서브타입 외에는 추가로 선택할 수 없습니다",
+          });
+        }
+      }
+    }
+
     // 선택한 서브타입 중 개별 정원이 찬 게 있으면 응모 차단.
     // 필수 서브타입은 모든 응모에 포함되므로 필수 마감 시 여기서 함께 차단된다.
     for (const subType of subTypes) {

@@ -877,6 +877,20 @@ export class CampaignsService {
     );
     const recruits = this.normalizeCampaignRecruitsInput(input.recruits);
     validateRecruitsForCategory(input.category, recruits);
+    // 응모당 채널 중복 참여를 막는 정책(2026-12) 이후로는 신규 SNS 캠페인에
+    // 필수 서브타입을 2개 이상 걸 수 없다. 기존에 걸려 있던 캠페인은 수정 시
+    // 이 검증을 받지 않는다 — 걸려 있으면 응모자가 전부 필수로 응모하므로
+    // 서비스에 영향이 없고, 수정 API 를 막으면 멀쩡한 캠페인 편집이 막힌다.
+    if (input.category === "SNS") {
+      const requiredCount = recruits.filter(
+        (recruit) => recruit.isRequired,
+      ).length;
+      if (requiredCount > 1) {
+        throw new BadRequestException(
+          "SNS 캠페인에서는 필수 서브타입을 1개까지만 설정할 수 있습니다",
+        );
+      }
+    }
     validateRecruitsForRewardType(input.rewardType, recruits);
     validateRecruitOptionConfigs(recruits);
     assertSurveyLinked(input.category, input.surveyId);

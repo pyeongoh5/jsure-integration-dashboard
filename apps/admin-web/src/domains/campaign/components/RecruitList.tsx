@@ -359,6 +359,20 @@ export function RecruitList({
     onChange(next);
   };
 
+  // SNS 캠페인은 응모 1건당 채널 중복 참여를 막는 정책상 필수 서브타입을
+  // 1개까지만 둘 수 있다 — 하나를 켜면 나머지는 자동으로 꺼진다.
+  const setRequiredAt = (index: number, isRequired: boolean) => {
+    onChange(
+      value.map((recruit, i) =>
+        i === index
+          ? { ...recruit, isRequired }
+          : isRequired
+            ? { ...recruit, isRequired: false }
+            : recruit,
+      ),
+    );
+  };
+
   // 개별 보수(PER_SUBTYPE) 캠페인에서만 노출되는 서브타입별 보수 입력.
   const renderRewardField = (
     index: number,
@@ -733,21 +747,22 @@ export function RecruitList({
                         {t("domains.campaign.recruitList.insightRequired")}
                       </span>
                     </label>
-                    <label className={styles.snsToggle} style={{ marginTop: 8 }}>
-                      <input
-                        type="checkbox"
-                        checked={row.isRequired}
-                        disabled={disabled}
-                        onChange={() =>
-                          updateAt(index, {
-                            isRequired: !row.isRequired,
-                          })
-                        }
-                      />
-                      <span className={styles.snsToggleLabel}>
-                        {t("domains.campaign.recruitList.applyRequired")}
-                      </span>
-                    </label>
+                    {/* 응모 1건당 서브타입 1개 제한 정책 이후로는 새로 켤 수 없다 —
+                        켜는 순간 같이 모집 중인 다른 서브타입이 영원히 선택 불가능해진다.
+                        이미 필수로 걸려 있던 레거시 캠페인만 끄는 용도로 남겨둔다. */}
+                    {row.isRequired && (
+                      <label className={styles.snsToggle} style={{ marginTop: 8 }}>
+                        <input
+                          type="checkbox"
+                          checked={row.isRequired}
+                          disabled={disabled}
+                          onChange={() => setRequiredAt(index, !row.isRequired)}
+                        />
+                        <span className={styles.snsToggleLabel}>
+                          {t("domains.campaign.recruitList.applyRequired")}
+                        </span>
+                      </label>
+                    )}
                   </div>
                 </div>
               ) : (

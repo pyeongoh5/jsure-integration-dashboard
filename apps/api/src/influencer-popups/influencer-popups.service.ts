@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { InfluencerActivePopupListResponse, PopupResponse } from "@jsure/shared";
 import { PrismaService } from "../prisma/prisma.service";
 import { UploadsService } from "../uploads/uploads.service";
+import { derivePopupLinkUrl } from "../common/popup-link-url";
 
 @Injectable()
 export class InfluencerPopupsService {
@@ -25,7 +26,7 @@ export class InfluencerPopupsService {
         imageUrl: await this.uploads.resolveCampaignThumbnailUrl(row.imageUrl),
         bodyText: row.bodyText,
         linkType: row.linkType,
-        linkUrl: row.linkUrl,
+        linkUrl: derivePopupLinkUrl(row),
         campaignId: row.campaignId,
         noticeId: row.noticeId,
         isActive: row.isActive,

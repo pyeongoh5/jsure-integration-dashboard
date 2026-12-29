@@ -126,6 +126,27 @@ export type CampaignImageUploadPresignResponse = z.infer<
 >;
 
 /**
+ * admin이 팝업 배너 이미지 업로드 전에 호출.
+ */
+export const PopupImageUploadPresignRequestSchema = z.object({
+  contentType: UploadContentTypeSchema,
+  sizeBytes: z.number().int().positive().max(UPLOAD_MAX_BYTES),
+});
+export type PopupImageUploadPresignRequest = z.infer<
+  typeof PopupImageUploadPresignRequestSchema
+>;
+
+export const PopupImageUploadPresignResponseSchema = z.object({
+  objectKey: z.string(),
+  uploadUrl: z.string().url(),
+  viewUrl: z.string().url(),
+  expiresInSec: z.number().int().positive(),
+});
+export type PopupImageUploadPresignResponse = z.infer<
+  typeof PopupImageUploadPresignResponseSchema
+>;
+
+/**
  * admin 조회용 — viewUrl은 presigned GET URL (단기 만료).
  * 목록 응답에서는 null 로 내려가며, 실제 보기 시점에 별도 엔드포인트로 발급한다.
  */

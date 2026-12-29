@@ -4,7 +4,9 @@ import {
   fromDateTimeLocalInputValue,
   toDateTimeLocalInputValue,
 } from "./popupTransform";
-import { LinkTargetPicker, type LinkTargetPickerResult } from "./LinkTargetPicker";
+import { CampaignLinkPickerModal } from "./CampaignLinkPickerModal";
+import { NoticeLinkPickerModal } from "./NoticeLinkPickerModal";
+import type { LinkTargetPickerResult } from "./useLinkPickerCandidates";
 import { uploadPopupImage } from "../api";
 import { Button, Input, Radio, Switch, Textarea } from "@/components/ui";
 import { useT } from "@/lib/i18n";
@@ -258,12 +260,19 @@ export function PopupForm({
                   : t("domains.popup.form.selectNotice")}
             </Button>
           </div>
-          <LinkTargetPicker
-            open={pickerOpen}
-            kind={linkType}
-            onSelect={handlePickerSelect}
-            onCancel={() => setPickerOpen(false)}
-          />
+          {linkType === "CAMPAIGN" ? (
+            <CampaignLinkPickerModal
+              open={pickerOpen}
+              onSelect={handlePickerSelect}
+              onCancel={() => setPickerOpen(false)}
+            />
+          ) : (
+            <NoticeLinkPickerModal
+              open={pickerOpen}
+              onSelect={handlePickerSelect}
+              onCancel={() => setPickerOpen(false)}
+            />
+          )}
         </div>
       )}
 

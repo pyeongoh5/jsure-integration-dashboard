@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { PopupResponse } from "@jsure/shared";
 import { Button, Checkbox } from "@/components/ui";
@@ -28,7 +28,19 @@ export function PopupCarousel() {
     return data.items.filter((popup) => !shouldHide(popup.id) && !dismissedIds.has(popup.id));
   }, [data, shouldHide, dismissedIds]);
 
-  if (visible.length === 0) return null;
+  const isVisible = visible.length > 0;
+
+  /** 바텀시트가 떠 있는 동안 뒤 페이지가 같이 스크롤되지 않도록 잠근다. */
+  useEffect(() => {
+    if (!isVisible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isVisible]);
+
+  if (!isVisible) return null;
 
   const index = Math.min(currentIndex, visible.length - 1);
   const popup = visible[index];

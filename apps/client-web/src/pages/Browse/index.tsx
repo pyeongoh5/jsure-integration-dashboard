@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { CampaignCategory } from "@jsure/shared";
 import { CampaignCard, CategoryTabBar, useCampaignList } from "@/domains/campaign";
+import { PopupCarousel } from "@/domains/popup/PopupCarousel";
 import { t } from "@i18n";
 import styles from "./Browse.module.css";
 
@@ -13,6 +14,7 @@ export function Browse() {
 
   return (
     <div className={styles.browse}>
+      <PopupCarousel />
       <div className={styles.brand}>
         <div className={styles.brandTitle}>J-SURE</div>
         <div className={styles.brandSubtitle}>influencer</div>

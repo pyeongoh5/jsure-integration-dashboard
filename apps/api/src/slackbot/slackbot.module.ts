@@ -4,6 +4,7 @@ import { SlackAgentService } from "./slack-agent.service";
 import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
 import { SlackbotHistoryService } from "./slackbot-history.service";
+import { SlackbotIdentityService } from "./slackbot-identity.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 
@@ -23,6 +24,7 @@ import { SlackbotPolicyService } from "./slackbot-policy.service";
     SlackbotQueryService,
     SlackbotPolicyService,
     SlackbotHistoryService,
+    SlackbotIdentityService,
     SlackAgentService,
   ],
 })

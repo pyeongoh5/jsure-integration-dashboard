@@ -5,6 +5,10 @@ import { AdminApplicationsService } from "../admin-applications/admin-applicatio
 import { parseExplicitCorrection } from "./explicit-correction";
 import { runScreenCount, screenCountMenu } from "./screen-counts";
 import { SlackbotHistoryService } from "./slackbot-history.service";
+import {
+  askerPreamble,
+  SlackbotIdentityService,
+} from "./slackbot-identity.service";
 import { SlackbotPolicyService } from "./slackbot-policy.service";
 import { SlackbotQueryService } from "./slackbot-query.service";
 import {
@@ -48,6 +52,7 @@ export class SlackAgentService {
     private readonly query: SlackbotQueryService,
     private readonly admin: AdminApplicationsService,
     private readonly history: SlackbotHistoryService,
+    private readonly identity: SlackbotIdentityService,
   ) {
     const apiKey = config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
@@ -85,9 +90,12 @@ export class SlackAgentService {
     const explicit = parseExplicitCorrection(question);
     if (explicit) return this.saveExplicitCorrection(threadKey, explicit);
 
+    // 누가 묻는지는 지침이 아니라 질문 쪽에 붙인다 — 지침은 캐시돼 있어서
+    // 사람마다 달라지면 매 질문이 캐시 미스가 된다.
+    const asker = await this.identity.resolve(slackUserId);
     const messages: Anthropic.MessageParam[] = [
       ...this.memory.get(threadKey),
-      { role: "user", content: question },
+      { role: "user", content: askerPreamble(asker) + question },
     ];
     // 루프를 돌아도 글자 하나 달라지지 않아야 캐시가 맞는다. 밖에서 한 번만 만든다.
     const system = this.systemPrompt();

@@ -40,6 +40,27 @@ export function PopupCarousel() {
     };
   }, [isVisible]);
 
+  /**
+   * 스와이프 시점에 이미지가 이미 떠 있도록 전체 팝업 이미지를 미리 받아둔다.
+   * 받아두지 않으면 넘길 때마다 새 이미지가 로드되는 동안 이전 프레임이 남아 보인다.
+   */
+  useEffect(() => {
+    if (!data?.items) return;
+    const images = data.items
+      .map((item) => item.imageUrl)
+      .filter((url): url is string => !!url)
+      .map((url) => {
+        const img = new Image();
+        img.src = url;
+        return img;
+      });
+    return () => {
+      images.forEach((img) => {
+        img.src = "";
+      });
+    };
+  }, [data]);
+
   if (!isVisible) return null;
 
   const index = Math.min(currentIndex, visible.length - 1);
@@ -90,7 +111,13 @@ export function PopupCarousel() {
       >
         <div className={styles.handle} />
         {popup.imageUrl && (
-          <img src={popup.imageUrl} alt={popup.title} className={styles.image} />
+          <img
+            key={popup.id}
+            src={popup.imageUrl}
+            alt={popup.title}
+            className={styles.image}
+            decoding="async"
+          />
         )}
         <div className={styles.content}>
           <div className={styles.title}>{popup.title}</div>

@@ -1080,6 +1080,11 @@ export const messages = {
       home: { jp: "ホームへ", kr: "홈으로" },
     },
   },
+  popup: {
+    hideToday: { jp: "今日は表示しない", kr: "오늘 하루 보지 않기" },
+    readMore: { jp: "詳しく見る", kr: "자세히 보기" },
+    close: { jp: "閉じる", kr: "닫기" },
+  },
   builderSurveys: {
     likert: {
       AGREEMENT: {

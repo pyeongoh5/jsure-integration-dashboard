@@ -18,6 +18,7 @@ export * from "./types/applicationExport.js";
 export * from "./types/uploads.js";
 export * from "./types/jpBank.js";
 export * from "./types/notice.js";
+export * from "./types/popup.js";
 export * from "./types/adminOverview.js";
 export * from "./types/adminReport.js";
 export * from "./types/adminBroadcast.js";

@@ -9,18 +9,19 @@ datasource db {
 }
 
 model AdminUser {
-  id           String          @id @default(cuid())
-  email        String          @unique
-  passwordHash String
-  name         String?
-  role         AdminUserRole   @default(GUEST)
-  status       AdminUserStatus @default(PENDING)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  name           String?
+  role           AdminUserRole   @default(GUEST)
+  status         AdminUserStatus @default(PENDING)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   testLineUserId String?
 
   sessions             AdminUserSession[]
   notices              Notice[]
+  popups               Popup[]
   lineMessageTemplates LineMessageTemplate[]
   decidedWithdrawals   InfluencerWithdrawal[]
 
@@ -150,82 +151,83 @@ enum CampaignAudienceSource {
 }
 
 model Campaign {
-  id                 String           @id @default(cuid())
-  category           CampaignCategory @default(SNS)
-  title              String
+  id                     String               @id @default(cuid())
+  category               CampaignCategory     @default(SNS)
+  title                  String
   /// 어드민 전용 관리 태그(차수 등: "1차", "추가모집"). 어드민 화면에서만 노출하고
   /// 인플루언서 응답에는 절대 포함하지 않는다.
-  tags          String[] @default([])
-  publishState       CampaignPublishState @default(PUBLISHED)
+  tags                   String[]             @default([])
+  publishState           CampaignPublishState @default(PUBLISHED)
   /// 공개 범위. RESTRICTED 로 바꿔도 audience 행은 지우지 않는다 — 다시 전체 공개로
   /// 되돌렸다가 복구하는 왕복이 가능해야 한다.
-  audienceMode       CampaignAudienceMode @default(PUBLIC)
+  audienceMode           CampaignAudienceMode @default(PUBLIC)
   /// 대상자 지정 "규칙". campaign_audiences 는 이 규칙을 사람으로 푼 결과물이고,
   /// 규칙 자체는 여기 남긴다 — 결과가 0명인 규칙(승인자가 아직 없는 캠페인 등)도
   /// 어드민 폼에서 선택 상태로 복원되어야 하기 때문이다.
-  audienceCampaignIds   String[] @default([])
-  audienceTagIds        String[] @default([])
-  audienceInfluencerIds String[] @default([])
+  audienceCampaignIds    String[]             @default([])
+  audienceTagIds         String[]             @default([])
+  audienceInfluencerIds  String[]             @default([])
   /// 이 캠페인의 운영 담당 어드민 id. 표시·필터용 꼬리표이며 권한과 무관하다.
   /// AdminUser 와 FK 로 묶지 않는다 — audience* 배열과 같은 취급.
-  managerIds String[] @default([])
-  rewardType         RewardType       @default(UNIFIED)
+  managerIds             String[]             @default([])
+  rewardType             RewardType           @default(UNIFIED)
   /// UNIFIED 캠페인의 보수 금액. PER_SUBTYPE 캠페인에서는 사용하지 않는다.
-  rewardJpy          Int
+  rewardJpy              Int
   /// 연결된 앙케이트(builder_surveys.id). FK를 걸지 않는다 — 1차 §7 격리 규칙.
   /// null이면 이 캠페인은 설문을 받지 않는다(기존 캠페인 전부가 여기 해당).
-  surveyId           String?
-  recruitStartAt     DateTime
-  recruitEndAt       DateTime
-  closedAt           DateTime?
+  surveyId               String?
+  recruitStartAt         DateTime
+  recruitEndAt           DateTime
+  closedAt               DateTime?
   /// 비공개 전환 시각. 인플루언서 조회에서만 제외되고 어드민에는 계속 보인다.
-  hiddenAt           DateTime?
+  hiddenAt               DateTime?
   /// 논리 삭제 시각. 응모·정산 이력을 보존하기 위해 물리 삭제하지 않는다.
-  deletedAt          DateTime?
+  deletedAt              DateTime?
   /// 수령 확인일로부터 제출까지 허용 일수. SNS·단순리뷰는 게시(투고) 기한,
   /// 앙케이트 캠페인에서는 앙케이트 작성 기한으로 해석한다.
-  postingPeriodDays  Int       @default(14)
+  postingPeriodDays      Int                  @default(14)
   /// SNS 전용. 제출물 검토 완료 후 인사이트(연결된 앙케이트 포함) 제출까지의 일수.
   /// 0 이면 검토 완료 즉시 제출 단계로 넘어간다.
-  insightPeriodDays  Int       @default(7)
+  insightPeriodDays      Int                  @default(7)
   /// 게시(투고) 기간 시작. null 이면 투고 시점 제약이 없다.
   /// publishEndAt 과 항상 함께 설정되거나 함께 null 이다.
-  publishStartAt     DateTime?
+  publishStartAt         DateTime?
   /// 게시(투고) 기간 종료. 지난 뒤에도 제출은 허용하며 안내·마감 계산에만 쓴다.
-  publishEndAt       DateTime?
+  publishEndAt           DateTime?
   /// 가구매 전용. 승인일로부터 주문 제출까지 허용 일수. null 이면 주문 마감이 없어
   /// 리마인더도 자동 취소도 동작하지 않는다.
-  orderPeriodDays    Int?
+  orderPeriodDays        Int?
   /// 투고 제출 시 동영상 파일 첨부란을 노출할지. 2차 광고 소재 회수용이라 대부분의
   /// 캠페인에서는 꺼져 있다.
-  videoSubmissionEnabled Boolean @default(false)
+  videoSubmissionEnabled Boolean              @default(false)
   /// 투고 제출 시 META 파트너십 광고코드 입력란을 노출할지.
-  metaAdCodeEnabled      Boolean @default(false)
-  productSummary     String
+  metaAdCodeEnabled      Boolean              @default(false)
+  productSummary         String
   /// 응모 시 선택받을 제품 옵션 그룹 — [{ name: "호수", values: ["21호", "23호"] }].
   /// 빈 배열이면 옵션 미사용. 게시물 타입(subTypeOptions)과는 다른 축이다.
-  productOptions     Json      @default("[]")
-  productDetailUrls  String[]
-  guideline          String
-  referenceMediaUrls String[]
-  cautions           String
-  thumbnailUrl       String?
-  createdAt          DateTime  @default(now())
+  productOptions         Json                 @default("[]")
+  productDetailUrls      String[]
+  guideline              String
+  referenceMediaUrls     String[]
+  cautions               String
+  thumbnailUrl           String?
+  createdAt              DateTime             @default(now())
   /// 끌어올리기 시각. 인플루언서 목록 정렬 기준 — 일반 수정(updatedAt)과 분리되어
   /// 끌어올리기 액션에서만 갱신된다. 생성 시에는 createdAt 과 같은 시각으로 시작한다.
-  bumpedAt           DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  bumpedAt               DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 
-  recruits     CampaignRecruit[]
-  applications CampaignApplication[]
+  recruits        CampaignRecruit[]
+  applications    CampaignApplication[]
   influencerMemos InfluencerMemo[]
-  views        CampaignView[]
-  audience     CampaignAudience[]
+  views           CampaignView[]
+  audience        CampaignAudience[]
 
   // 이 캠페인이 "제외 대상" 으로 지정한 다른 캠페인들 (E → A,B)
   exclusionsAsExcluding CampaignExclusion[] @relation("excludingCampaign")
   // 이 캠페인이 다른 캠페인에 의해 "제외 대상" 으로 지정된 관계 (역방향)
   exclusionsAsExcluded  CampaignExclusion[] @relation("excludedCampaign")
+  popups                Popup[]
 
   @@index([recruitStartAt])
   @@index([managerIds], type: Gin)
@@ -283,22 +285,22 @@ model CampaignAudience {
 }
 
 model CampaignRecruit {
-  id                 String              @id @default(cuid())
-  campaignId         String
-  subType            CampaignSubType
-  minFollowers       Int                 @default(0)
-  recruitCount       Int
+  id              String          @id @default(cuid())
+  campaignId      String
+  subType         CampaignSubType
+  minFollowers    Int             @default(0)
+  recruitCount    Int
   /// PER_SUBTYPE 캠페인용: 이 서브타입 참여 보수(JPY). UNIFIED 캠페인은 null.
-  rewardJpy          Int?
-  subTypeOptions     String[]            @default([])
-  insightRequired    Boolean             @default(true)
-  isRequired         Boolean             @default(false)
-  productPriceJpy    Int?
-  productUrl         String?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  rewardJpy       Int?
+  subTypeOptions  String[]        @default([])
+  insightRequired Boolean         @default(true)
+  isRequired      Boolean         @default(false)
+  productPriceJpy Int?
+  productUrl      String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign Campaign                @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   options  CampaignRecruitOption[]
 
   @@unique([campaignId, subType])
@@ -323,45 +325,45 @@ model CampaignRecruitOption {
 }
 
 model Influencer {
-  id            String               @id @default(cuid())
-  email         String               @unique
-  passwordHash  String?
-  lineUserId    String?              @unique
-  lineLinkedAt  DateTime?
-  name          String
-  nameKana      String?
-  phone         String
-  birthDate     DateTime?
+  id             String           @id @default(cuid())
+  email          String           @unique
+  passwordHash   String?
+  lineUserId     String?          @unique
+  lineLinkedAt   DateTime?
+  name           String
+  nameKana       String?
+  phone          String
+  birthDate      DateTime?
   /// null 은 미설정 — 성별 항목 도입 전 가입자라서 신규 가입 필수화와 무관하게 남는다.
-  gender        Gender?
+  gender         Gender?
   /// 주소 형식의 국가. JP 는 7자리 우편번호+도도부현, KR 은 5자리 우편번호+시/도.
-  addressCountry AddressCountry      @default(JP)
-  postalCode    String               @default("")
+  addressCountry AddressCountry   @default(JP)
+  postalCode     String           @default("")
   /// JP: 都道府県 / KR: 시·도
-  prefecture    String               @default("")
+  prefecture     String           @default("")
   /// JP: 市区町村 / KR: 시·군·구
-  city          String               @default("")
+  city           String           @default("")
   /// JP: 番地 / KR: 도로명 주소
-  addressLine1  String               @default("")
+  addressLine1   String           @default("")
   /// JP: 建物名・部屋番号 / KR: 상세 주소
-  addressLine2  String               @default("")
-  memo          String?
-  status        InfluencerStatus     @default(ACTIVE)
-  flaggedAt     DateTime?
-  flaggedById   String?
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  addressLine2   String           @default("")
+  memo           String?
+  status         InfluencerStatus @default(ACTIVE)
+  flaggedAt      DateTime?
+  flaggedById    String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
-  snsAccounts  InfluencerSnsAccount[]
-  applications CampaignApplication[]
-  consents     InfluencerConsent[]
-  bankAccount  InfluencerBankAccount?
-  sessions     InfluencerSession[]
-  memos        InfluencerMemo[]
-  campaignViews CampaignView[]
+  snsAccounts       InfluencerSnsAccount[]
+  applications      CampaignApplication[]
+  consents          InfluencerConsent[]
+  bankAccount       InfluencerBankAccount?
+  sessions          InfluencerSession[]
+  memos             InfluencerMemo[]
+  campaignViews     CampaignView[]
   campaignAudiences CampaignAudience[]
-  tagAssignments InfluencerTagAssignment[]
-  withdrawals   InfluencerWithdrawal[]
+  tagAssignments    InfluencerTagAssignment[]
+  withdrawals       InfluencerWithdrawal[]
 
   @@map("influencers")
 }
@@ -401,7 +403,7 @@ model InfluencerWithdrawal {
   /// 승인 시 InfluencerSnsAccount 는 삭제되므로, 채널별 이탈 분석을 하려면 지우기
   /// 전에 떠둬야 한다. 개인을 특정할 수 없도록 핸들은 담지 않는다.
   /// null 은 스냅샷 도입 전 탈퇴 건, 또는 아직 승인되지 않은 신청.
-  snsSnapshot  Json?
+  snsSnapshot Json?
 
   influencer Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
   decidedBy  AdminUser? @relation(fields: [decidedById], references: [id], onDelete: SetNull)
@@ -475,13 +477,13 @@ model InfluencerSession {
 }
 
 model InfluencerSnsAccount {
-  id            String   @id @default(cuid())
+  id            String          @id @default(cuid())
   influencerId  String
   snsType       CampaignSubType
   handle        String
-  followerCount Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  followerCount Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
 
   influencer Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
 
@@ -505,19 +507,19 @@ model InfluencerConsent {
 }
 
 model InfluencerBankAccount {
-  id                String               @id @default(cuid())
-  influencerId      String               @unique
+  id                        String         @id @default(cuid())
+  influencerId              String         @unique
   /// 계좌 형식의 국가. 주소 국가와 무관하게 따로 고른다.
-  bankCountry       AddressCountry       @default(JP)
+  bankCountry               AddressCountry @default(JP)
   /// JP: 4자리 금융기관 코드 / KR: 3자리 표준 금융기관 코드
-  bankCode          String
-  bankName          String
+  bankCode                  String
+  bankName                  String
   /// 한국 계좌는 지점이 이체에 무관하므로 빈 문자열.
-  branchName        String
-  branchCode        String               @default("")
-  accountNumber     String
+  branchName                String
+  branchCode                String         @default("")
+  accountNumber             String
   /// 예금주명. JP 는 カナ 표기, KR 은 한글.
-  accountHolder String
+  accountHolder             String
   /// 適格請求書登録番号 (인보이스 등록번호). T + 13자리 숫자, 선택 입력.
   invoiceRegistrationNumber String?
 
@@ -530,15 +532,15 @@ model InfluencerBankAccount {
 }
 
 model CampaignApplication {
-  id           String            @id @default(cuid())
-  campaignId   String
-  influencerId String
+  id             String            @id @default(cuid())
+  campaignId     String
+  influencerId   String
   /// 이 응모가 참여하는 서브타입 목록.
-  subTypes     CampaignSubType[]
-  status       ApplicationStatus @default(APPLIED)
+  subTypes       CampaignSubType[]
+  status         ApplicationStatus @default(APPLIED)
   /// 응모 시 선택한 제품 옵션 — [{ name: "호수", value: "21호" }]. 응모 후 변경 불가.
   /// 캠페인 옵션 설정이 나중에 바뀌어도 이력이 남도록 선택 시점 값을 그대로 보관한다.
-  productOptions Json            @default("[]")
+  productOptions Json              @default("[]")
 
   /// 이 응모에만 적용하는 확정 보수(JPY). null 이면 캠페인 보수 규칙대로 계산한다.
   /// 0 = 무상(제품만) 참여. 승인 전에는 인플루언서가 밝힌 "무상 희망", 승인 시점의
@@ -556,23 +558,23 @@ model CampaignApplication {
   trackingCarrier String?
   trackingNumber  String?
   shippedAt       DateTime?
-  deliveredAt    DateTime?
-  receivedAt     DateTime?
-  completedAt    DateTime?
+  deliveredAt     DateTime?
+  receivedAt      DateTime?
+  completedAt     DateTime?
 
-  orderNumber        String?
+  orderNumber       String?
   /// 가구매 주문 제출 시 인플루언서가 입력한 실결제 금액(JPY) — 쿠폰·포인트 차감 후 실제 지출액.
   /// 정산의 상품 환급액 기준값이며, 운영자가 승인 시 조정하면 확정액은 Settlement.productRefundJpy 에 남는다
   /// (둘을 비교하면 제출액 ↔ 확정액 대조 이력이 된다).
   /// null 은 이 필드 도입 전 응모 — 정산은 기존대로 CampaignRecruit.productPriceJpy 로 폴백한다.
-  actualPaymentJpy   Int?
-  orderSubmittedAt   DateTime?
+  actualPaymentJpy  Int?
+  orderSubmittedAt  DateTime?
   /// 제출물(게시물/리뷰) 최종 제출 시각 — 전 카테고리 공통.
-  reviewSubmittedAt  DateTime?
+  reviewSubmittedAt DateTime?
 
   /// 투고 제출 시 인플루언서가 입력한 META 파트너십 광고코드.
   /// 캠페인에서 metaAdCodeEnabled 가 켜진 경우에만 채워진다.
-  metaAdCode         String?
+  metaAdCode String?
 
   /// 제출물(전체) 검토 상태 — 응모 단위 전체 승인/반려.
   submissionReviewStatus PostReviewStatus @default(PENDING)
@@ -588,15 +590,15 @@ model CampaignApplication {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  campaign   Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  influencer Influencer      @relation(fields: [influencerId], references: [id], onDelete: Restrict)
-  posts      SubmittedPost[]
-  crossPosts CrossPost[]
-  attachments Attachment[]
-  lineDispatchLogs LineDispatchLog[]
+  campaign             Campaign                    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  influencer           Influencer                  @relation(fields: [influencerId], references: [id], onDelete: Restrict)
+  posts                SubmittedPost[]
+  crossPosts           CrossPost[]
+  attachments          Attachment[]
+  lineDispatchLogs     LineDispatchLog[]
   submissionRejections SubmissionRejection[]
-  settlement Settlement?
-  options    CampaignApplicationOption[]
+  settlement           Settlement?
+  options              CampaignApplicationOption[]
 
   @@index([campaignId, status])
   @@index([influencerId, status])
@@ -626,14 +628,14 @@ model CampaignApplicationOption {
 
 // 서브타입별 제출 데이터(게시물 URL, 인사이트 지표). 검토/정산은 응모 단위로 진행된다.
 model SubmittedPost {
-  id                  String    @id @default(cuid())
+  id                  String          @id @default(cuid())
   applicationId       String
   subType             CampaignSubType
   url                 String?
   /// 단순리뷰에서 한 채널에 리뷰를 여러 개 올린 경우, 두 번째 URL 부터 제출 순서대로 담는다.
-  extraUrls           String[] @default([])
+  extraUrls           String[]        @default([])
   submissionData      Json?
-  submittedAt         DateTime  @default(now())
+  submittedAt         DateTime        @default(now())
   insightLikes        Int?
   insightComments     Int?
   insightShares       Int?
@@ -643,7 +645,7 @@ model SubmittedPost {
   insightReach        Int?
   insightProfileViews Int?
   insightSubmittedAt  DateTime?
-  updatedAt           DateTime  @updatedAt
+  updatedAt           DateTime        @updatedAt
 
   application CampaignApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   attachments Attachment[]
@@ -676,25 +678,25 @@ enum SettlementStatus {
 }
 
 model Settlement {
-  id            String           @id @default(cuid())
-  applicationId String           @unique
-  amountJpy     Int
-  rewardAmountJpy   Int              @default(0)
-  productRefundJpy  Int              @default(0)
-  status        SettlementStatus @default(PENDING)
-  createdAt     DateTime         @default(now())
-  completedAt   DateTime?
-  completedById String?
+  id               String           @id @default(cuid())
+  applicationId    String           @unique
+  amountJpy        Int
+  rewardAmountJpy  Int              @default(0)
+  productRefundJpy Int              @default(0)
+  status           SettlementStatus @default(PENDING)
+  createdAt        DateTime         @default(now())
+  completedAt      DateTime?
+  completedById    String?
 
   /// 정산 생성(대기풀 진입) 시점의 계좌 스냅샷 — 이후 마이페이지 변경과 무관하게 보존.
   /// 스냅샷 도입 전 생성된 정산은 null (조회 시 현재 계좌로 fallback).
-  bankCountry       AddressCountry?
-  bankCode          String?
-  bankName          String?
-  branchName        String?
-  branchCode        String?
-  accountNumber     String?
-  accountHolder String?
+  bankCountry               AddressCountry?
+  bankCode                  String?
+  bankName                  String?
+  branchName                String?
+  branchCode                String?
+  accountNumber             String?
+  accountHolder             String?
   invoiceRegistrationNumber String?
 
   application CampaignApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
@@ -704,14 +706,14 @@ model Settlement {
 }
 
 model Attachment {
-  id            String              @id @default(cuid())
+  id            String         @id @default(cuid())
   kind          AttachmentKind
   applicationId String
   postId        String?
-  objectKey     String              @unique
+  objectKey     String         @unique
   contentType   String
   sizeBytes     Int
-  uploadedAt    DateTime            @default(now())
+  uploadedAt    DateTime       @default(now())
 
   application CampaignApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   post        SubmittedPost?      @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -746,6 +748,7 @@ model Notice {
   updatedAt   DateTime @updatedAt
 
   author AdminUser @relation(fields: [authorId], references: [id])
+  popups Popup[]
 
   @@index([startAt])
   @@index([endAt])
@@ -760,21 +763,21 @@ enum BroadcastJobStatus {
 }
 
 model BroadcastJob {
-  id              String             @id @default(cuid())
-  status          BroadcastJobStatus @default(QUEUED)
-  total           Int                @default(0)
-  sent            Int                @default(0)
-  failed          Int                @default(0)
-  skipped         Int                @default(0)
-  contentHtml     String
-  heroImageR2Key  String?
-  altText         String?
-  errorMessage    String?
-  createdById     String
-  influencerIds   String[]
-  createdAt       DateTime           @default(now())
-  startedAt       DateTime?
-  finishedAt      DateTime?
+  id             String             @id @default(cuid())
+  status         BroadcastJobStatus @default(QUEUED)
+  total          Int                @default(0)
+  sent           Int                @default(0)
+  failed         Int                @default(0)
+  skipped        Int                @default(0)
+  contentHtml    String
+  heroImageR2Key String?
+  altText        String?
+  errorMessage   String?
+  createdById    String
+  influencerIds  String[]
+  createdAt      DateTime           @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
 
   @@index([status, createdAt])
   @@map("broadcast_jobs")
@@ -898,9 +901,9 @@ model LineMessageTemplate {
   id          String               @id @default(cuid())
   category    LineTemplateCategory
   triggerKey  LineTriggerKey
-  enabled     Boolean          @default(false)
+  enabled     Boolean              @default(false)
   body        String
-  updatedAt   DateTime         @updatedAt
+  updatedAt   DateTime             @updatedAt
   updatedById String?
 
   updatedBy    AdminUser?        @relation(fields: [updatedById], references: [id], onDelete: SetNull)
@@ -911,19 +914,19 @@ model LineMessageTemplate {
 }
 
 model LineDispatchLog {
-  id            String                 @id @default(cuid())
+  id            String               @id @default(cuid())
   category      LineTemplateCategory
   subType       LineTriggerSubType?
   triggerKey    LineTriggerKey
   templateId    String?
-  template      LineMessageTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  template      LineMessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
   applicationId String?
-  application   CampaignApplication?   @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  application   CampaignApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   toLineUserId  String
   renderedBody  String
   status        LineDispatchStatus
   errorMessage  String?
-  createdAt     DateTime               @default(now())
+  createdAt     DateTime             @default(now())
 
   @@index([applicationId, triggerKey])
   @@index([createdAt])
@@ -994,15 +997,15 @@ model BuilderSurvey {
 /// 인플루언서가 인사이트와 함께 제출한 앙케이트 응답.
 /// 격리 규칙(1차 §7): surveyId·applicationId 는 String 일 뿐 FK 가 아니다.
 model BuilderSurveyResponse {
-  id            String   @id @default(cuid())
-  surveyId      String
-  applicationId String   @unique
+  id                String   @id @default(cuid())
+  surveyId          String
+  applicationId     String   @unique
   /// 응답 당시의 questions 배열 통째 — 설문이 수정돼도 이 응답의 해석이 고정된다.
   questionsSnapshot Json
   /// { "<questionId>": <답> }. 답의 모양은 문항 타입에 따라 다르다.
-  answers       Json
-  schemaVersion Int      @default(1)
-  submittedAt   DateTime @default(now())
+  answers           Json
+  schemaVersion     Int      @default(1)
+  submittedAt       DateTime @default(now())
 
   @@index([surveyId])
   @@map("builder_survey_responses")
@@ -1014,23 +1017,58 @@ model BuilderSurveyResponse {
 /// 정할 수 있고, 정정이 들어왔을 때 어느 질문에 붙는지를 프로세스 메모리가 아니라
 /// 여기서 찾을 수 있다 — 재배포로 스레드 맥락이 날아가도 연결이 끊기지 않는다.
 model SlackbotExchange {
-  id          String    @id @default(cuid())
+  id          String   @id @default(cuid())
   /// "<channel>:<thread_ts>" — 슬랙에서 원문 대화를 되찾는 열쇠.
   threadKey   String
   slackUserId String?
   question    String
   answer      String
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime @default(now())
 
   /// 사람이 적어준 지적 원문. null 이면 아무도 틀렸다고 하지 않은 답이다.
-  correction   String?
+  correction  String?
   /// 맞는 값이 함께 적혀 있었다면. 지적만 오고 값이 없을 수 있다.
-  expected     String?
-  correctedAt  DateTime?
+  expected    String?
+  correctedAt DateTime?
   /// 반영을 마친 시각. 지적이 있는데 null 이면 아직 안 본 건이다.
-  resolvedAt   DateTime?
+  resolvedAt  DateTime?
 
   @@index([threadKey, createdAt])
   @@index([correctedAt, resolvedAt])
   @@map("slackbot_exchanges")
+}
+
+enum PopupLinkType {
+  EXTERNAL
+  CAMPAIGN
+  NOTICE
+}
+
+model Popup {
+  id       String  @id @default(cuid())
+  title    String
+  imageUrl String?
+  bodyText String?
+
+  linkType PopupLinkType
+  linkUrl  String?
+
+  campaignId String?
+  noticeId   String?
+
+  isActive Boolean  @default(false)
+  priority Int      @default(0)
+  startAt  DateTime
+  endAt    DateTime
+
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   AdminUser @relation(fields: [authorId], references: [id])
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  notice   Notice?   @relation(fields: [noticeId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, priority, startAt])
+  @@map("popups")
 }

@@ -18,6 +18,7 @@ import { AdminReportsModule } from "./admin-reports/admin-reports.module";
 import { AdminBroadcastsModule } from "./admin-broadcasts/admin-broadcasts.module";
 import { AdminNoticesModule } from "./admin-notices/admin-notices.module";
 import { InfluencerNoticesModule } from "./influencer-notices/influencer-notices.module";
+import { PopupsModule } from "./popups/popups.module";
 import { R2Module } from "./r2/r2.module";
 import { UploadsModule } from "./uploads/uploads.module";
 import { LineTemplatesModule } from "./line-templates/line-templates.module";
@@ -48,6 +49,7 @@ import { SlackbotModule } from "./slackbot/slackbot.module";
     AdminBroadcastsModule,
     AdminNoticesModule,
     InfluencerNoticesModule,
+    PopupsModule,
     R2Module,
     UploadsModule,
     LineTemplatesModule,

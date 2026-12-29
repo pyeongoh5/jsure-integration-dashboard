@@ -5016,6 +5016,34 @@ export const adminMessages = {
       },
     },
   },
+  popup: {
+    title: { ko: "팝업 관리", en: "Popup Management", ja: "ポップアップ管理" },
+    noPopups: { ko: "등록된 팝업이 없습니다", en: "No popups", ja: "登録されたポップアップがありません" },
+    createNew: { ko: "새 팝업 만들기", en: "Create New Popup", ja: "新しいポップアップを作成" },
+    edit: { ko: "수정", en: "Edit", ja: "編集" },
+    delete: { ko: "삭제", en: "Delete", ja: "削除" },
+    activate: { ko: "활성화", en: "Activate", ja: "有効化" },
+    deactivate: { ko: "비활성화", en: "Deactivate", ja: "無効化" },
+
+    formTitle: { ko: "팝업 제목 (관리용)", en: "Popup Title (Admin)", ja: "ポップアップタイトル（管理用）" },
+    formImage: { ko: "배너 이미지", en: "Banner Image", ja: "バナー画像" },
+    formBody: { ko: "본문 텍스트", en: "Body Text", ja: "本文テキスト" },
+    formLinkType: { ko: "링크 타입", en: "Link Type", ja: "リンクタイプ" },
+    linkTypeExternal: { ko: "외부 링크", en: "External Link", ja: "外部リンク" },
+    linkTypeCampaign: { ko: "캠페인", en: "Campaign", ja: "キャンペーン" },
+    linkTypeNotice: { ko: "공지사항", en: "Notice", ja: "お知らせ" },
+    formLinkUrl: { ko: "링크 URL", en: "Link URL", ja: "リンクURL" },
+    selectTarget: { ko: "대상 선택", en: "Select Target", ja: "対象を選択" },
+
+    formStartDate: { ko: "노출 시작", en: "Start Date", ja: "表示開始日" },
+    formEndDate: { ko: "노출 종료", en: "End Date", ja: "表示終了日" },
+    formPriority: { ko: "우선순위", en: "Priority", ja: "優先度" },
+
+    statusDraft: { ko: "예약", en: "Scheduled", ja: "予約中" },
+    statusActive: { ko: "노출중", en: "Active", ja: "表示中" },
+    statusEnded: { ko: "종료", en: "Ended", ja: "終了" },
+    statusInactive: { ko: "미노출", en: "Inactive", ja: "非表示" },
+  },
   builderSurveys: {
     likert: {
       AGREEMENT: {

@@ -42,6 +42,7 @@ export const CreatePopupRequestSchema = z
     campaignId: z.string().optional(),
     noticeId: z.string().optional(),
     priority: z.number().int().default(0),
+    isActive: z.boolean().default(false),
     startAt: IsoDateTime,
     endAt: IsoDateTime,
   })

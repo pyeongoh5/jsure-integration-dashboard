@@ -15,6 +15,8 @@ import { Reports } from "./pages/Reports";
 import { Team } from "./pages/Team";
 import { Notices } from "./pages/Notices";
 import { NoticeEdit } from "./pages/Notices/Edit";
+import { Popups } from "./pages/Popups";
+import { PopupEdit } from "./pages/Popups/Edit";
 import { MessageTemplates } from "./pages/MessageTemplates";
 import { MessageTemplateEdit } from "./pages/MessageTemplates/Edit";
 import { JwinCampaigns } from "./pages/Jwin/Campaigns";
@@ -59,6 +61,9 @@ export function App() {
           <Route path="/notices" element={<Notices />} />
           <Route path="/notices/new" element={<NoticeEdit mode="create" />} />
           <Route path="/notices/:id/edit" element={<NoticeEdit mode="edit" />} />
+          <Route path="/popups" element={<Popups />} />
+          <Route path="/popups/new" element={<PopupEdit mode="create" />} />
+          <Route path="/popups/:id/edit" element={<PopupEdit mode="edit" />} />
           <Route path="/message-templates" element={<MessageTemplates />} />
           <Route
             path="/message-templates/:category/:triggerKey"

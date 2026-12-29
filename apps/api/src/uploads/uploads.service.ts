@@ -24,6 +24,8 @@ import {
   type CampaignImageUploadPresignResponse,
   type NoticeImageUploadPresignRequest,
   type NoticeImageUploadPresignResponse,
+  type PopupImageUploadPresignRequest,
+  type PopupImageUploadPresignResponse,
   type JwinMediaUploadPresignRequest,
   type JwinMediaUploadPresignResponse,
   type Attachment as SharedAttachment,
@@ -285,6 +287,30 @@ export class UploadsService {
       throw new BadRequestException("파일 크기 한도를 초과했습니다");
     }
     const objectKey = `notices/${randomUUID()}.${extOf(body.contentType)}`;
+    const [uploadUrl, viewUrl] = await Promise.all([
+      this.r2.presignPut(
+        {
+          objectKey,
+          contentType: body.contentType,
+          contentLength: body.sizeBytes,
+        },
+        PRESIGN_EXPIRES_SEC,
+      ),
+      Promise.resolve(
+        this.r2.publicUrl(objectKey) ??
+          this.r2.presignGet(objectKey, VIEW_EXPIRES_SEC),
+      ),
+    ]);
+    return { objectKey, uploadUrl, viewUrl, expiresInSec: PRESIGN_EXPIRES_SEC };
+  }
+
+  async presignPopupImageUpload(
+    body: PopupImageUploadPresignRequest,
+  ): Promise<PopupImageUploadPresignResponse> {
+    if (body.sizeBytes > UPLOAD_MAX_BYTES) {
+      throw new BadRequestException("파일 크기 한도를 초과했습니다");
+    }
+    const objectKey = `popups/${randomUUID()}.${extOf(body.contentType)}`;
     const [uploadUrl, viewUrl] = await Promise.all([
       this.r2.presignPut(
         {

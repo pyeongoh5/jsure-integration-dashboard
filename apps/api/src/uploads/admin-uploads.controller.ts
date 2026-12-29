@@ -4,6 +4,7 @@ import {
   CampaignImageUploadPresignRequestSchema,
   CampaignThumbnailUploadPresignRequestSchema,
   NoticeImageUploadPresignRequestSchema,
+  PopupImageUploadPresignRequestSchema,
   JwinMediaUploadPresignRequestSchema,
   type AdminInsightScreenshotPresignRequest,
   type CampaignImageUploadPresignRequest,
@@ -13,6 +14,8 @@ import {
   type InsightUploadPresignResponse,
   type NoticeImageUploadPresignRequest,
   type NoticeImageUploadPresignResponse,
+  type PopupImageUploadPresignRequest,
+  type PopupImageUploadPresignResponse,
   type JwinMediaUploadPresignRequest,
   type JwinMediaUploadPresignResponse,
 } from "@jsure/shared";
@@ -39,6 +42,14 @@ export class AdminUploadsController {
     body: NoticeImageUploadPresignRequest,
   ): Promise<NoticeImageUploadPresignResponse> {
     return this.svc.presignNoticeImageUpload(body);
+  }
+
+  @Post("popup-image/presign")
+  presignPopupImage(
+    @Body(new ZodValidationPipe(PopupImageUploadPresignRequestSchema))
+    body: PopupImageUploadPresignRequest,
+  ): Promise<PopupImageUploadPresignResponse> {
+    return this.svc.presignPopupImageUpload(body);
   }
 
   /** 인사이트 스크린샷 교체·추가 — 인플루언서 업로드와 동일한 objectKey 규칙. */

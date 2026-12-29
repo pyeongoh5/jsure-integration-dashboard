@@ -2,6 +2,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AdminApplicationsService } from "../admin-applications/admin-applications.service";
+import { AdminCampaignBoardService } from "../admin-overview/admin-campaign-board.service";
+import { AdminDailyAlertsService } from "../admin-overview/admin-daily-alerts.service";
+import {
+  campaignBoardToolDescription,
+  dailyAlertsToolDescription,
+  runCampaignBoard,
+  runDailyAlerts,
+} from "./admin-board-tools";
 import { parseExplicitCorrection } from "./explicit-correction";
 import { runScreenCount, screenCountMenu } from "./screen-counts";
 import { SlackbotHistoryService } from "./slackbot-history.service";
@@ -53,6 +61,8 @@ export class SlackAgentService {
     private readonly admin: AdminApplicationsService,
     private readonly history: SlackbotHistoryService,
     private readonly identity: SlackbotIdentityService,
+    private readonly campaignBoard: AdminCampaignBoardService,
+    private readonly dailyAlerts: AdminDailyAlertsService,
   ) {
     const apiKey = config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
@@ -193,6 +203,26 @@ export class SlackAgentService {
         },
       },
       {
+        name: "campaign_board",
+        description: campaignBoardToolDescription(),
+        input_schema: {
+          type: "object",
+          properties: {
+            manager_name: { type: "string", description: "담당자 이름." },
+            manager_id: {
+              type: "string",
+              description: "담당자 어드민 id. 묻는 사람 본인이면 이쪽이 정확하다.",
+            },
+            stage: { type: "string", description: "단계. 비우면 전부." },
+          },
+        },
+      },
+      {
+        name: "daily_alerts",
+        description: dailyAlertsToolDescription(),
+        input_schema: { type: "object", properties: {} },
+      },
+      {
         name: "screen_count",
         description: screenCountToolDescription(screenCountMenu()),
         input_schema: {
@@ -264,6 +294,14 @@ export class SlackAgentService {
     if (name === "report_correction") {
       return this.recordCorrection(input, context);
     }
+    if (name === "campaign_board") {
+      return runCampaignBoard(this.campaignBoard, this.identity, {
+        managerName: asText(input.manager_name),
+        managerId: asText(input.manager_id),
+        stage: asText(input.stage),
+      });
+    }
+    if (name === "daily_alerts") return runDailyAlerts(this.dailyAlerts);
     if (name === "screen_count") {
       this.logger.log(`화면 숫자 조회 :: ${asText(input.name) ?? "(목록)"}`);
       return runScreenCount(this.admin, asText(input.name));

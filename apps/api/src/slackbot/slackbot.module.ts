@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AdminApplicationsModule } from "../admin-applications/admin-applications.module";
+import { AdminOverviewModule } from "../admin-overview/admin-overview.module";
 import { SlackAgentService } from "./slack-agent.service";
 import { SlackEventsController } from "./slack-events.controller";
 import { SlackbotMcpController } from "./slackbot-mcp.controller";
@@ -18,7 +19,7 @@ import { SlackbotPolicyService } from "./slackbot-policy.service";
  */
 @Module({
   // 어드민 화면 숫자는 화면이 쓰는 함수로 센다 — 같은 집계를 SQL 로 다시 짜면 어긋난다.
-  imports: [AdminApplicationsModule],
+  imports: [AdminApplicationsModule, AdminOverviewModule],
   controllers: [SlackEventsController, SlackbotMcpController],
   providers: [
     SlackbotQueryService,

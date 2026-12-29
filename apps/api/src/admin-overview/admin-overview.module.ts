@@ -13,5 +13,7 @@ import { AdminDailyAlertsService } from "./admin-daily-alerts.service";
     AdminCampaignBoardService,
     AdminDailyAlertsService,
   ],
+  // 슬랙봇이 화면과 같은 단계·알림 집계를 쓴다. 건수와 캠페인 제목만 내보낸다.
+  exports: [AdminCampaignBoardService, AdminDailyAlertsService],
 })
 export class AdminOverviewModule {}

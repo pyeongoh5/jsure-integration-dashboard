@@ -40,6 +40,19 @@ export class SlackbotIdentityService {
     return identity;
   }
 
+  /** 담당자 이름으로 어드민을 찾는다. 부분 일치 — 사람은 성이나 이름만 말한다. */
+  async findByName(name: string): Promise<{ id: string; name: string }[]> {
+    const admins = await this.prisma.adminUser.findMany({
+      where: {
+        status: "ACTIVE",
+        name: { contains: name, mode: "insensitive" },
+      },
+      select: { id: true, name: true },
+      take: 5,
+    });
+    return admins.map((admin) => ({ id: admin.id, name: admin.name ?? "" }));
+  }
+
   private async lookup(slackUserId: string): Promise<AskerIdentity> {
     const email = await this.fetchEmail(slackUserId);
     if (!email) return null;

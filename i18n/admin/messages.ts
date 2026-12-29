@@ -45,6 +45,7 @@ export const adminMessages = {
       payouts: { ko: "정산 관리", en: "Payouts", ja: "精算管理" },
       reports: { ko: "리포트", en: "Reports", ja: "レポート" },
       notices: { ko: "공지사항", en: "Notices", ja: "お知らせ" },
+      popups: { ko: "팝업 관리", en: "Popups", ja: "ポップアップ管理" },
       messageTemplates: { ko: "메시지 템플릿", en: "Message Templates", ja: "メッセージテンプレート" },
       team: { ko: "팀원/권한", en: "Team & Roles", ja: "チーム・権限" },
       settings: { ko: "설정", en: "Settings", ja: "設定" },
@@ -2943,6 +2944,136 @@ export const adminMessages = {
         },
       },
     },
+    popup: {
+      upload: {
+        invalidType: {
+          ko: "PNG, JPEG, WebP 형식만 업로드할 수 있습니다",
+          en: "Only PNG, JPEG, and WebP formats can be uploaded",
+          ja: "PNG、JPEG、WebP形式のみアップロードできます",
+        },
+        fileTooLarge: {
+          ko: "파일 크기가 너무 큽니다 ({limit}MB 이하)",
+          en: "The file is too large (up to {limit}MB)",
+          ja: "ファイルサイズが大きすぎます（{limit}MB以下）",
+        },
+        putFailed: {
+          ko: "업로드에 실패했습니다 (HTTP {status})",
+          en: "Upload failed (HTTP {status})",
+          ja: "アップロードに失敗しました（HTTP {status}）",
+        },
+      },
+      table: {
+        empty: {
+          ko: "등록된 팝업이 없습니다",
+          en: "No popups have been created",
+          ja: "登録されたポップアップはありません",
+        },
+        headerTitle: { ko: "제목", en: "Title", ja: "タイトル" },
+        headerStatus: { ko: "상태", en: "Status", ja: "ステータス" },
+        headerPeriod: { ko: "노출 기간", en: "Display period", ja: "表示期間" },
+        headerPriority: { ko: "우선순위", en: "Priority", ja: "優先度" },
+        headerActive: { ko: "노출", en: "Active", ja: "表示" },
+        headerAuthor: { ko: "작성자", en: "Author", ja: "作成者" },
+        actionsAria: { ko: "작업", en: "Actions", ja: "操作" },
+        statusScheduled: { ko: "예약", en: "Scheduled", ja: "予約" },
+        statusActive: { ko: "노출중", en: "Active", ja: "表示中" },
+        statusEnded: { ko: "종료", en: "Ended", ja: "終了" },
+        statusInactive: { ko: "미노출", en: "Inactive", ja: "非表示" },
+        edit: { ko: "편집", en: "Edit", ja: "編集" },
+        delete: { ko: "삭제", en: "Delete", ja: "削除" },
+      },
+      form: {
+        titleLabel: { ko: "팝업 제목 (관리용)", en: "Popup title (admin)", ja: "ポップアップタイトル（管理用）" },
+        titlePlaceholder: { ko: "팝업 제목", en: "Popup title", ja: "ポップアップタイトル" },
+        imageLabel: { ko: "배너 이미지", en: "Banner image", ja: "バナー画像" },
+        imageHint: {
+          ko: "모바일 화면에 최적화된 비율(16:9 권장)을 사용하세요",
+          en: "Use a ratio optimized for mobile screens (16:9 recommended)",
+          ja: "モバイル画面に最適化した比率（16:9推奨）を使用してください",
+        },
+        bodyLabel: { ko: "본문 텍스트", en: "Body text", ja: "本文テキスト" },
+        bodyPlaceholder: {
+          ko: "이미지 없이 텍스트로만 안내할 경우 입력하세요",
+          en: "Enter text if showing a text-only notice without an image",
+          ja: "画像なしでテキストのみ案内する場合に入力してください",
+        },
+        linkTypeLabel: { ko: "클릭 시 이동", en: "On click, go to", ja: "クリック時の遷移先" },
+        linkTypeExternal: { ko: "외부 링크", en: "External link", ja: "外部リンク" },
+        linkTypeCampaign: { ko: "캠페인", en: "Campaign", ja: "キャンペーン" },
+        linkTypeNotice: { ko: "공지사항", en: "Notice", ja: "お知らせ" },
+        linkUrlLabel: { ko: "링크 URL", en: "Link URL", ja: "リンクURL" },
+        linkUrlPlaceholder: { ko: "https://", en: "https://", ja: "https://" },
+        selectCampaign: { ko: "캠페인 선택", en: "Select campaign", ja: "キャンペーンを選択" },
+        selectNotice: { ko: "공지사항 선택", en: "Select notice", ja: "お知らせを選択" },
+        changeSelection: { ko: "변경", en: "Change", ja: "変更" },
+        startAtLabel: { ko: "노출 시작", en: "Display start", ja: "表示開始" },
+        endAtLabel: { ko: "노출 종료", en: "Display end", ja: "表示終了" },
+        priorityLabel: { ko: "우선순위 (작을수록 먼저 노출)", en: "Priority (lower shows first)", ja: "優先度（小さいほど先に表示）" },
+        activeLabel: { ko: "즉시 노출", en: "Show immediately", ja: "すぐに表示" },
+        titleRequired: {
+          ko: "제목을 입력해 주세요",
+          en: "Please enter a title",
+          ja: "タイトルを入力してください",
+        },
+        endAfterStart: {
+          ko: "종료일은 시작일 이후여야 합니다",
+          en: "The end date must be after the start date",
+          ja: "終了日は開始日より後にしてください",
+        },
+        linkTargetRequired: {
+          ko: "링크 타입에 맞는 대상을 선택해 주세요",
+          en: "Please select a target that matches the link type",
+          ja: "リンクタイプに合った対象を選択してください",
+        },
+        imageUploadIncomplete: {
+          ko: "이미지 업로드가 아직 완료되지 않았습니다. 잠시 후 다시 시도해 주세요",
+          en: "Image upload has not finished yet. Please try again shortly",
+          ja: "画像のアップロードがまだ完了していません。しばらくしてからもう一度お試しください",
+        },
+      },
+      linkPicker: {
+        tabCampaign: { ko: "캠페인", en: "Campaign", ja: "キャンペーン" },
+        tabNotice: { ko: "공지사항", en: "Notice", ja: "お知らせ" },
+        searchPlaceholder: { ko: "제목으로 검색", en: "Search by title", ja: "タイトルで検索" },
+        noResults: { ko: "검색 결과가 없습니다", en: "No results found", ja: "検索結果がありません" },
+        loading: { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" },
+      },
+      deleteDialog: {
+        title: {
+          ko: "팝업을 삭제하시겠습니까?",
+          en: "Delete this popup?",
+          ja: "ポップアップを削除しますか？",
+        },
+        confirm: { ko: "삭제", en: "Delete", ja: "削除" },
+      },
+      errors: {
+        listLoadFailed: {
+          ko: "팝업을 불러올 수 없습니다",
+          en: "Unable to load popups",
+          ja: "ポップアップを読み込めません",
+        },
+        loadFailed: {
+          ko: "팝업을 불러올 수 없습니다",
+          en: "Unable to load the popup",
+          ja: "ポップアップを読み込めません",
+        },
+        saveFailed: {
+          ko: "저장에 실패했습니다",
+          en: "Failed to save",
+          ja: "保存に失敗しました",
+        },
+        deleteFailed: {
+          ko: "삭제에 실패했습니다",
+          en: "Failed to delete",
+          ja: "削除に失敗しました",
+        },
+        toggleFailed: {
+          ko: "상태 변경에 실패했습니다",
+          en: "Failed to change status",
+          ja: "状態の変更に失敗しました",
+        },
+      },
+    },
     broadcast: {
       dialog: {
         title: { ko: "메시지 발송", en: "Send message", ja: "メッセージ送信" },
@@ -4173,6 +4304,13 @@ export const adminMessages = {
       submitPublish: { ko: "게시", en: "Publish", ja: "掲載" },
       submitSave: { ko: "저장", en: "Save", ja: "保存" },
     },
+    popups: {
+      newPopup: { ko: "새 팝업 만들기", en: "New popup", ja: "新しいポップアップ" },
+      createTitle: { ko: "팝업 만들기", en: "Create popup", ja: "ポップアップ作成" },
+      editTitle: { ko: "팝업 편집", en: "Edit popup", ja: "ポップアップ編集" },
+      submitPublish: { ko: "등록", en: "Create", ja: "登録" },
+      submitSave: { ko: "저장", en: "Save", ja: "保存" },
+    },
     messageTemplates: {
       categorySns: { ko: "SNS 캠페인", en: "SNS campaigns", ja: "SNSキャンペーン" },
       categoryFakePurchase: {
@@ -5015,34 +5153,6 @@ export const adminMessages = {
         ja: "この端末のセッションが終了します。再度利用するにはログインが必要です。",
       },
     },
-  },
-  popup: {
-    title: { ko: "팝업 관리", en: "Popup Management", ja: "ポップアップ管理" },
-    noPopups: { ko: "등록된 팝업이 없습니다", en: "No popups", ja: "登録されたポップアップがありません" },
-    createNew: { ko: "새 팝업 만들기", en: "Create New Popup", ja: "新しいポップアップを作成" },
-    edit: { ko: "수정", en: "Edit", ja: "編集" },
-    delete: { ko: "삭제", en: "Delete", ja: "削除" },
-    activate: { ko: "활성화", en: "Activate", ja: "有効化" },
-    deactivate: { ko: "비활성화", en: "Deactivate", ja: "無効化" },
-
-    formTitle: { ko: "팝업 제목 (관리용)", en: "Popup Title (Admin)", ja: "ポップアップタイトル（管理用）" },
-    formImage: { ko: "배너 이미지", en: "Banner Image", ja: "バナー画像" },
-    formBody: { ko: "본문 텍스트", en: "Body Text", ja: "本文テキスト" },
-    formLinkType: { ko: "링크 타입", en: "Link Type", ja: "リンクタイプ" },
-    linkTypeExternal: { ko: "외부 링크", en: "External Link", ja: "外部リンク" },
-    linkTypeCampaign: { ko: "캠페인", en: "Campaign", ja: "キャンペーン" },
-    linkTypeNotice: { ko: "공지사항", en: "Notice", ja: "お知らせ" },
-    formLinkUrl: { ko: "링크 URL", en: "Link URL", ja: "リンクURL" },
-    selectTarget: { ko: "대상 선택", en: "Select Target", ja: "対象を選択" },
-
-    formStartDate: { ko: "노출 시작", en: "Start Date", ja: "表示開始日" },
-    formEndDate: { ko: "노출 종료", en: "End Date", ja: "表示終了日" },
-    formPriority: { ko: "우선순위", en: "Priority", ja: "優先度" },
-
-    statusDraft: { ko: "예약", en: "Scheduled", ja: "予約中" },
-    statusActive: { ko: "노출중", en: "Active", ja: "表示中" },
-    statusEnded: { ko: "종료", en: "Ended", ja: "終了" },
-    statusInactive: { ko: "미노출", en: "Inactive", ja: "非表示" },
   },
   builderSurveys: {
     likert: {

@@ -78,6 +78,7 @@ const INFLUENCER_PRODUCT: Product = {
       title: "nav.groups.system",
       items: [
         { to: "/notices", label: "nav.items.notices", icon: "fa-solid fa-bullhorn" },
+        { to: "/popups", label: "nav.items.popups", icon: "fa-solid fa-rectangle-ad" },
         {
           to: "/message-templates",
           label: "nav.items.messageTemplates",

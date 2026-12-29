@@ -16,8 +16,14 @@ export type AskerIdentity = { adminId: string; name: string } | null;
 @Injectable()
 export class SlackbotIdentityService {
   private readonly logger = new Logger(SlackbotIdentityService.name);
-  /** 멘션마다 슬랙 API 를 부르지 않도록 둔다. 사람의 소속은 자주 바뀌지 않는다. */
-  private readonly cache = new Map<string, AskerIdentity>();
+  /**
+   * 멘션마다 슬랙 API 를 부르지 않도록 둔다. 사람의 소속은 자주 바뀌지 않는다.
+   *
+   * 성공한 것만 담는다. 실패까지 담았더니 스코프를 넓히고 재설치해도 프로세스가
+   * 살아 있는 동안 계속 "연결 안 됨" 이 나왔다 — 고쳐도 고쳐지지 않는 모양이 된다.
+   * 실패는 어차피 드물고, 다시 물어보는 비용이 그 혼란보다 싸다.
+   */
+  private readonly cache = new Map<string, NonNullable<AskerIdentity>>();
 
   constructor(
     private readonly config: ConfigService,
@@ -27,10 +33,10 @@ export class SlackbotIdentityService {
   async resolve(slackUserId?: string): Promise<AskerIdentity> {
     if (!slackUserId) return null;
     const cached = this.cache.get(slackUserId);
-    if (cached !== undefined) return cached;
+    if (cached) return cached;
 
     const identity = await this.lookup(slackUserId);
-    this.cache.set(slackUserId, identity);
+    if (identity) this.cache.set(slackUserId, identity);
     return identity;
   }
 
